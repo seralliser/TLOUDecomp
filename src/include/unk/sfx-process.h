@@ -621,6 +621,9 @@ void sub_0702e10(Unk_SfxSpawnInfo* pInfo, StringId32 soundId, Unk_ProcessHandle 
 // +0x200) [V 0x703401..0x703475].  Roles [I].
 void sub_07033f0(void* pInfo, StringId32 soundId, uint32_t flags);   // 0x7033f0
 
+// Appended by render-47 (gamelib/render/dev/dmenu-render.cpp).  arm.cpp (TU 725): when bit 0 of
+// +0x40 is set, replaces bit 8 of +0x40 with b [V 0x7219c0..0x7219d8].  Role UNRESOLVED.
+void sub_07219c0(Unk_1622210* p, bool b);   // 0x7219c0
 // Appended by o55-gunk-6 (tu_0733.cpp, TU 733 Listener).
 // arm.cpp (TU 725) 0x7077d0: bit 0 of the ARM's +0x40 word [V]; role UNRESOLVED.
 bool sub_07077d0(Unk_1622210* self);

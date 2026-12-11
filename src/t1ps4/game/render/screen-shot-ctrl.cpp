@@ -190,7 +190,7 @@ void Unk_ScreenShotCtrl::sub_060ec70()
     UNK_AT(U8, &g_1568970, 0xa) = 1;
     g_178c78c[0] = 0;
     UNK_AT(I32, g_178c78c, 4) = 0;
-    UNK_AT(I32, g_17aa770, 0) = -1;
+    UNK_AT(I32, &g_17aa770, 0) = -1;
     m_saved.Restore();
     Setting(0x148) = 0;
     Setting(0x20b) = 0;
@@ -205,7 +205,7 @@ void Unk_ScreenShotCtrl::sub_060ed90()
         // UNRESOLVED: the image passes (&g_1a7b960, m_18); sub_0ba3ce0 reads neither and is
         // declared (screen-shot.cpp) without parameters.
         sub_0ba3ce0();
-        UNK_AT(I32, g_17aa770, 0) = (U32)m_18 < 6 ? m_18 : -1;
+        UNK_AT(I32, &g_17aa770, 0) = (U32)m_18 < 6 ? m_18 : -1;
     } else if (Flag(0xec) || Flag(0xeb)) {
         g_1a7b960.sub_0ba3e20(m_18);
     } else if (Setting(0x20b)) {

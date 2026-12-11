@@ -98,31 +98,8 @@ static const I32 kNoFrame = (I32)0xc0000000;   // [V] "no flash" frame
 // ---------------------------------------------------------------------------
 // The element (file-local overlay: other TUs only construct it, hud.cpp 0x612347).
 // ---------------------------------------------------------------------------
-struct Unk_SoakLevel
-{
-    float m_cur;    // [V] value set by the native
-    float m_prev;   // [V] value before it
-};
-
-class Unk_HudSuperSoaker : public Unk_NdHudElement
-{
-public:
-    Unk_HudSuperSoaker();
-    virtual ~Unk_HudSuperSoaker();
-    virtual void vf_10();
-    virtual void Draw(void* pBatch);
-    virtual void vf_30();
-
-    void SetSoakLevels(float a, float b);
-    void SetVersusScore(const I32* scores);
-    void SetHowlLevel(float level);
-
-    I32           m_mode;          // +0x40 [V] -1 none, 0 soak levels, 1 versus score, 2 howl
-    float         m_howl;          // +0x44 [V]
-    Unk_SoakLevel m_levels[2];     // +0x48 [V]
-    I32           m_flashStart[2]; // +0x58 [V] frame the flash started, kNoFrame when none
-    I32           m_scores[3];     // +0x60 [V] index into m_versusTex (0..2)
-};
+// Unk_SoakLevel and Unk_HudSuperSoaker are declared in unk/render.h (render-44 section; merge),
+// because hud.cpp (TU 606) constructs the element.
 
 static inline I32 Unk_FrameNumber()
 {
@@ -403,9 +380,9 @@ void sub_0616290(void* pBatch, const Unk_SoakerBar* pBar, const Unk_Vec4f* pColo
     }
 }
 
-// @func 0x006169e0 sym=_ZN18Unk_HudSuperSoaker5vf_30Ev
+// @func 0x006169e0 sym=_ZN18Unk_HudSuperSoaker5vf_30EPv
 // Empty (vtable slot 6).  INFERRED: no parameters.
-void Unk_HudSuperSoaker::vf_30()
+void Unk_HudSuperSoaker::vf_30(void* p)
 {
 }
 

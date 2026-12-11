@@ -818,9 +818,10 @@ struct Unk_HudInteractRecord
     BoundFrame            m_frame;     // +0x30 [V]
     Unk_Vec4              field_90;    // +0x90 [V]
     Unk_Vec4              field_a0;    // +0xa0 [V]
-    U32                   field_b0;    // +0xb0 [V]
-    U32                   field_b4;    // +0xb4 [V]
-    U8                    pad_b8[8];
+    float                 field_b0;    // +0xb0 [V] float (vmovss in hud.cpp 0x61110d, 0x6114cb; render-50)
+    float                 field_b4;    // +0xb4 [V] float (same evidence)
+    float                 field_b8;    // +0xb8 [V] 1.0 after the hud.cpp resets (render-50, hud.cpp 0x60f764)
+    U32                   pad_bc;
 
     Unk_HudInteractRecord() : m_pRec(NULL), m_id(0), field_18(0) {}   // inlined [V 0x2d1dbb..0x2d1dda]
 };
@@ -838,6 +839,12 @@ bool sub_03eb190();                                          // 0x3eb190 no argu
 void sub_03aa4f0(Process* pChar);                    // 0x3aa4f0
 void sub_03adbb0(Process* pChar, Process* pAction);  // 0x3adbb0 (tail-calls through a vtable)
 
+// ---- render-51 (callees of TU 623, src/unsorted/tu_0623.cpp) ----
+U32 sub_03ed940(void* pMgr);             // 0x3ed940 (TU 424) game type; compared with 2 at 0x645a34 [V]
+U32 GetRespawnPool(void* pMgr, U32 index);   // 0x3f04d0 [N string-evidence] (rdi, esi) [V abi]
+extern U8 g_1598b28[];
+void* sub_03ee260(void* pMgr);           // 0x3ee260 (TU 424); result tested by 0x63f664 [V abi]                   // per-player bytes indexed by the player index [V 0x63f562]
+// ---- end render-51 ----
 // Menu host (menuhost.cpp TU 380 / TU 382), appended by o55-gmenu-1 for menutreasurescene.cpp.  [V]
 // sub_03145e0: (u32 at +0x08 != 0) && (u32 at +0x0c == 1) of the host [V 0x3145e0]; role [I].
 bool  sub_03145e0(const void* pHost);                // 0x3145e0

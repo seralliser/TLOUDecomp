@@ -675,9 +675,9 @@ void Unk_14a7f10::sub_0300f60(void* pCtx)
         SetupCamera(&m_1160, &pos, &dir, false, 0.1f, 100.0f, 1.0470928f, 1.0f / TreasureScreenAspect());
     }
     Unk_RenderCamera* pCam = m_50 ? &m_13f0 : &m_1160;
-    // +0x271 / +0x272 (render.h's Unk_RenderCamera keeps them in pad_271) [V 0x3011de, 0x3011ef]
-    pCam->pad_271[0] = 1;
-    pCam->pad_271[1] = *(const uint32_t*)(g_181a770 + 0x480) == 0;
+    // +0x271 / +0x272 [V 0x3011de, 0x3011ef] (merge: render.h names them m_271 / m_272 again)
+    pCam->m_271 = 1;
+    pCam->m_272 = *(const uint32_t*)(g_181a770 + 0x480) == 0;
     FgInstance* pInst = m_1698;
     m_1708 = sub_0ad39f0(pCtx, pCam, (uint8_t*)&g_177f750 + 0x18, &pInst, 1, m_1700, &m_16c0);
     m_1728 = *(int64_t*)sub_09b1f00();
