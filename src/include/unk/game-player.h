@@ -1391,4 +1391,33 @@ struct Unk_NearbySearchRequest
 };
 void sub_04e8b80(Unk_NearbySearchRequest* pReq);   // 0x4e8b80
 
+// Appended by o55-gply-19 for player/player-throw-object.cpp (TU 487).
+// TU 469 (no source path, not reconstructed): object embedded at +0x3a0 of the throw-object
+// controller.  Constructor 0x476f30 [V]: two BoundFrames, 32-byte clear of +0xd0, +0xf0 = 0,
+// +0xf1 = 0xff, handle +0x100 cleared, +0x114 = 0xc0000000.  Size INFERRED 0x120 (the
+// controller's own bytes start at +0x4c0 = 0x3a0 + 0x120).  Roles UNRESOLVED.
+struct Unk_476f30
+{
+    Unk_476f30();          // 0x476f30
+    void sub_0477110();    // 0x477110 [V abi: rdi]; return value unused by TU 487 (type UNRESOLVED)
+
+    BoundFrame        m_000;        // +0x000 [V 0x476f39; GetLocatorWs at 0x4bbf57]
+    BoundFrame        m_060;        // +0x060 [V 0x476f42]
+    uint8_t           pad_0c0[0x10];
+    uint8_t           m_0d0[0x20];  // +0x0d0 [V 0x476f4b] cleared
+    uint8_t           m_0f0;        // +0x0f0 [V] 0
+    uint8_t           m_0f1;        // +0x0f1 [V] 0xff
+    uint8_t           pad_0f2[0xe];
+    Unk_ProcessHandle m_100;        // +0x100 [V 0x476f61; resolved by TU 487 0x4bbfc6]
+    bool              m_110;        // +0x110 [V 0x4bbf80] returned by a TU 487 slot
+    uint8_t           pad_111[3];
+    uint32_t          m_114;        // +0x114 [V] 0xc0000000
+    uint8_t           pad_118[8];
+};
+
+// player-throw-object.cpp (TU 487): state record 'Player' / 'ThrowObject' [N registration
+// 0x4c0344] and its request (no callers or references found).
+extern Unk_StateRecord g_15ea8c0;
+bool sub_04ba7a0(Process* p);   // 0x4ba7a0
+
 #endif // UNK_GAME_PLAYER_H

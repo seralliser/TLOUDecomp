@@ -1950,5 +1950,10 @@ extern const char* const g_1496540[7];   // relro string table of sub_022a620
 // with the argument of sub_0229a40. [V abi: rdi, rsi]
 void sub_01c1b00(void* pLookAim, Character* pNpc);   // 0x1c1b00
 
+// Appended by o55-gply-19 for player/player-throw-object.cpp (TU 487).
+// weapon/process-weapon-base.cpp (TU 684), not reconstructed: a lookup keyed by the weapon's +0x6e4
+// id; field +8 of the found record, -1 when not found [V 0x6c1220].  Compared with 3 and 6 by the
+// callers [V 0x4ba9dd, 0x4bc193].  Role UNRESOLVED.
+I32  sub_06c1220(const void* pWeapon);   // 0x6c1220
 
 #endif // UNK_GAME_AI_H

@@ -970,4 +970,14 @@ bool sub_0748160(I32 screen, const Unk_Vec4* pPos, float radius);
 // 0x6f8333 passes a manager, a Locator and 1).  [V abi: rdi, rsi, dl]; role UNRESOLVED.
 void sub_074a110(Unk_CameraManager* pMgr, const Locator* pLoc, bool a);
 
+// Appended by o55-gply-19 for player/player-throw-object.cpp (TU 487).
+// camera-interface.cpp (TU 337) 0x28c7d0, not reconstructed (58 callers): sub_074dd20 of the
+// screen's manager (sub_0748060) with a copy of *ppConfig [V 0x28c7d0].  INFERRED: a camera of
+// that configuration (same pointer-to-config convention as sub_0749c20); TU 487 compares the
+// result's +0x30 (Process::field_30) with 0x32b86952 and writes a float at +0x208.
+CameraControl* sub_028c7d0(I32 screen, const Unk_CameraConfig* const* ppConfig);   // 0x28c7d0
+// bss object passed by address to sub_028c7d0 (20+ users, e.g. 0x487190, 0x4c0060).  Type
+// INFERRED (camera configuration, as the argument of sub_028c7d0).
+extern Unk_CameraConfig g_158a780;
+
 #endif // UNK_CAMERA_H
