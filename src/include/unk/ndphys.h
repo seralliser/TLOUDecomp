@@ -2401,4 +2401,9 @@ public:
     uint8_t m_data[0x290];
 };
 
+// rope/rope2.cpp (TU 967): per-rope update called for every active rope by tu_0968.cpp (empty
+// in this build: 1 byte).  (o55-weap-1)
+struct Unk_Rope2;
+void sub_094e870(Unk_Rope2* pRope);   // 0x94e870
+
 #endif // UNK_NDPHYS_H

@@ -2591,6 +2591,10 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x01b0820,,,"void Unk_ZoneInfo::SetFollow(float, Unk_ProcessHandleRec*, U32)",,src/t1ps4/game/ai/component/zone-info.cpp,reconstructed,compiles,,opus55-speech-1,"Unk_ZoneInfo (zone-info.cpp, TU 213). Zone values returned by sret from zone.cpp and assigned member-wise; diffs: clang 3.8 merges the +8/+0x10 qword copies into one xmm copy. update method 4, id from process +0xa8 (handle resolved twice)",2026-12-09T05:14:29
 0x01b09b0,SetUpdateMethod,string-evidence,void Unk_ZoneInfo::SetUpdateMethod(I32),,src/t1ps4/game/ai/component/zone-info.cpp,reconstructed,compiles,medium,opus55-speech-1,Assert '!m_zone.IsRegion()' line 0x34,2026-12-09T05:14:29
 0x01b0d50,,,,,src/unsorted/tu_0215.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:36:23
+0x01b0db0,,,,,src/unsorted/tu_0216.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:42:50
+0x01b0e10,,,,,src/unsorted/tu_0216.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:42:50
+0x01b0e70,,,,,src/unsorted/tu_0216.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:42:50
+0x01b0eb0,,,,,src/unsorted/tu_0216.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:42:50
 0x01b0f10,,,,game/ai/component,src/t1ps4/game/ai/component/shooter.cpp,matched,byte-matched,medium,o55-gaic-2,role: Unk_Shooter constructor from an NPC (phantom handle cleared); build: MATCH (clang 3.8.1),2026-12-10T16:11:27
 0x01b0f40,,,,game/ai/component,src/t1ps4/game/ai/component/shooter.cpp,matched,byte-matched,medium,o55-gaic-2,role: Unk_Shooter constructor from a phantom shooter (NPC handle cleared); build: MATCH (clang 3.8.1),2026-12-10T16:11:27
 0x01b0f70,,,,game/ai/component,src/t1ps4/game/ai/component/shooter.cpp,reconstructed,emulation-tested,medium,o55-gaic-2,"role: either handle (NPC, phantom shooter) valid; build: MISMATCH (register allocation / block order / aligned moves)",2026-12-10T16:11:34
@@ -12914,6 +12918,12 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0949c60,HavokDebugDrawBackground,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'HavokDebugDrawBackground' passed with file 'havok-debug-draw.cpp' at 0x949e51; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x094b100,SetKeyframedPosWithFlags,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'SetKeyframedPosWithFlags' passed with file 'rope2.cpp' at 0x94b1cf; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x094b360,GetStraightPos,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'GetStraightPos' passed with file 'rope2.cpp' at 0x94b3d6; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x094f380,,,,,src/unsorted/tu_0968.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:42:49
+0x094f3b0,,,,,src/unsorted/tu_0968.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:42:49
+0x094f3f0,,,,,src/unsorted/tu_0968.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:42:49
+0x094f430,,,,,src/unsorted/tu_0968.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:42:49
+0x094f480,,,,,src/unsorted/tu_0968.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:42:49
+0x094f490,,,,,src/unsorted/tu_0968.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:42:49
 0x09566c0,NdCutscene::$TypeFactory,string-evidence,,gamelib/cutscene,src/shared/gamelib/cutscene/nd-cutscene.cpp,reconstructed,compiles,medium,o55-glib-3,"evidence: type record 0x16e29e8 built at 0x959c90 by sub_0beb8e0(rec,name,SID(name),factory,0x10000,SID(parent=Process)); record layout +0x10 sid,+0x18 parent sid,+0x60 arg4,+0x68 factory,+0x70 name",2026-12-11T20:38:41
 0x0956770,,,,gamelib/cutscene,src/shared/gamelib/cutscene/nd-cutscene.cpp,reconstructed,compiles,medium,o55-glib-3,"NdCutscene (TU 975); see file header; build: MISMATCH (scheduling / stack-slot order / store merging, extern access form)",2026-12-11T20:38:41
 0x0956810,,,,gamelib/cutscene,src/shared/gamelib/cutscene/nd-cutscene.cpp,reconstructed,compiles,medium,o55-glib-3,"NdCutscene (TU 975); see file header; build: MISMATCH (scheduling / stack-slot order / store merging, extern access form)",2026-12-11T20:38:41
