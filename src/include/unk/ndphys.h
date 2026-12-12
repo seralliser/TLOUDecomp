@@ -2391,4 +2391,14 @@ void sub_0909570(RigidBody* pBody, float a, float b);           // 0x909570
 // havok-world-space.cpp (TU 918; prototype of the definition).
 RigidBody* sub_08e1c40();                                       // 0x8e1c40 body the world space is attached to
 
+// ragdoll.cpp (TU 962): 0x290-byte object, vtable 0x14e87b8; constructor 0x93f780 calls the base
+// constructor sub_08d2080, clears +0x250..+0x263.  Created by the TU 953 factory (tu_0953.cpp).
+// [V 0x930586, 0x93f780] (o55-weap-1)
+class Unk_Ragdoll_14e87b8
+{
+public:
+    Unk_Ragdoll_14e87b8();   // 0x93f780
+    uint8_t m_data[0x290];
+};
+
 #endif // UNK_NDPHYS_H

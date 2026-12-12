@@ -5395,6 +5395,7 @@ void  SetInstanceVisibility(void* pListenMode, Unk_FgInstance* pInst, bool visib
 Unk_MeshAoRecord* sub_09f41c0(uint32_t meshId);      // 0x9f41c0
 Unk_MeshAoInfo*   sub_09f4270(uint32_t geoId);       // 0x9f4270
 void              sub_09f4330(Unk_MeshAoInfo* pInfo); // 0x9f4330 reference count -1
+void              sub_0ad23f0(IDrawControl* pDc, Unk_MeshAoInfo* pInfo); // 0xad23f0 draw-control.cpp thunk to sub_0ad17d0 (o55-weap-1: used by tu_0317.cpp)
 // nd-game-object.cpp (TU 818); same prototypes as the definitions there.
 void  sub_07eaad0(Unk_GoAmbientOccluders* ao);                                  // 0x7eaad0 init (0x90 bytes)
 void  sub_07eacc0(Unk_GoAmbientOccluders* ao, uint32_t a);                      // 0x7eacc0 register lists [I]
