@@ -1745,4 +1745,210 @@ void sub_021aeb0(void* pKnowledge, Unk_AiInferredStimulus* pStim);   // 0x21aeb0
 class AiThreatGroup;
 void GetCurrentEntityGroup(void* pKnowledge, AiThreatGroup* pGroup, I32 kind);   // 0x21e370 [DB name]
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gai-9 for ai/knowledge/search-path-criterion.cpp (TU 249).  [V]; roles [I].
+// ---------------------------------------------------------------------------
+struct Unk_PathWaypoints;   // unk/nav.h
+struct Unk_SearchGraph;     // unk/search-graph.h
+struct Unk_PointCurve;      // unk/game-object.h
+
+// Search post members beyond the declared Unk_SearchPost (accessors so that the struct stays as
+// it is): +0x50 graph node index (byte) [V 0x212cbe], +0x6c bit 0 (the 'los' criterion) [V 0x2133c5].
+static inline U8 Unk_SearchPostNodeIndex(const Unk_SearchPost* p)
+{
+    return *((const U8*)p + 0x50);
+}
+static inline bool Unk_SearchPostField6c(const Unk_SearchPost* p)
+{
+    return (*((const U8*)p + 0x6c) & 1) != 0;
+}
+// The +0x48 byte of the post: its sub-graph node index (the key's second word, read as a signed
+// byte) [V 0x213517]; 'lastSearchPost.m_searchSubGraphIndex.m_searchRegionNameId' [N] names the
+// key m_searchSubGraphIndex.
+static inline I32 Unk_SearchPostSubGraphNode(const Unk_SearchPost* p)
+{
+    return *((const int8_t*)p + 0x48);
+}
+
+// Search path planner members (search-path-planner.cpp, TU 254) read by the criteria:
+// +0x11c0 frame of the last search post (<= 0: none), the last search post at +0x11d0
+// ('lastSearchPost' [N], 0x213740), the planner's own graph at +0x1240. [V 0x212dec, 0x213919]
+static inline I32 Unk_PlannerLastPostFrame(const Unk_SearchPathPlanner* p)
+{
+    return *(const I32*)((const U8*)p + 0x11c0);
+}
+static inline const Unk_SearchPost* Unk_PlannerLastPost(const Unk_SearchPathPlanner* p)
+{
+    return (const Unk_SearchPost*)((const U8*)p + 0x11d0);
+}
+static inline const Unk_SearchGraph* Unk_PlannerSearchGraph(const Unk_SearchPathPlanner* p)
+{
+    return (const Unk_SearchGraph*)((const U8*)p + 0x1240);
+}
+
+// Search path criteria (search-path-criterion.cpp, TU 249): two families of small classes with a
+// six-slot vtable [V vtables 0x1495cd8..0x14960d8]: +0x00 copy the parameters, +0x08 CalcCost
+// [N: the assert function name of 0x213460], +0x10 empty, +0x18 weight (+0x10), +0x20 name
+// string, +0x28 index in the family.  Each object stores -1 at +0x08 when constructed. [V 0x2145bf]
+// Node criteria (two classes; built by sub_02145a0) are evaluated on a post with a graph:
+struct Unk_SpNodeCtx
+{
+    Character*             m_pNpc;     // +0x00 [V 0x212bde]
+    const Unk_SearchGraph* m_pGraph;   // +0x08 [V 0x212cba]
+};
+// Path criteria (14 classes; built by sub_0214600) are evaluated on a post with a path:
+struct Unk_SpPathCtx
+{
+    Character*               m_pNpc;     // +0x00 [V]
+    const Unk_PathWaypoints* m_pPath;    // +0x08 [V 0x212db3, 0x214316] path to the post [I]
+    const void*              field_10;   // +0x10 [V] object with a Unk_PathWaypoints at +0x20 (0x212f75); type UNRESOLVED
+    const void*              field_18;   // +0x18 [V] passed to sub_02253c0 only
+    const void*              field_20;   // +0x20 [V] byte +0 flags (bits 0, 1), rotation quaternion at +0x20 (0x212f66)
+    U32                      field_28;   // +0x28 [V] action pack handle (sub_0898540, 0x214429)
+    bool                     field_2c;   // +0x2c [V] selects the second 'in-zone' value
+    bool                     field_2d;   // +0x2d [V] passed to sub_02253c0
+};
+class Unk_SpCriterion
+{
+public:
+    virtual void        vf_00(const void* pParams) = 0;                       // copy the parameters
+    virtual float       CalcCost(const Unk_SearchPost* pPost, void* pCtx) = 0;   // [N]
+    virtual void        vf_10() = 0;                                          // empty in both families
+    virtual float       vf_18() const = 0;                                    // weight
+    virtual const char* vf_20() const = 0;                                    // name ('dist-to-npc', ...)
+    virtual I32         vf_28() const = 0;                                    // index in the family
+
+    I32 field_08;   // +0x08 [V] -1 at construction, then the parameters' first word
+    Unk_SpCriterion() : field_08(-1) {}
+};
+// The two families have their own empty slot +0x10 (0x214800 / 0x214870), so each has its own
+// base class. [V vtables]
+class Unk_SpNodeCriterion : public Unk_SpCriterion
+{
+public:
+    virtual void vf_10();   // 0x214800
+};
+class Unk_SpPathCriterion : public Unk_SpCriterion
+{
+public:
+    virtual void vf_10();   // 0x214870
+};
+// The two criterion sets (owned by the planner [I]): an array of pointers and a count. [V]
+struct Unk_SpNodeCriteria
+{
+    Unk_SpNodeCriterion* m_criteria[2];    // +0x00
+    I32              m_count;          // +0x10 [V] 2
+};
+struct Unk_SpPathCriteria
+{
+    Unk_SpPathCriterion* m_criteria[14];   // +0x00
+    I32              m_count;          // +0x70 [V] 14
+};
+void sub_02145a0(Unk_SpNodeCriteria* p);   // 0x2145a0 (caller 0x221910)
+void sub_0214600(Unk_SpPathCriteria* p);   // 0x214600 (caller 0x22f350)
+// search-path-planner.cpp (TU 254), not reconstructed: the 'path-x' cost.  The fifth argument is
+// passed by its only caller (0x212ecb) but never read. [V abi]
+float sub_02253c0(Character* pNpc, const void* p10, const void* p18, const Unk_PointCurve* pCurve, bool b);   // 0x2253c0
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gai-9 for ai/knowledge/search-knowledge.cpp (TU 256).  Unk_SearchKnowledge above
+// declares only up to +0x40; the members below are reached through accessors by offset. [V]
+// ---------------------------------------------------------------------------
+
+// A search command (0x70 bytes; copied member by member [V 0x229fc5]).  Roles UNRESOLVED except
+// +0x04 (non-zero: present) and +0x00 (a flag byte cleared on copy).
+struct Unk_SkCommand
+{
+    U8          field_00;   // +0x00 [V] set by sub_022a640, cleared by the copies
+    U8          pad_01[3];
+    I32         field_04;   // +0x04 [V] 0: no command
+    Unk_AiFrame field_08;   // +0x08 [V] clock frame of the request
+    I32         field_0c;   // +0x0c [V] clock frame (sub_022a640)
+    I32         field_10;   // +0x10
+    U32         pad_14;
+    U64         field_18;   // +0x18
+    U64         field_20;   // +0x20
+    I32         field_28;   // +0x28
+    U32         pad_2c;
+    I32         field_30;   // +0x30
+    I32         field_34;   // +0x34
+    U64         pad_38;
+    Unk_Vec4    field_40;   // +0x40
+    I32         field_50;   // +0x50
+    U32         pad_54[3];
+    Unk_Vec4    field_60;   // +0x60
+};
+// Recent {position, direction} pairs with a second position and a frame (24 entries, newest first)
+// at search knowledge +0x540. [V 0x229ba0, 0x229d90]
+struct Unk_SkPosHistory
+{
+    enum { kMaxCount = 24 };
+    Unk_Vec4    m_posDir[kMaxCount][2];   // +0x000
+    Unk_Vec4    m_pos[kMaxCount];         // +0x300
+    Unk_AiFrame m_frames[kMaxCount];      // +0x480
+    I32         m_count;                  // +0x4e0
+
+    void Push(Unk_AiFrame frame, const Unk_Vec4* pPosDir, const Unk_Vec4* pPos);         // 0x229ba0
+    bool Find(const Unk_Vec4* pPos, float seconds, float radius, float height) const;   // 0x229d90
+};
+// Recent values with a frame (16 entries, newest first) at search knowledge +0xa30. [V 0x229f10]
+struct Unk_SkValueHistory
+{
+    enum { kMaxCount = 16 };
+    I32         m_values[kMaxCount];      // +0x00
+    Unk_AiFrame m_frames[kMaxCount];      // +0x40
+    I32         m_count;                  // +0x80
+
+    void Push(Unk_AiFrame frame, I32 value);   // 0x229f10
+};
+// Target visibility record at search knowledge +0x1a0 (search-knowledge.h: GetNumTargets asserts
+// 'm_iNumTargets >= 0 && m_iNumTargets <= kMaxNumVisibility' [N]). [V 0x22ac70]
+struct Unk_SkVisibility
+{
+    enum { kMaxNumVisibility = 8 };
+    I32 m_iNumTargets;                    // +0x00 [V][N]
+    U8  field_04[kMaxNumVisibility];      // +0x04 [V]
+    U8  field_0c[kMaxNumVisibility];      // +0x0c [V]
+    U8  pad_14[0xbc];
+    I32 field_d0[kMaxNumVisibility];      // +0xd0 [V] target ids
+};
+bool sub_022ac70(const Unk_SkVisibility* p, I32 id);   // 0x22ac70 field_04 of id, true when absent
+bool sub_022ad00(const Unk_SkVisibility* p, I32 id);   // 0x22ad00 field_0c of id, false when absent
+// An entry of the individual used taps (search knowledge +0xb00, 8 x 0x40; 'kMaxNumIndividualUsedTap'
+// [N]). [V 0x22a960]
+struct Unk_SkUsedTap
+{
+    Unk_AiFrame m_frame;                  // +0x00 [V]
+    U8          pad_04[0x3c];
+};
+
+// search-knowledge.cpp functions on the search knowledge (prototypes [V abi]; roles [I]).
+void                 sub_0229a10(Unk_SearchKnowledge* pSk, I64 delta, uintptr_t lo, uintptr_t hi);   // relocate +0xd28
+void                 sub_0229a40(Unk_SearchKnowledge* pSk, Character* pNpc);   // +0xd28: sub_01c1b00
+bool                 sub_0229cb0(Unk_SearchKnowledge* pSk, const Unk_Vec4* pPos, float seconds, float radius, float height);
+void                 sub_0229fa0(Unk_SearchKnowledge* pSk, const Unk_SkCommand* pCmd);
+void                 sub_022a120(Unk_SearchKnowledge* pSk, const Unk_SkCommand* pCmd);
+void                 sub_022a2d0(Unk_SearchKnowledge* pSk, const Unk_SkCommand* pCmd);
+const Unk_SkCommand* GetPendingCommandHistory(const Unk_SearchKnowledge* pSk, I32 index);   // 0x22a360 [N]
+void                 sub_022a3c0(Unk_SearchKnowledge* pSk);
+const char*          sub_022a400(I32 kind);   // name of 0..5 (table g_1496510), '???' above
+const char*          sub_022a620(I32 kind);   // name of 0..6 (table g_1496540), '???' above
+void                 sub_022a640(Unk_SearchKnowledge* pSk);
+void                 sub_022a680(Unk_SearchKnowledge* pSk);
+I32                  sub_022a960(const Unk_SearchKnowledge* pSk, Unk_AiFrame now, Unk_AiFrame window);
+Unk_SkUsedTap*       GetIndividualUsedTap(Unk_SearchKnowledge* pSk, I32 iIndex);   // 0x22a9e0 [N]
+void                 sub_022adf0(Unk_SearchKnowledge* pSk, Unk_AiFrame frame);   // +0xd20
+Unk_AiFrame          sub_022ae00(const Unk_SearchKnowledge* pSk);                // +0xd20 (sret)
+void                 sub_022ae10(Unk_SearchKnowledge* pSk, U32 id, const Unk_Vec4* pPos);
+void                 sub_022ae30(Unk_SearchKnowledge* pSk);
+bool                 sub_022ae50(const Unk_SearchKnowledge* pSk, U32* pId, Unk_Vec4* pPos);
+void                 UpdateSearchWalkSpeedScale(Unk_SearchKnowledge* pSk, float desiredSpeedScale);   // 0x22ae70 [N]
+void                 sub_022afb0(Unk_SearchKnowledge* pSk, Character* pNpc);   // debug text (unused)
+extern const char* const g_1496510[6];   // relro string table of sub_022a400
+extern const char* const g_1496540[7];   // relro string table of sub_022a620
+// search-look-aim.cpp (TU 222), not reconstructed: called on the search knowledge's +0xd28 object
+// with the argument of sub_0229a40. [V abi: rdi, rsi]
+void sub_01c1b00(void* pLookAim, Character* pNpc);   // 0x1c1b00
+
+
 #endif // UNK_GAME_AI_H

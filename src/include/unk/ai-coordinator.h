@@ -280,4 +280,9 @@ bool sub_01dd360(Unk_SearchCoordGroup* pGroup, Character* pNpc, Unk_AiFrame fram
 void sub_01dd320(Unk_SearchCoordGroup* pGroup, Character* pNpc, Unk_AiFrame frame);   // 0x1dd320
 bool sub_01dd350(Unk_SearchCoordGroup* pGroup, Character* pNpc, Unk_AiFrame frame);   // 0x1dd350
 
+// Appended by o55-gai-9 (search-path-criterion.cpp, TU 249).  search-coordinator.cpp, not
+// reconstructed: the group's search map (+0x120) after its 'Valid' check sub_085b410. [V 0x1d79b0]
+struct Unk_SearchMap;   // unk/search-map.h
+Unk_SearchMap* sub_01d79b0(Unk_SearchCoordGroup* pGroup);   // 0x1d79b0
+
 #endif // UNK_AI_COORDINATOR_H
