@@ -1,7 +1,7 @@
 // screen-shot-ctrl.cpp
 //
-// TU 605 (0x60e180..0x60f5de, 10 functions; 8 reconstructed here).  Reconstruction by
-// o55-ghud-1.  Original path (assert file string in Start, 0x60e8aa):
+// TU 605 (0x60e180..0x60f5de, 10 functions, all reconstructed here).  Reconstruction by
+// o55-ghud-1; 0x60e3f0 and 0x60ef30 by render-86.  Original path (assert file string in Start, 0x60e8aa):
 //   c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/render/screen-shot-ctrl.cpp
 //
 // Game-side driver of the engine's screen-shot controller (ScreenShotAct g_1a7b960,
@@ -12,23 +12,19 @@
 // 17 loop (operands: target index, count), 19 finish, 9 / 10 (g_181a770 +0x157); roles INFERRED.
 // The render settings that a capture changes are saved before and restored after it
 // (Unk_ScreenShotSaved).  Class and member names are placeholders except Start [N].
-//
-// Not reconstructed (claims released):
-//   * 0x60e3f0 Start [N assert function name]: it stores the return value of sub_0ba4490 (and
-//     so of sub_0749c20) as the camera, but both are declared and reconstructed as void
-//     (screen-shot.cpp, camera.h).  Needs those declarations fixed first.
-//   * 0x60ef30 per-frame update (22-way stage switch, jump table 0x10fbc80): calls Start, and
-//     the listener g_173f590 through vtable slot +0x40 (declared only ad hoc, with one slot,
-//     in common-drawscript-init.cpp).
 #include <stddef.h>
 #include <stdint.h>
 
-#include "unk/startup.h"     // g_1524a70, g_1568970, sub_0b3a610
+#include "unk/assert.h"      // RECON_ASSERT
+#include "unk/startup.h"     // g_1524a70, g_1568970, sub_0b3a610, g_1b76778, g_153d958
 #include "unk/ndlib-io.h"    // sub_0bca4f0, sub_0bca690
 #include "unk/level.h"       // g_181a770
 #include "unk/camera.h"      // CameraControl
 #include "unk/dmenu.h"       // g_156abf0
 #include "unk/render.h"      // ScreenShotAct g_1a7b960, g_1526120, g_1a85e50, g_178c78c, g_17aaa28
+
+#define SCREEN_SHOT_CTRL_FILE \
+    "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/render/screen-shot-ctrl.cpp"
 
 #define UNK_AT(T, p, off) (*(T*)((U8*)(p) + (off)))
 
@@ -66,11 +62,11 @@ class Unk_ScreenShotCtrl
 public:
     Unk_ScreenShotCtrl();
     void sub_060e330(bool withTiles);
-    void Start();            // 0x60e3f0, not reconstructed
+    void Start();            // 0x60e3f0 [N assert function name]
     void sub_060ec70();
     void sub_060ed90();
     void sub_060ee20();
-    void sub_060ef30();      // not reconstructed
+    void sub_060ef30();
     void sub_060f5b0();
 
     CameraControl*      m_camera;                               // +0x00 [V] from sub_0ba4490 in Start
@@ -161,6 +157,139 @@ void Unk_ScreenShotCtrl::sub_060e330(bool withTiles)
     }
 }
 
+// @func 0x0060e3f0 sym=_ZN18Unk_ScreenShotCtrl5StartEv
+// Builds the stage list of the pending request.  Requests in order of precedence (g_181a770
+// bytes; roles INFERRED from the ScreenShotAct member each leads to): +0xdd screen shot (both
+// eyes when the render mode is 6 and the game interface has +0x2e7d), +0x1fc cube map, +0x208
+// cube-map probes (all entries of g_17aaa28), +0xec / +0xeb video (+0x13c * +0x134 frames), m_08,
+// +0x20b texture shot.  +0x39c selects the hi-res passes.
+void Unk_ScreenShotCtrl::Start()
+{
+    const I32 hiRes = UNK_AT(I32, g_181a770, 0x39c);
+    g_178c78c[0] = hiRes != 0;
+    g_1a7b960.m_14 = UNK_AT(I32, g_181a770, 0x100);
+    I32 passes;
+    if (hiRes == 1)
+        passes = 16;
+    else if (hiRes == 2)
+        passes = 64;
+    else if (hiRes == 3)
+        passes = 256;
+    else
+        passes = 1;
+    m_0c = passes;
+    m_numStages = 0;
+    UNK_AT(I32, g_181a770, 0x108) = 0;
+
+    if (Setting(0xdd)) {
+        if (sub_0aebc90((const Unk_RenderOptions*)g_181a770) && GameIfaceByte(0x2e7d)) {
+            m_stages[m_numStages++] = 3;
+            m_stages[m_numStages++] = 2;
+            if (Setting(0x168)) {
+                m_stages[m_numStages++] = 7;
+                m_stages[m_numStages++] = 8;
+            }
+            sub_060e330(hiRes != 0);
+            m_stages[m_numStages++] = 1;
+            m_stages[m_numStages++] = 1;
+            m_stages[m_numStages++] = 1;
+            m_stages[m_numStages++] = 1;
+            m_stages[m_numStages++] = 4;
+            m_stages[m_numStages++] = 2;
+            if (Setting(0x168)) {
+                m_stages[m_numStages++] = 7;
+                m_stages[m_numStages++] = 8;
+            }
+            sub_060e330(hiRes != 0);
+            if (sub_0aebc70((const Unk_RenderOptions*)g_181a770))
+                m_stages[m_numStages++] = 16;
+        } else {
+            m_stages[m_numStages++] = 2;
+            if (Setting(0x168)) {
+                m_stages[m_numStages++] = 7;
+                m_stages[m_numStages++] = 8;
+            }
+            sub_060e330(hiRes != 0);
+        }
+        m_stages[m_numStages++] = 19;
+    } else if (Setting(0x1fc)) {
+        g_1a7b960.m_14 = 6;                  // cube-map raw output
+        m_stages[m_numStages++] = 2;
+        m_stages[m_numStages++] = 5;
+        sub_060e330(false);
+        m_stages[m_numStages++] = 18;        // back to slot 1 (the 5) until m_18 == 6
+        m_stages[m_numStages++] = 1;
+        m_stages[m_numStages++] = 6;
+        m_stages[m_numStages++] = 15;
+        m_stages[m_numStages++] = 19;
+    } else if (Setting(0x208)) {
+        g_1a7b960.m_14 = 6;
+        m_stages[m_numStages++] = 20;
+        m_stages[m_numStages++] = 2;
+        m_stages[m_numStages++] = 5;
+        m_stages[m_numStages++] = 12;        // no 9 / 10 here, unlike sub_060e330(false)
+        m_stages[m_numStages++] = 18;        // back to slot 2 (the 5) until m_18 == 6
+        m_stages[m_numStages++] = 2;
+        m_stages[m_numStages++] = 6;
+        m_stages[m_numStages++] = 15;
+        m_stages[m_numStages++] = 21;        // back to slot 1 (the 2) while probes are left
+        m_stages[m_numStages++] = 1;
+        m_stages[m_numStages++] = 19;
+    } else if (Flag(0xec) || Flag(0xeb)) {
+        m_camera = sub_0ba4490();            // rdi = &g_1a7b960 is passed but not a parameter there
+        const I32 numFrames = UNK_AT(I32, g_181a770, 0x13c) * UNK_AT(I32, g_181a770, 0x134);
+        m_stages[m_numStages++] = 2;
+        const U32 loopStart = m_numStages;
+        m_stages[m_numStages++] = 5;
+        if (Setting(0x168)) {
+            m_stages[m_numStages++] = 7;
+            m_stages[m_numStages++] = 8;
+        }
+        sub_060e330(hiRes != 0 && !Setting(0xec));
+        m_stages[m_numStages++] = 18;
+        m_stages[m_numStages++] = loopStart;
+        m_stages[m_numStages++] = numFrames;
+        m_stages[m_numStages++] = 19;
+    } else if (m_08) {
+        m_stages[m_numStages++] = 9;
+        m_stages[m_numStages++] = 10;
+        m_stages[m_numStages++] = 19;
+    } else if (Setting(0x20b)) {
+        m_stages[m_numStages++] = 2;
+        m_stages[m_numStages++] = 5;
+        m_stages[m_numStages++] = 1;
+        m_stages[m_numStages++] = 1;
+        sub_060e330(hiRes != 0);
+        m_stages[m_numStages++] = 18;        // back to slot 1 (the 5) until m_18 == 8
+        m_stages[m_numStages++] = 1;
+        m_stages[m_numStages++] = 8;
+        m_stages[m_numStages++] = 19;
+    }
+    RECON_ASSERT(m_numStages <= kNumSlotForScreenShotStages,
+                 "m_numStages <= kNumSlotForScreenShotStages", SCREEN_SHOT_CTRL_FILE, "Start", 0x114);
+
+    m_curStage = 0;
+    m_10 = 0;
+    m_14 = 0;
+    m_18 = 0;
+    g_1a7b960.m_0c = 0;
+    m_saved.Save();   // inlined [V 0x60e8f8..0x60e960]
+
+    if (!m_08) {
+        U8* const pIface = (U8*)g_1524a70.field_00;
+        if (!Setting(0xe8))
+            Setting(0x3ed) = 1;
+        if (!Setting(0xe5)) {
+            pIface[0x2e85] = 1;
+            pIface[0x2e89] = 1;
+            pIface[0x2e87] = 1;
+        }
+        if (!(Flag(0xe1) || Flag(0xe6)))
+            UNK_AT(U8, g_156abf0, 0xa9) = 0;
+    }
+    Setting(0x148) = 1;
+}
+
 // @func 0x0060ec70 sym=_ZN18Unk_ScreenShotCtrl11sub_060ec70Ev
 // Stage 19: end of the capture.  Releases the camera, finishes a cubemap set, clears the
 // request flags and restores the saved settings.
@@ -239,6 +368,181 @@ void Unk_ScreenShotCtrl::sub_060ee20()
         return;
     }
     g_1a7b960.TakeAScreenShot(UNK_AT(bool, g_1524a70.field_00, 0x2e9f));
+}
+
+// Seconds since g_1b76778 (TSC at start-up) [V 0x60f253, 0x60f4a2].  INFERRED helper.
+static inline float SecondsSinceStart()
+{
+    const U64 ticks = __builtin_ia32_rdtsc() - g_1b76778;
+    const U64 freq = g_153d958;
+    const U64 secs = ticks / freq;
+    return (float)secs + (float)(ticks - secs * freq) / (float)freq;
+}
+
+// @func 0x0060ef30 sym=_ZN18Unk_ScreenShotCtrl11sub_060ef30Ev
+// Per-frame update: when idle (or at stage 0) starts a requested capture, otherwise executes the
+// current stage.  Stages 17, 18 and 21 are followed by their operands in m_stages (slot to go
+// back to; count for 17 and 18).
+void Unk_ScreenShotCtrl::sub_060ef30()
+{
+    static bool s_prev472 = Flag(0x472);
+    m_08 = Flag(0x472) ? !s_prev472 : false;   // +0x472 was switched on since the last frame
+
+    // Read once, before the stage runs [V 0x60ef9c..0x60efc6].
+    const bool shot      = Flag(0xdd);
+    const bool cubemap   = Flag(0x1fc);
+    const bool probes    = Flag(0x208);
+    const bool texture   = Flag(0x20b);
+    const bool video     = Flag(0xeb);
+    const bool videoTime = Flag(0xec);   // video with +0x144 seconds between frames
+    const bool request = m_08 || shot || cubemap || probes || texture || video || videoTime;
+
+    if (m_numStages == 0) {
+        if (request)
+            Start();
+    } else {
+        switch (m_stages[m_curStage]) {   // jump table 0x10fbc80
+        case 0:
+            if (request)
+                Start();
+            break;
+        case 1:
+        case 7:
+        case 8:
+        case 10:
+            ++m_curStage;
+            break;
+        case 2: {
+            // Capture position: the current probe, or that of render camera 0.
+            ++m_curStage;
+            m_10 = 0;
+            Unk_Vec4f pos;
+            if (m_1c != 0)
+                pos = *g_17aaa28->m_entries[m_1c - 1].m_pos;
+            else
+                pos = UNK_AT(const Unk_Vec4f, sub_0aa82a0(0), 0x230);
+            g_17aa770.m_pos = pos;
+            break;
+        }
+        case 3:
+            UNK_AT(I32, g_181a770, 0x6a8) = 0;
+            g_1a7b960.sub_0ba2c40(true);
+            ++m_curStage;
+            break;
+        case 4:
+            UNK_AT(I32, g_181a770, 0x6a8) = 1;
+            g_1a7b960.sub_0ba2c40(false);
+            ++m_curStage;
+            break;
+        case 5:
+            sub_060ed90();   // inlined [V 0x60f08c..0x60f3cc], with the flags read above
+            ++m_curStage;
+            break;
+        case 6:
+            ((Unk_173f590Ssc*)g_173f590)->vf_40(false);
+            g_1a7b960.sub_0ba3fb0(m_0c, m_14);
+            ++m_curStage;
+            break;
+        case 9:
+            // Nothing to do, and the stage is not advanced [V jump table slot 9].
+            // UNRESOLVED: what moves the controller past it; no such write exists in this TU.
+            break;
+        case 11: {
+            g_1a7b960.sub_0ba40c0(m_14);
+            const I32 count = UNK_AT(I32, g_181a770, 0x3a0);
+            if (count != 0 && m_14 == count - 1) {
+                // The stage is not advanced in this case.
+                UNK_AT(U8, g_156abf0, 0xa9) = 1;
+                UNK_AT(U8, &g_1568970, 0xa) = 1;
+            } else {
+                ++m_curStage;
+            }
+            break;
+        }
+        case 12:
+            sub_060ee20();
+            if (Setting(0xe1))
+                ++UNK_AT(I32, g_181a770, 0x108);   // repeated every frame
+            else
+                ++m_curStage;
+            break;
+        case 13:
+            g_1a7b960.sub_0ba40c0(m_14);
+            ++m_14;
+            ++m_curStage;
+            break;
+        case 14:
+            if (cubemap)
+                g_1a7b960.sub_0ba3d00(m_18);   // the image also passes rdx = NULL, see sub_060ee20
+            else if (video || videoTime)
+                g_1a7b960.sub_0ba3e50(m_18, !videoTime);
+            ++m_18;
+            ++m_curStage;
+            break;
+        case 15:
+            if (cubemap) {
+                sub_0bab820(&g_1a7b960, &g_17aaa28->m_entries[m_1c - 1]);
+            } else if (video) {
+                g_1a7b960.sub_0ba3e50(m_18, false);
+                g_1a7b960.sub_0ba3bd0(m_0c, true);
+            } else if (texture) {
+                g_1a7b960.sub_0ba4310(m_18, false);
+                g_1a7b960.sub_0ba3bd0(m_0c, true);
+            } else {
+                g_1a7b960.sub_0ba3bd0(m_0c, false);
+            }
+            ((Unk_173f590Ssc*)g_173f590)->vf_40(true);
+            m_14 = 0;
+            m_18 = 0;
+            ++m_curStage;
+            break;
+        case 16:
+            g_1a7b960.sub_0ba3be0(false);
+            ++m_curStage;
+            break;
+        case 17:
+            ++m_14;
+            if (m_14 == (I32)m_stages[m_curStage + 2])
+                m_curStage += 3;
+            else
+                m_curStage = m_stages[m_curStage + 1];
+            break;
+        case 18:
+            if (videoTime) {
+                static float s_lastTime = SecondsSinceStart();
+                const float now = SecondsSinceStart();
+                if (now - s_lastTime >= UNK_AT(float, g_181a770, 0x144)) {
+                    ++m_18;
+                    s_lastTime = now;
+                }
+            } else {
+                ++m_18;
+            }
+            if (m_18 == (I32)m_stages[m_curStage + 2])
+                m_curStage += 3;
+            else
+                m_curStage = m_stages[m_curStage + 1];
+            break;
+        case 19:
+            sub_060ec70();
+            break;
+        case 20:
+            m_1c = g_17aaa28->m_numCubemaps;
+            Setting(0x1fc) = 1;
+            ++m_curStage;
+            break;
+        case 21:
+            --m_1c;
+            if (m_1c == 0) {
+                m_curStage += 2;
+            } else {
+                Setting(0x1fc) = 1;
+                m_curStage = m_stages[m_curStage + 1];
+            }
+            break;
+        }
+    }
+    s_prev472 = Flag(0x472);
 }
 
 // @func 0x0060f5b0 sym=_ZN18Unk_ScreenShotCtrl11sub_060f5b0Ev

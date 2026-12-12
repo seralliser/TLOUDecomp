@@ -38,7 +38,7 @@ Unk_ParticleRef sub_08cfeb0(void* pMgr, StringId32 effect, Unk_ProcessHandleRec*
 bool  sub_08ceed0(void* pMgr, const Unk_ParticleRef* pRef, const Unk_Vec4* pPos);   // set effect position
 extern U8 g_1a999a0[];                                                     // surface query system
 bool  sub_0c12d30(void* pSys, const I32* pHandle, void** ppResults);       // results of a finished query
-void  sub_0c129d0(void* pSys, U32 count, const Unk_Float3* pPositions, I32* pHandle, U32 mask);   // start a query
+bool  sub_0c129d0(void* pSys, U32 count, const Unk_Float3* pPositions, I32* pHandle, U32 mask);   // start a query
 
 static const char kFile[] =
     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/gameplay/particle-multi-spawner.cpp";

@@ -216,17 +216,17 @@ class Unk_Hud14c7dd8 : public Unk_NdHudElement
 public:
     Unk_Hud14c7dd8();                   // 0x621f40
     virtual ~Unk_Hud14c7dd8();          // 0x625910 (empty); D0 0x625920
-    virtual void vf_10();               // +0x10 0x621f80 (not reconstructed)
+    virtual void vf_10();               // +0x10 0x621f80
     virtual void Draw(void* pWin);     // +0x18 0x622330
     virtual void vf_30(void* pWin);     // +0x30 0x6222a0
     virtual void vf_38();               // +0x38 0x621f70 empty
-    virtual void vf_48(HudEventRec* pEv);              // +0x48 0x623820 type 5 (not reconstructed)
-    virtual void vf_50(HudEventRec* pEv);              // +0x50 0x624340 type 4 (not reconstructed)
-    virtual void vf_58(HudEventRec* pEv);              // +0x58 0x6240c0 type 6 (not reconstructed)
-    virtual void vf_60(HudEventRec* pEv);              // +0x60 0x623d60 type 6, slot +0x30 (not reconstructed)
+    virtual void vf_48(HudEventRec* pEv);              // +0x48 0x623820 type 5
+    virtual void vf_50(HudEventRec* pEv);              // +0x50 0x624340 type 4
+    virtual void vf_58(HudEventRec* pEv);              // +0x58 0x6240c0 type 6
+    virtual void vf_60(HudEventRec* pEv);              // +0x60 0x623d60 type 6, slot +0x30
     virtual void vf_68(void* pWin, HudEventRec* pEv);  // +0x68 0x622790 type 1 (not reconstructed)
-    virtual void vf_70(HudEventRec* pEv);              // +0x70 0x622420 type 3 (not reconstructed)
-    virtual void vf_78(HudEventRec* pEv);              // +0x78 0x623670 type 2 (not reconstructed)
+    virtual void vf_70(HudEventRec* pEv);              // +0x70 0x622420 type 3
+    virtual void vf_78(HudEventRec* pEv);              // +0x78 0x623670 type 2
 
 };
 
@@ -418,5 +418,22 @@ struct Unk_HudQuadState;
 void sub_0af9680(Unk_HudQuadState* pState, void* tex0, const Unk_HudQuad* pQuad, void* tex1);   // 0xaf9680
 bool sub_0af9ce0(Unk_HudQuadState* pState, void* tex0, void* tex1, const Unk_Vec4f* pColor);    // 0xaf9ce0
 // ---- end render-44 (hud-misc.cpp classes) ----
+
+// ---- render-68 (TU 623 callees in hud.cpp) ----
+class Unk_GameHud;
+void sub_0612a30(Unk_GameHud* pHud, uint16_t a, int32_t b, int32_t c, const HudMsg32* pMsg);   // hud.cpp 0x612a30
+// ---- end render-68 ----
+
+// ---- render-74 ----
+// TU 623 (src/unsorted/tu_0623.cpp) 0x646930, same prototype as the definition; hud.cpp 0x60fd30
+// tail-calls it.
+void sub_0646930();
+// ---- end render-74 ----
+// ---- render-82 (tu_0608.cpp / tu_0615.cpp draws) ----
+// hud.cpp 0x612d80: frame of the hud button with this id, or NULL (defined in hud.cpp) [V].
+BoundFrame* sub_0612d80(Unk_GameHud* pHud, int32_t id);
+// TU 623 0x63f510 (tu_0623.cpp, which also declares it locally): player `index` down [V].
+bool sub_063f510(int32_t index);
+// ---- end render-82 ----
 
 #endif // UNK_GAME_HUD_H

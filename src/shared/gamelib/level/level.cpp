@@ -261,7 +261,7 @@ bool         sub_08052d0(Unk_Region* pRegion);
 void*        sub_0805390(Unk_Region* pRegion, Unk_RegionEntry* pEntry);
 // g_167b580, LogoutLevel (action-pack-mgr.cpp): unk/nav.h.
 extern U8    g_1a999a0[];
-void         sub_0c17860(void* pMgr, void* pNode, U32 a);
+void         sub_0c17750(void* pMgr, Level* pLevel);   // water-mgr.cpp: frees the water units of a level
 void         sub_0c17a80(void* pMgr, void* p);
 extern U8    g_161f5d8[];
 void         sub_06e80e0(void* p, Level* pLevel);
@@ -1491,10 +1491,6 @@ bool sub_079bb70(const Level* pLevel)
     return (U32)(R(pLevel)->m_state - 7) < 2;
 }
 
-// Water manager (water-mgr.cpp, g_1a999a0) members used by 0x79bb80 [V offsets].
-struct Unk_WaterNode { Unk_WaterNode* m_pNext; Unk_WaterNode* m_pPrev; U8 pad[0x30]; Level* m_pLevel; };
-struct Unk_WaterSlot { Unk_WaterNode* m_pNode; U8 m_flags; U8 pad[0x27]; };   // 0x30 bytes, 40 per table
-
 // @func 0x0079bb80
 // Logout of the level contents: kills dependents; for levels also unspawns, releases
 // script modules and LUTs, removes the background and the level's water nodes (back
@@ -1511,34 +1507,7 @@ void sub_079bb80(Level* pLevel)
             RequestUnloadLut(g_1961b70, r->m_pDef->m_lutTables[i]);
         if (r->m_pBackground != NULL)
             RemoveBackground(g_179fe00);
-        U8* w = g_1a999a0;
-        Unk_WaterNode* usedEnd = (Unk_WaterNode*)(w + 0x108);
-        Unk_WaterNode* freeEnd = (Unk_WaterNode*)(w + 0x128);
-        for (Unk_WaterNode* n = usedEnd->m_pNext; n != usedEnd;) {
-            if (n->m_pLevel != pLevel) {
-                n = n->m_pNext;
-                continue;
-            }
-            for (int t = 0; t < 2; ++t) {
-                Unk_WaterSlot* slots = *(Unk_WaterSlot**)(w + 0x3ba8 + t * 8);
-                for (int k = 0; k < 40; ++k)
-                    if (slots[k].m_pNode == n) {
-                        slots[k].m_pNode = NULL;
-                        slots[k].m_flags &= ~1;
-                    }
-            }
-            sub_0c17860(w, n, 0);
-            n->m_pNext->m_pPrev = n->m_pPrev;
-            n->m_pPrev->m_pNext = n->m_pNext;
-            n->m_pNext = NULL;
-            n->m_pPrev = NULL;
-            n->m_pPrev = freeEnd->m_pPrev;
-            n->m_pNext = freeEnd;
-            freeEnd->m_pPrev = n;
-            n->m_pPrev->m_pNext = n;
-            (*(I32*)(w + 0x138))--;
-            n = usedEnd->m_pNext;
-        }
+        sub_0c17750(g_1a999a0, pLevel);   // tail call [V 0x79bd74]
         return;
     }
     for (U32 i = 0; i < (U32)r->m_numPackages; ++i) {

@@ -94,4 +94,29 @@ struct Unk_687ab0
 };
 extern Unk_687ab0 g_160e7d0;
 
+// ---- render-74: process-weapon-base.cpp (TU 684) 0x6bf0a0, not reconstructed: looks id up through
+// sub_0bbdbf0 in the table g_1610348 and returns the found record's +0x78 pointer, or NULL [V].
+void* sub_06bf0a0(uint32_t id);
+// ---- end render-74 ----
+
+// ---- render-72: process-weapon-base.cpp (TU 684) 0x6c49b0, not reconstructed: tail-calls
+// 0x6c48a0(p +0x6e4, p +0x700, b), which returns a 32-bit word (eax = r12d) [V].  Called by TU 617.
+uint32_t sub_06c49b0(void* pWeapon, bool b);
+// ---- end render-72 ----
+
+// ---- render-81: callees of TU 611 0x618f30 (src/unsorted/tu_0611.cpp), not reconstructed ----
+// melee-weapon.cpp (TU 686): 0x6c93a0 is the same checked downcast as sub_06c93e0 (type record
+// g_16106d0) [V]; 0x6c97c0 returns *(u32*)sub_06c10b0(p); 0x6c97d0 returns 0 when u16 +0x710 is 0,
+// else +0x86c plus sub_06c10b0(p) +4 [V].  MeleeWeapon slots +0x740 / +0x748 (0x6cba70 / 0x6cba80)
+// return u32 +0x864 / +0x868 [V vtable 0x14d5dc8].
+MeleeWeapon* sub_06c93a0(Process* p);       // 0x6c93a0
+uint32_t     sub_06c97c0(MeleeWeapon* p);   // 0x6c97c0
+int32_t      sub_06c97d0(MeleeWeapon* p);   // 0x6c97d0
+// weapon-pickup.cpp (TU 660) 0x6755c0: checked downcast (type record g_160e138) [V].
+Process*     sub_06755c0(Process* p);       // 0x6755c0
+// process-weapon-base.cpp (TU 684) 0x6bf2a0: sub_06bee50(id), then sub_0bc4820(that, id), and
+// returns the found record's +8 pointer or NULL [V].
+void*        sub_06bf2a0(uint32_t id);      // 0x6bf2a0
+// ---- end render-81 ----
+
 #endif // UNK_GAME_WEAPON_H

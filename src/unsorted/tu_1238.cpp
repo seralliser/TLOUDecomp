@@ -1,6 +1,6 @@
-// Reconstruction of TU 1238 (0xaa51f0..0xaa70ae, 32 functions, 31 here): the reflection plane
+// Reconstruction of TU 1238 (0xaa51f0..0xaa70ae, 32 functions, all here): the reflection plane
 // manager g_179ca70 (12 plane records, per-view mode / id lists) and its setters.
-// Reconstruction by render-45; sub_0aa6b60 by render-56.
+// Reconstruction by render-45; sub_0aa6b60 by render-56; sub_0aa5810 by render-73.
 //
 // Path UNRESOLVED: no path string (only the per-TU helper pair's assert format).
 // db/curated/tu_modules.csv gives ndlib/render (neighbour interpolation, medium).  The file name
@@ -12,11 +12,12 @@
 // GameFramePreRenderUpdate.  The prototypes keep the void* / uint32_t forms nd-script-funcs.cpp
 // already uses.
 //
-// Not reconstructed (claim released): sub_0aa5810 (3272 bytes: builds the plane record for a
-// view from the scripted records, a jump table on the view mode 3..12, a function-local static
-// record at 0x179d960 and the level / water state).  UNRESOLVED.
-// Its helper sub_0aa6b60 (586 bytes, called only from sub_0aa5810 at 0xaa6469) was added by
-// render-56: the plane and four corners of a record attached to a joint of a game object.
+// sub_0aa5810 (render-73) builds the plane record of a view from the scripted records: a jump
+// table on the view mode 3..12 (cases 9 -> 10 -> 12 fall through), a function-local static
+// record at 0x179d960 (guard 0x179da90) and the settings block g_1a85e50 +0x1044..+0x1054.
+// `abi` reports xmm4..xmm7 read before written: they are the mode-5 lerp ends, set only inside
+// the loop under the found flags (not arguments).  Its helper sub_0aa6b60 (render-56): the
+// plane and four corners of a record attached to a joint of a game object.
 //
 // Layouts are file-local overlays: no other reconstructed TU touches the fields (callers pass
 // g_179ca70 as void*).  Field names are by offset.
@@ -100,8 +101,9 @@ static inline Unk_179ca70Entry& Scripted(void* p, uint32_t idx) { return Mgr(p)-
 
 Unk_179ca70 g_179ca70;
 
-// sub_0aa5810 is in this TU but not reconstructed (see header); returns the record by value.
+// Defined below (sub_0aa56e0 precedes it in the image); returns the record by value.
 Unk_179ca70Entry sub_0aa5810(const Unk_179ca70* pMgr, uint32_t view);
+bool sub_0aa6b60(const Unk_179ca70Entry* e, Unk_Vec4* pPlane, Unk_Vec4* pCorners);   // defined below
 
 // @func 0x00aa53d0 sym=_ZN16Unk_179ca70EntryC2Ev
 Unk_179ca70Entry::Unk_179ca70Entry()
@@ -143,6 +145,264 @@ void sub_0aa56e0(void* pMgr)
 {
     Unk_179ca70Entry e = sub_0aa5810(Mgr(pMgr), 0);
     Mgr(pMgr)->m_entries[0] = e;
+}
+
+// Lerp of sub_0aa5810: b * t + a * (1 - t), t splatted [V 0xaa616f.., 0xaa623b.., 0xaa63d6..].
+static inline __m128 T1238_Lerp(__m128 a, __m128 b, float t)
+{
+    return _mm_add_ps(_mm_mul_ps(b, _mm_set1_ps(t)), _mm_mul_ps(a, _mm_set1_ps(1.0f - t)));
+}
+// (x, y, z) of g_1a85e50 +0x1048 normalised (Dot3 + RsqrtNR); w = 0 [V 0xaa5841..0xaa58cc].
+static inline __m128 T1238_SettingsDir()
+{
+    const float* d = (const float*)(g_1a85e50 + 0x1048);
+    const __m128 v = _mm_setr_ps(d[0], d[1], d[2], 0.0f);
+    return _mm_mul_ps(v, UnkV_RsqrtNR(UnkV_Dot3(v, v)));
+}
+
+// @func 0x00aa5810
+// render-73.  The plane record of a view (record 0 of g_179ca70, sub_0aa56e0) [V]:
+//  * g_1a85e50 +0x1044 set: a fixed record (valid, in use): plane = normalised settings vector
+//    (+0x1048) with w = 0, box (-100, -1, -100) .. (100, 1, 100), +0xb0 = box centre.
+//  * otherwise, while the frame-timing float g_1524a70.field_18 +0x60 is 0, the record of the
+//    previous call (function-local static, 0x179d960, guard 0x179da90) is returned again.
+//  * view mode 0 or no scripted record: an invalid record (stored as the new static).
+//  * else the record is built from the scripted records by the view's mode, then stored as the
+//    static: plane (default (1, 0, 0, 0); negated when the view's +0x08 flag is set), box
+//    (default as above), centre (min + max) * RecipNR(2), corners, flags +0x50, mode +0x120.
+//    The settings flag is re-read first (after the guard call): when set, the plane is the
+//    settings vector with w = +0x1054, found, mode 0.
+//    3: the first record whose id[0] is the view's id[0] (no in-use test), flags 0xc.
+//    5: (>= 2 records) the first in-use records of this view whose id[0] / id[1] match the
+//       view's id[0] / id[1]; lerp by the view's +0x0c, flags 0xc.
+//    6, 7, 8: the last in-use record (its plane w negated, its corners), flags 0x1c for 8,
+//       else 0xc.
+//    9: (>= 2 records) both ends are the first in-use record of this view (no id test), lerp
+//       by +0x0c; then falls into 10.
+//    10: (>= 2 records) ends not yet found are taken as in 9, with their +0x40 float; t is
+//       -d0 / (d1 - d0) (equal: 0 when d0 >= 0, else 1), clamped to [0, 1]; falls into 12.
+//    12: n times sub_0aa6b60 on the record view + 2 (the index does not advance: original);
+//       on success flags 0x1c0, found, plane w negated.
+//    4, 11 and the rest: nothing.
+// ORIGINAL (kept): ids +0x58 / +0x5c are written from two locals that only mode 5 assigns
+// (the image stores whatever the registers hold [V 0xaa5ead]); the corners are copied
+// uninitialised unless a mode sets them; the other record fields of the temporary
+// (+0x20..+0x40, +0x60, +0x80, ...) are copied uninitialised.
+Unk_179ca70Entry sub_0aa5810(const Unk_179ca70* pMgr, uint32_t view)
+{
+    const __m128 boxMin = _mm_setr_ps(-100.0f, -1.0f, -100.0f, 0.0f);
+    const __m128 boxMax = _mm_setr_ps(100.0f, 1.0f, 100.0f, 0.0f);
+    if (*(const int32_t*)(g_1a85e50 + 0x1044) != 0) {
+        Unk_179ca70Entry e;
+        e.m_4c = 1;
+        e.m_00 = 1;
+        e.m_10 = Unk_Vec4(_mm_blend_ps(T1238_SettingsDir(), _mm_setzero_ps(), 8));
+        e.m_70 = Unk_Vec4(boxMin);
+        e.m_90 = Unk_Vec4(boxMax);
+        e.m_b0 = Unk_Vec4(_mm_mul_ps(UnkV_RecipNR(_mm_set1_ps(2.0f)), _mm_add_ps(boxMin, boxMax)));
+        return e;
+    }
+
+    static Unk_179ca70Entry s_entry;
+    if (*(const float*)((const uint8_t*)g_1524a70.field_18 + 0x60) == 0.0f)
+        return s_entry;
+
+    const uint32_t n = pMgr->m_e50;
+    const Unk_179ca70View& v = pMgr->m_views[view];
+    uint32_t mode = v.m_00;
+    if (mode == 0 || n == 0) {
+        Unk_179ca70Entry e;
+        e.m_4c = 1;
+        e.m_00 = 0;
+        s_entry = e;
+        return e;
+    }
+
+    const __m128 half = UnkV_RecipNR(_mm_set1_ps(2.0f));
+    Unk_Vec4 plane(_mm_set_ss(1.0f));
+    const uint8_t flip = v.m_08;
+    __m128 vmin = boxMin;
+    __m128 vmax = boxMax;
+    Unk_Vec4 corners[4];
+    bool found = false;
+    uint32_t flags = 0;
+    uint32_t id0, id1;   // ORIGINAL: only mode 5 assigns them (see above)
+    bool f0 = false, f1 = false;
+    __m128 p0, min0, max0, p1, min1, max1;
+
+    if (*(const int32_t*)(g_1a85e50 + 0x1044) != 0) {
+        found = true;
+        mode = 0;
+        plane = Unk_Vec4(_mm_blend_ps(T1238_SettingsDir(), _mm_set1_ps(*(const float*)(g_1a85e50 + 0x1054)), 8));
+    } else {
+        switch (mode) {
+        case 3: {
+            const uint32_t id = v.m_24[0];
+            for (uint64_t i = 0; i < n; ++i) {
+                const Unk_179ca70Entry& e = pMgr->m_entries[i + 2];
+                if (e.m_58[0] == id) {
+                    found = true;
+                    flags = 0xc;
+                    plane = e.m_10;
+                    vmin = e.m_70.m;
+                    vmax = e.m_90.m;
+                    break;
+                }
+            }
+            break;
+        }
+        case 5:
+            if (n >= 2) {
+                for (uint32_t i = 0; i < n; ++i) {
+                    const Unk_179ca70Entry& e = pMgr->m_entries[i + 2];
+                    if (!e.m_4c || e.m_48 != view)
+                        continue;
+                    if (!f0 && e.m_58[0] == v.m_24[0]) {
+                        p0 = e.m_10.m;
+                        min0 = e.m_70.m;
+                        max0 = e.m_90.m;
+                        f0 = true;
+                        id0 = e.m_58[0];
+                    }
+                    if (!f1 && e.m_58[1] == v.m_24[1]) {
+                        p1 = e.m_10.m;
+                        min1 = e.m_70.m;
+                        max1 = e.m_90.m;
+                        id1 = e.m_58[0];
+                        f1 = true;
+                    }
+                }
+                if (f0 && f1) {
+                    const float t = v.m_0c;
+                    flags = 0xc;
+                    found = true;
+                    plane = Unk_Vec4(T1238_Lerp(p0, p1, t));
+                    vmin = T1238_Lerp(min0, min1, t);
+                    vmax = T1238_Lerp(max0, max1, t);
+                }
+            }
+            break;
+        case 6:
+        case 7:
+        case 8: {
+            const uint32_t kind = (mode == 8) ? 0x1c : 0xc;
+            for (uint32_t i = 0; i < n; ++i) {
+                const Unk_179ca70Entry& e = pMgr->m_entries[i + 2];
+                if (!e.m_4c)
+                    continue;
+                found = true;
+                flags = kind;
+                const __m128 p = e.m_10.m;
+                plane = Unk_Vec4(_mm_blend_ps(p, _mm_sub_ps(_mm_setzero_ps(), UnkV_Splat3(p)), 8));
+                vmin = e.m_70.m;
+                vmax = e.m_90.m;
+                corners[0] = e.m_d0[0];
+                corners[1] = e.m_d0[1];
+                corners[2] = e.m_d0[2];
+                corners[3] = e.m_d0[3];
+            }
+            break;
+        }
+        case 9:
+            if (n >= 2) {
+                for (uint32_t i = 0; i < n; ++i) {
+                    const Unk_179ca70Entry& e = pMgr->m_entries[i + 2];
+                    if (!e.m_4c || e.m_48 != view)
+                        continue;
+                    if (!f0) {
+                        p0 = e.m_10.m;
+                        min0 = e.m_70.m;
+                        max0 = e.m_90.m;
+                        f0 = true;
+                    }
+                    if (!f1) {
+                        p1 = e.m_10.m;
+                        min1 = e.m_70.m;
+                        max1 = e.m_90.m;
+                        f1 = true;
+                    }
+                }
+                if (f0 && f1) {
+                    const float t = v.m_0c;
+                    found = true;
+                    flags = 0xc;
+                    plane = Unk_Vec4(T1238_Lerp(p0, p1, t));
+                    vmin = T1238_Lerp(min0, min1, t);
+                    vmax = T1238_Lerp(max0, max1, t);
+                }
+            }
+            // fall through [V 0xaa627d, 0xaa62e8]
+        case 10:
+            if (n >= 2) {
+                float d0 = 0.0f, d1 = 0.0f;
+                for (uint32_t i = 0; i < n; ++i) {
+                    const Unk_179ca70Entry& e = pMgr->m_entries[i + 2];
+                    if (!e.m_4c || e.m_48 != view)
+                        continue;
+                    if (!f0) {
+                        p0 = e.m_10.m;
+                        min0 = e.m_70.m;
+                        max0 = e.m_90.m;
+                        d0 = e.m_40[0];
+                        f0 = true;
+                    }
+                    if (!f1) {
+                        p1 = e.m_10.m;
+                        min1 = e.m_70.m;
+                        max1 = e.m_90.m;
+                        d1 = e.m_40[0];
+                        f1 = true;
+                    }
+                }
+                if (f0 && f1) {
+                    float t;
+                    if (d0 == d1)
+                        t = (0.0f <= d0) ? 0.0f : 1.0f;
+                    else
+                        t = (0.0f - d0) / (d1 - d0);
+                    t = _mm_cvtss_f32(_mm_max_ps(_mm_min_ps(_mm_set1_ps(t), _mm_set1_ps(1.0f)), _mm_setzero_ps()));
+                    found = true;
+                    flags = 0xc;
+                    plane = Unk_Vec4(T1238_Lerp(p0, p1, t));
+                    vmin = T1238_Lerp(min0, min1, t);
+                    vmax = T1238_Lerp(max0, max1, t);
+                }
+            }
+            // fall through [V 0xaa639e, 0xaa6418]
+        case 12:
+            for (uint32_t i = 0; i < n; ++i) {
+                if (sub_0aa6b60(&pMgr->m_entries[view + 2], &plane, corners)) {
+                    flags = 0x1c0;
+                    found = true;
+                    const __m128 p = plane.m;
+                    plane = Unk_Vec4(_mm_blend_ps(p, _mm_sub_ps(_mm_setzero_ps(), UnkV_Splat3(p)), 8));
+                }
+            }
+            break;
+        default:
+            break;
+        }
+    }
+
+    if (flip)
+        plane = Unk_Vec4(_mm_sub_ps(_mm_setzero_ps(), plane.m));
+    Unk_179ca70Entry e;
+    e.m_4c = 1;
+    e.m_00 = found;
+    e.m_50 = flags;
+    e.m_10 = plane;
+    e.m_70 = Unk_Vec4(vmin);
+    e.m_90 = Unk_Vec4(vmax);
+    e.m_b0 = Unk_Vec4(_mm_mul_ps(half, _mm_add_ps(vmin, vmax)));
+    e.m_d0[0] = corners[0];
+    e.m_d0[1] = corners[1];
+    e.m_d0[2] = corners[2];
+    e.m_d0[3] = corners[3];
+    e.m_120 = mode;
+    e.m_58[0] = id0;
+    e.m_58[1] = id1;
+    s_entry = e;
+    return e;
 }
 
 // @func 0x00aa64e0

@@ -3232,7 +3232,8 @@ Open points (UNRESOLVED):
 * The meaning of the bytes g_1aa2d38 and g_1aa2d39, which are cleared per record and never read.
 
 **TU 1337** (`src/unsorted/tu_1337.cpp`, no path; module ndlib/render/post by interpolation): 7 of 8
-functions are done. 0xb8c520 (11.5 KB) is skipped and stays unclaimed.
+functions are done. 0xb8c520 (11.5 KB) is skipped and stays unclaimed (render-73 released it
+again; partial notes are in the file header).
 
 * The first two functions are the helper pair.
 * sub_0b8b520 and sub_0b8b920 are full-screen passes from colour target 28 to the back-buffer
@@ -3360,7 +3361,8 @@ buffers that are never read. Packet writers into caller buffers through a stack 
 (`sub_0b4fb30`, `sub_0b4fbc0`, `sub_0b4fc50`, `sub_0b4fcd0`) return the byte size; `sub_0b4fd30` /
 `sub_0b4fd60` write a SET_SH_REG of PGM_LO_PS / PGM_LO_VS but return 0x14 for 0x18 bytes, and
 0xb4fd60 stores `addr >> 32` where 0xb4fd30 stores `addr >> 8` (kept). `sub_0b4fdc0` /
-`sub_0b4fe40` write a 0xdeadcaab marker packet that `sub_0b4fda0` recognises. Not reconstructed:
+`sub_0b4fe40` write a 0xdeadcaab marker packet that `sub_0b4fda0` recognises. Reconstructed later by
+render-73 (see that section):
 0xb4c800 (9299-byte context-register name switch) and 0xb4f4d0 (1632 bytes: dump, two inlined
 bit-set walks with empty bodies over +0x1c00 (16 qwords) and +0x1d00 (12 qwords), then a shader
 look-up).
@@ -3368,7 +3370,7 @@ look-up).
 **TU 1238** `sub_0aa6b60` (added to render-45's file): for a record with flag 0x100 (ids at +0x118
 process user id / +0x11c joint id, sizes +0x110 / +0x114) it finds the joint locator and returns
 four corners (position +/- X * w/2 +/- Y * h/2, w = 1) and the plane (Z axis, w = dot3(pos, Z)).
-`sub_0aa5810` (3272 bytes) is still not reconstructed.
+`sub_0aa5810` (3272 bytes) was reconstructed later by render-73 (see that section).
 
 Shared-header changes: `unk/render.h` sections render-56 (TU 1314: `sub_0b430f0`, `g_1a39238`;
 TU 1317: `g_14f09c0`); `unk/gnmx.h` section render-56 (`sub_0dd9a80`, `sub_0dfd0a0`).
@@ -3604,3 +3606,798 @@ both are empty). Build: MISMATCH (default clang).
 * `Unk_HudTexRef` is a 12-byte `{id, kind, index}` value. Its first eight bytes also expose `m_table` as a packed 64-bit view for existing menu and trophy callers; ND HUD code accesses the same bits as `m_words[0..1]`.
 * `Unk_RenderCamera` exposes the two bytes at `+0x271/+0x272` as `pad_271[2]`, which existing menu code writes.
 * The menu treasure scene includes `unk/foreground.h` for the typed `g_17a8d00` declaration, and kernel event-queue imports share C linkage across `render.h` and `sce-kernel-io.h`.
+
+### hud-inventory.cpp (TU 620): render-66
+
+- **0x637a90** `Unk_14c80a8::Draw` (vtable 0x14c80a8 +0x18) is reconstructed; it compiles and is a MISMATCH.
+  - `this` is not read. The function draws from G = LookupPointer(0x9353ed16): it searches entries in the layout G +0x28 and reads the block at G +0x50.
+  - Frame: the rect L +0x18 is drawn as four quarters, rotated by multiples of pi/2.
+  - The slot offsets come from one inlined switch, `Hinv_SlotOffset`, with jump tables 0x10fd948 and 0x10fd958. Slots 0..3 are fixed offsets. Other slots are stepped by the signed sub-index obj +0x12d4.
+  - The selected slot shows a scrolling carousel: records of obj +0x21a8 / +0x2328 (0x30 bytes each), animated by the timers obj +0x5d8 / +0x5dc and the direction obj +0x5e0.
+  - List A goes to the left and list B to the right. Both are looked up with ids chosen by g_15dee08 +0x32.
+  - Markers L +0x298 are drawn, with caption 0x1dc8558d unless player stat 0x5245fa93 is at least 3.
+  - Original quirk kept: the list B loop is bounded by list A's count.
+  - The carousel's pointer array is INFERRED to hold 8 entries (its stack slot ends at the next live local).
+- **0x62c2d0** (page 0xeab3b071) is reconstructed; it compiles and is a MISMATCH.
+  - It draws from a 0xa48-byte stack copy (memcpy) of LookupPointerInModule(0x9353ed16, 0x863652c5) +0x5e8 -> +0xe90.
+  - Callees `sub_06c2540` (process-weapon-base.cpp) and `sub_045b4a0` (player-inventory.cpp) are declared in `unk/game-net.h` (render-66 section).
+  - Original quirks kept: `sub_06c2540` is called only when the selected index is non-zero; the selected inventory record is read without a NULL test.
+- **0x62eb40** (page 0xae4531e0) is reconstructed; it compiles and is a MISMATCH.
+  - Gated on `sub_0403a70(g_15dd368)` and `GetMeNetPlayerTracker`. L = LookupPointer(0x9353ed16) +0x5e8; record columns are obj +0x24fc (0x24 bytes each, count +0x258c), booster columns follow them (ids obj +0x2590, count +0x25b0).
+  - Booster icons come from `sub_0403820` -> `sub_0af6920`; their height is scaled by the texture's height / width (`sub_0409f40`, `sub_0b3fa80`).
+  - `sub_0403a70` and `sub_04052b0` (booster description) are declared in `unk/game-net.h` (render-66 section).
+  - UNRESOLVED (kept): the row bar of the current record is drawn from a local that is not written when the record's +0x10 is not positive.
+- Still open: 0x6298f0 and 0x6327d0 (released, not claimed).
+- Proposal for render-47's section of render.h: the comment on `Unk_14c80a8::Draw` still says "(not reconstructed)".
+
+## render-73: TU 1317 sub_0b4c800 / sub_0b4f4d0, TU 1238 sub_0aa5810
+
+* **TU 1317** is now complete (21 of 21). `sub_0b4c800` maps a context or SQ_TEX_RESOURCE register
+  byte address to its name. The names were taken from the 387 binary-search leaves, and the compares
+  are signed, so the argument is `int32_t`. `sub_0b4f4d0(Unk_DrawReplayState*)`, called by
+  ScanForUncompletedDrawCalls, does three things. It hex-dumps the recorded packets (+0x9d68, count
+  +0xdd68) into a stack buffer that is never read, with no bound check (an original overflow, kept).
+  It walks two register bit sets with empty loop bodies (+0x1c00: 0x400 context registers;
+  +0x1d00: 0x300 SH registers). Then it looks up the bound shaders by program address: the
+  compute shader when +0xdd70 is set, otherwise the VS/PS pair from the material at +0xdd78
+  (its +0x28), or else from the library and every material table. The SH register file is at
+  +0x1000 (+0x1020 PGM_LO_PS, +0x1120 PGM_LO_VS, +0x1830 COMPUTE_PGM_LO); this role is INFERRED.
+  The shared records are in `unk/render.h` (render-73 section). Proposal for render-53:
+  `tu_1441.cpp` could replace its file-local `Unk_T1441Query` / `Unk_T1441Keys` with
+  `Unk_ShaderKeyQuery` / `Unk_ShaderKeySlots`.
+* **TU 1238** is now complete (32 of 32). `sub_0aa5810` builds the plane record of a view; the
+  details are in the comment above the function. In outline:
+  - When the settings flag g_1a85e50 +0x1044 is set, it returns a fixed record.
+  - When the frame float (g_1524a70.field_18 +0x60) is 0, it returns the last record (a
+    function-local static).
+  - Otherwise it builds the record from a switch on the view mode: 3, 5, 6-8, and 9, 10, 12.
+    Cases 9, 10 and 12 fall through in that order.
+  - Original quirks kept: ids +0x58 / +0x5c are stored from locals that only mode 5 assigns;
+    mode 12 calls `sub_0aa6b60` n times on the same record (view + 2); mode 9 takes both lerp
+    ends from the same first record.
+* **TU 1337** 0xb8c520 is still open. render-73 released it again; structure notes are in the file
+  header.
+
+## render-80: TU 613 sub_061c240 and TU 617 Unk_Hud14c7dd8::vf_68 (src/unsorted)
+
+* `tu_0613.cpp` 0x61c240 (2624 bytes; TU 623's Draw slot calls it on element +0x7d0): for each of
+  the up to eight entries, frees those without flag 4 and draws the rest once: the node of the
+  layout +0x5f0 list whose key is the entry's m_14 (else a local default from the layout +0x28
+  record list, +0xa8 / next +0xd0, texture by name +0x30, aspect +0x44 / +0x48, colour layout
+  +0x78 +0x9c) gives texture, scale, two colours, a number and a text id. The point is projected
+  with sub_0af7260 (margins 170 / 110); icon quad sub_0af6de0; off screen a pulsing arrow
+  (sub_0af6c00, colour quantised to bytes); sub_0644a10 when entry m_18 >= 0; "%i" number and the
+  "common" text (sub_0be50f0, used as the snprintf format) through sub_0baeca0.
+  Original behaviour kept: the fallback node's +0x34 is read without being written.
+* `tu_0617.cpp` 0x622790 (3794 bytes), type 1 event slot +0x68: background quad as in the type 2
+  event (batch = pWin), then two three-slot loops (unrolled in the image) over sheet
+  LookupPointer(0x068cd459): sub_0626e30 (material sheet +0x1c) and sub_06274b0 (cell +0x18 of
+  sub_045a0d0(m_00)), with quarter masks of m_0c and m_04 per slot (q = n / 4 compared unsigned,
+  r = n % 4 through the packed switch table 0x070301). The "float compares" in render-72's note
+  are the unrolled slot positions L +0x40 + i * L +0x48.
+* Shared header: `unk/render.h` section render-80 declares a five-float overload of
+  sub_0644a10 (the caller loads xmm2..xmm4: 30, 50, marker +0x34; the tu_0623.cpp definition reads
+  two). Proposals: the owner of tu_0623.cpp merges the overload into one prototype; the
+  declaration of sub_06274b0 in render.h should take uint8_t for a3 / a4 (0x622790 passes the
+  zero-extended masks; tu_0617.cpp passes `mask != 0` to the bool parameters for now, which the
+  callee does not read).
+
+### hud-inventory.cpp (TU 620): render-76
+
+- **0x6298f0** (page 0x730d98ff, called by vf_18 after the frame drawer) is reconstructed. It compiles and is a MISMATCH.
+  - Layout: L = LookupPointer(0x9353ed16) +0x5e8, with P = L +0x10, Q = L +0x18 and origin = (L +0x20)->+8. The selected entry is idx = obj +0x1740, and bit idx of obj +0x24d0 dims the entry by 0.7 when clear.
+  - Two fill bars (P +0x98 / +0xe8) are inlined from one helper (`Hinv_DrawFillBar`). When obj +0x24c8 > 0, each bar is drawn in three parts: a solid quad up to x2, a four-vertex gradient (`sub_0af7f30`) up to x1, and the rest. Here x1 = pos.x + P +0x120 + P +0x118 (obj +0x24c8 * 38 + 13) / 64, and x2 = x1 - P +0x2f8.
+  - Lists: LookupPointer(0x8bd8c48) has 8-byte records (id, text) that give the row cells and labels. `sub_0459fe0`'s list has 0x30-byte entries (texts +0x10 / +0x14, cell +0x18, type +0x20); type 2 picks cell 7 / 8 / 0xa / 0xb / 0xe by obj +0x24c4. `sub_0459fc0`'s list has 0x58-byte records (cell +0x18).
+  - Level pips: obj +0x17b4[j] / 4 full pips, and a partial pip with quarter mask 1 / 3 / 7. They are drawn twice: as sub_0626e30 quarters of sheet 0x68cd459, then as sub_06274b0 cells (inlined; their unread a3 / a4 / f are UNRESOLVED). An extra pip is drawn when obj +0x24f6 is set.
+  - Kept as in the image: a second quad state that is built and never used, a sinf whose result is unused, and the base position computed twice.
+  - `sub_0459fc0` / `sub_0459fe0` (player-inventory.cpp, LookupPointer wrappers) are declared in `unk/game-net.h` (render-76 section).
+- 0x6327d0: released unwritten, at the coordinator's request (taken by render-80).
+
+## render-84: gamelib particle.cpp UpdateEvents and the message-manager constructor
+
+* **0x8c8630 UpdateEvents** (TU 914, `src/shared/gamelib/render/particle/particle.cpp`; name from the
+  assert function string). Walks the engine's game event buffer (`m_pEngine->m_pBuffer60`, same
+  iterator and `Next` stride as UpdateRenderEvents: types 3/4 are 0x70 bytes). The event record is
+  the file-local `Unk_PartGameEvent`: +0 type word, +2 root-data index, +4 def id, +8 particle,
+  +0x10/+0x20/+0x30 vectors, and for type 4 +0x40 surface byte + flag bits, +0x48 process handle,
+  +0x58 rigid-body handle (layout from this function only, INFERRED). Types: 0 sound process +
+  tracker (key = index << 23 | type bits 4-15 << 16 | particle word +8), 1 child group + owner
+  event 0x591a621f, 2 tracker refresh + event 0xf4e74c83, 4 collision (surface group, owner event
+  0x103b61ee with seven parameters), 5 child group bound like the instance; 3 and others assert.
+  Kept as compiled: type 4 passes the raw event vector +0x30 to sub_0b7eec0 while the owner event
+  gets the rotated copy, and the "%s (%s)" text it formats is never read.
+* **0x840f90** `Unk_NdMessageManager` constructor (TU 856). The joypad at +0xd0 is constructed
+  through the `Unk_PlayerJoypad` C1 symbol (`unk/gamelib-player.h`, render-84 section) because the
+  class is still file-local to nd-player-joypad.cpp. `Unk_NdMessageSlot` now has the inline default
+  constructor the image shows (render-84, with render-1's permission), so the stores run in the
+  original order. Moving the joypad class into the header was not done: editing
+  nd-player-joypad.cpp was refused by the session's permission check.
+* Proposals: move `Unk_PlayerJoypad` into `unk/gamelib-player.h` (TU 800 owner) and drop the
+  symbol declaration; NdGameObject
+  `vf_418` returns a `RigidBody*` (0x7e5470), not `U32` (`unk/game-object.h`).
+
+## render-81: TU 610 0x6172a0 and TU 611 0x618f30 (src/unsorted)
+
+Both TUs are now complete (13 of 13 and 11 of 11); both new functions compile, MISMATCH (modern clang).
+
+* **0x6172a0 `Unk_Hud14c7b80::Draw`** (slot +0x18 of vtable 0x14c7b80) is the photo-mode overlay. It
+  reads the photo-mode manager g_158bf10 (photo-mode-manager.cpp, TU 370: mode i32 +0x78, flags +0x6b,
+  +0xd9, +0x19d, +0x1ec, +0x1f8, +0x1f9, values +0x148..+0x1f4) and the layout record
+  LookupPointer(0x9353ed16) at +0x978..+0xf98: a full-screen quad (material 0xf518a1aa plus the
+  manager texture sub_02f44b0; the draw returns when that pair cannot be bound), a help panel when
+  +0x1f8 is set, then (only with +0xd9) the settings panel at the per-language position: the record
+  at layout +0x978 is the object of sub_0617020 (its offsets at +0x580 = layout +0xef8), and
+  sub_0616ed0 / sub_0616f50 / sub_0616fe0 are the inlined scaling helpers. Text boxes are 0x30 bytes
+  followed by a common-db id. Mode switch: cases 3, 4, 6, 7 through a jump table, then 2 / 0 / 1 as
+  an if chain, mode 5 adds two value lines, mode 8 a list text (ids 1..4 table at 0x10fc5d0). Kept
+  as in the image: the suffix `snprintf(buf1 + len, 0x100, "  %s", ...)` passes 0x100 whatever len.
+* **0x618f30 `sub_0618f30`** (icon draw of sub_061a980): sprite-sheet path (entry +0xa8 >= 0;
+  sheet LookupPointer(0x068cd459), masks 1/3/7/15 from a = 1..4), the b path (pIcons +0x170 icon), or
+  backing quads + the entry icon rotated by entry +0xec degrees, then two pip rows from the bar
+  record at entry +0xb8 (counts / filled from a MeleeWeapon or a weapon pickup plus net buff
+  0xa92deceb of player 0), then the second icon (+0x4c, alpha0) and the "%d" count.
+* **Shared headers** (appended, render-81 sections): `unk/render.h` photo-mode callees sub_02f0b00,
+  sub_02f0b90, sub_02f44b0; `unk/game-weapon.h` sub_06c93a0 (MeleeWeapon downcast), sub_06c97c0,
+  sub_06c97d0, sub_06755c0 (pickup downcast), sub_06bf2a0. MeleeWeapon slots +0x740 / +0x748 return
+  u32 fields (0x6cba70 / 0x6cba80) and are called through the vtable by hand because `Character`
+  declares other functions at those offsets.
+* **UNRESOLVED:** roles of the photo-mode fields and modes, the number buffer size in 0x6172a0, the
+  pip counts' meaning; the three backing quads of 0x618f30 are written as a loop (INFERRED, unrolled
+  in the image).
+
+## render-78: TU 623 0x63de70 and 0x640d10 (`src/unsorted/tu_0623.cpp`)
+
+- **0x63de70** `bool (void* pBatch, bool draw, Unk_HudVec2 off)`: the two-team score panel of
+  layout LookupPointer(0xde5371c6).
+  - Per-team words in g_15ff120: +0x5e4 [team] total, +0x5d4 [team] count, +0x5dc [team] float fraction (roles INFERRED).
+  - Returns whether both totals are non-zero; draws only with `draw` set.
+  - The third argument is a vec2 in xmm0 (stored with vmovlps; sub_0344380 passes a 16-byte constant), so 0x63fb30's call now passes (0, 0).
+  - Original behaviour kept: the caption string is passed as the format; each side bar's fill uses the fraction of the other team's index.
+- **0x640d10** `void (uint8_t* p)`, p = element +0xbb0: the map / compass markers of layout LookupPointer(0xaaf85af).
+  - Markers are built by 0x644210 and drawn by 0x6448d0. The image inlines both; the source calls them (INFERRED: the inline code matches both bodies, including the tracker-less defaults that are later overwritten).
+  - Order of drawing: own marker, enemy players during the respawn fade, NPCs (Unk_NpcManagerAccess, faction table g_1645f10), other net players, the team mates' recent records at tracker +0x6e0, the own marker again (timers at player +0x5f4 / +0x5fc / +0x600), and the p +0x400 entries of p.
+  - Buff 0x6347be22 is queried and its result is discarded (original behaviour).
+- **Builds:** both compile; MISMATCH with the default compiler.
+- **Shared headers (render-78 sections):**
+  - game-net.h: sub_03ee150, sub_0388d70.
+  - game-player.h: sub_04695b0 (float result).
+- **Proposal for the owner of game-net.h:** sub_03f5870 is declared as returning `const Unk_ProcessHandle*`, but TU 623 reads floats at +0x88 / +0x8c of the result, so the return type looks wrong.
+
+## render-82: TU 608 draw 0x614f30 and TU 615 record draw 0x61d580
+
+Both TUs are now complete (`tu_0608.cpp` 11/11, `tu_0615.cpp` 9/9; all compile, MISMATCH).
+
+* **0x614f30** (`Unk_Hud14c7ac8::Draw`, slot +0x18): the DC record view `Unk_Tu608Def` (file-local)
+  now covers +0x1c (flip u), +0x38..+0x58 (text id, offset, colour, scale), +0x70..+0xd8 (alpha,
+  glow material cache, glow tint/colours/period/sizes, scale pulse) and +0xe0..+0x138 (spinner
+  material cache and rect, speed, button-tracking flags, offset, screen offset, size). With a hud
+  button frame (hud.cpp `sub_0612d80`) the element follows the projected frame point through a
+  critically damped spring (omega 20) kept in element +0x90 / +0x98. Element +0x20 / +0x28 are
+  position / size vectors. The DC +0x74 / +0xe0 `Unk_NdHudMatCache` entries are resolved in place
+  by `sub_0af6800`. 39 DC look-ups, as in the image.
+* **0x61d580** (`sub_061d580`, TU 615): a twin of TU 619's `sub_0626820` (layout
+  *(LookupPointer(0x9353ed16) +0x80)). Record +0x24 / +0x28 / +0x2c are float timers, +0x08 / +0x10
+  an icon `Unk_HudTexRef`, +0x21 a signed rank ('ranks/%i' icon via `g_16e6300`), +0x23 enables a
+  countdown 1..5 drawn with the menu text code (`sub_031c850`, `sub_031e190`); the rank goes through
+  `sub_031cd10`. texB (element +0x4c) is passed but not read. `GetMeNetPlayerTracker` is called
+  and its result ignored.
+* **Shared headers (render-82 sections):** `unk/game-hud.h` declares `sub_0612d80` and
+  `sub_063f510`; `unk/game-menu.h` declares `sub_031c850`, `sub_031e190` and
+  `Unk_031cd10Params`.
+* **Proposals:** `Unk_HudPrioRec` (unk/render.h) could type +0x08/+0x10 as an `Unk_HudTexRef` and
+  +0x24..+0x2c as floats. The `Unk_Hud14c7ac8` comments in game-hud.h ("not reconstructed" on
+  vf_10 / Draw) are out of date. hud-inventory.cpp's file-local `Hinv_031cd10Params` and
+  tu_0623.cpp's local `sub_063f510` declaration could use the shared declarations.
+
+## render-77: TU 623 (`src/unsorted/tu_0623.cpp`) 0x63fc70, 0x640210, 0x644e10, 0x6454e0, 0x645a70
+
+The five functions that render-68 released are now written out in full. They compile but do not match (modern clang).
+
+* **0x63fc70**: in game mode 3 it draws the team-card captions with the screen's alpha, the partner's (sub_0388fc0) text +0xe0 tinted with GetTeamInfo m_08[0], and two coloured quads from layout block (LookupPointer(0x9353ed16) +0x78) +0x10. Then it clears element +0xfcc / +0xfc4 / +0xfc8.
+* **0x640210**: in every tracker (net-player-tracker.cpp), +0x6e0 holds eight 0x18-byte entries: a process handle {rec, id} and a start stamp at +0x10 (1/300 s), live for layout +0x1dc seconds. For each entry it draws a marker through sub_0af7260 (Unk_NdHudScreenMarker m_38 scale), recolours enemies (faction matrix g_1645f10) and makes vtable calls +0x298 / +0x6c0 / +0x7f0 through Unk_NetVSlot.
+* **0x644e10**: draws the round clock (`--:--` when sub_03eddd0 <= 0) and the two team panels. The image inlines 0x645a20 (respawn pool).
+* **0x6454e0**: the image inlines 0x646a10 five times, once per threshold band of the sub_03fed30 record. The top band is selected by sub_03ff0e0 through jump table 0x10fe480. Both the position and the size include the hud vector +0x5c8.
+* **0x645a70**: takes Unk_NetTeamInfo, Unk_NdHudTextBox (0x30) and Tu623_TeamPanel (0xe0, file-local) by value on the stack. It uses a guarded function-local static (0x1600450 / guard 0x1600470), written as Tu623_TeamStamps with a constructor. The four-entry local list and the static rows are not bounds-checked (original behaviour).
+* **Shared header (game-net.h, render-77 section):** adds sub_03fc910, sub_03ff0e0, sub_03ee1f0 and sub_03d05d0. It also changes `sub_03fed30` to return `void*` instead of `I32`: 0x6454e0 tests the 64-bit result as a record pointer, and the only other caller (0x63fb30) discards the result.
+
+## render-83: TU 1337 sub_0b8c520 (post-processing driver)
+
+* **TU 1337** is now complete (8 of 8). `sub_0b8c520(pWin, pCtx, pView, pFrame)` (11.5 KB,
+  caller sub_0a95470) continues render-73's notes; the outline is in the `tu_1337.cpp` header.
+  - pFrame +0x870 == 0: technique-0 copy of colour target 4 into set 0, then return.
+  - Settings +0xd94 > 0: a 0x3c-byte block from the `sub_0849a00` point (TU 858) through
+    camera +0xc0 (refined reciprocal of w, edge fade by settings +0xdc0, depth term from
+    camera +0xa8 / +0xb8 and settings +0xd98), drawn with post shader records 182 and 183
+    (render globals +0x7d0; the record pointer is NULL-checked with cmove).
+  - Luminance compute (render globals +0x58, +0x60, +0x148; buffers +0x6f8 / +0x700 / +0x718)
+    with the 'Gpu Avg Lum' print; a function-local counter (0x1a78780) makes the second UAV
+    count ~0 from the second call on.
+  - Down-sample chain over the mips of set 0x53 (scales {1,2,2,2,2,2,2}, or {3,3,3} for 3 steps
+    when g_181a770 +0x214), combine pass 0x6a into set 0x5a, technique 0x61 into set 0x54.
+  - With pFrame +0x821 the sub_0b8bbd0 chain runs again on the graphics queue (waits through
+    sub_0b2ecb0), unless pFrame +0xe8 -> +0x7d1 (then one wait on g_180cb98 +0x50); then two
+    separable 64-wide passes (+0x458, +0x460). Otherwise one pass (+0x468) into colour target 37.
+  - sub_0acc220, then technique 0x62 with 13 textures; its two byte flags come from one 16-bit
+    load of g_179f820 +0x04.
+* Defined in the TU: g_1538408 (u32, 3) and g_1538410 (float, 30.0), .data read only here.
+* UNRESOLVED: rdx = settings is passed to the two-argument sub_0b88800; the types of the raw
+  dword copies (settings +0xd9c, +0xda0, +0xdb0); what the shaders compute.
+* Shared header: `unk/render.h` gets a `render-83` section declaring `sub_0849a00` (returns
+  `Unk_Vec4` through sret).
+
+## render-85: TU 1465 sub_0c59710 and wetfx.cpp UpdateWetness
+
+* **sub_0c59710** (`src/unsorted/tu_1465.cpp`, compiles / MISMATCH) is the per-block force-field driver.
+  - **Pre-pass:** keeps the global records (GlobalParams +0x308 of them, `UpdateJob::field_50`) that pass all of these: the definition float `+0x1cc + 4 * rec+0x9e` is non-zero, and either the definition's offset w (`+0x8c`) is -1, `rec+0x90 == 0`, or the world position of the offset is within `w + rec+0xf0` of `rec+0xe0`. The offset is placed through the instance's world locator.
+  - **Main loop:** four particles at a time with the slot stride of `sub_0c4e950`. Position (`+0x10`) and velocity (`+0x20`) go to world space with `field_1060`. The job states run with strength 1, then the kept records with the definition float, and dt = frames / 300.
+  - **Write-back:** the velocity is kept on valid lanes with `flags & 0x2800 == 0x2000`, goes back through `field_10a0`, and is stored with w = y, as in the image. Lanes in the kill mask get the inlined `sub_0c5a500`.
+  - **Not written back:** the positions.
+  - **Stack array:** the kept-record array is INFERRED as 64 entries (0x100 bytes of stack).
+* **UpdateWetness** (`src/shared/ndlib/fx/wetfx.cpp`, compiles / MISMATCH): the steps are listed above the function.
+  - **Argument records:** test points (0x60, 'testPoints' [N]), segments (0x58), rectangle links (0x1c), emitters (0x30) and counters. They are new types in `unk/ndlib-fx.h` (render-85 section). The declared `const void*` parameters are kept, and the definition casts them.
+  - **Open questions:**
+    - The dispatch points for the emitters are read from the segment records (kept as in the image).
+    - The role of cast-probe byte +0x60 == 0x29 is UNRESOLVED.
+  - **Proposal:** retype the UpdateWetness / `sub_0a35dd0` parameters to these record types and `Process*`.
+* **Header (ndlib-fx.h, render-85 section):** the records above, plus declarations of the fxmgr.cpp functions `sub_0a37bb0`, `sub_0a37c00`, `sub_0a37c50` and `sub_0a35820` (same prototypes as their definitions; fxmgr.cpp rebuilt).
+
+## render-79: TU 616 (src/unsorted/tu_0616.cpp) completed
+
+* 0x61e200 (update of the Unk_14c8490 +0x40 sub-object, 5.7 KB) and 0x61fcb0 (one entry's draw,
+  7.4 KB) reconstructed; the TU is complete (6/6, all `compiles`, MISMATCH with modern clang).
+* Layout fix: the owner's fourteen material references are 12 bytes apart from +0x6e4 [V 0x61e090..];
+  the shared `Unk_HudTexRef` is 16 bytes (8-byte aligned union), so the file now keeps them as the
+  file-local 12-byte `Unk_Tu616TexRef` (0x61e010 and 0x61f840 adjusted accordingly).  The same
+  problem affects any struct that embeds `Unk_HudTexRef` at a 12-byte stride (e.g. game-hud.h
+  `m_a` / `m_b` at +0x00 / +0x0c): proposal for the render.h owner, give `Unk_HudTexRef` 4-byte
+  alignment (it is passed in rax:edx, which a 12-byte 4-aligned struct also does).
+* The 0xb0-byte entry layout is now established from both functions (file-local `Unk_Tu616Entry`).
+  The hud layout record (`LookupPointer(0x9353ed16) +0x78`, also `sub_063d630`) is viewed as
+  `Unk_Tu616Rec`: +0x78 NPC colour, +0x8c..+0x94 blink colour, +0x120 distance base / min / max
+  scale followed by five {material ref, rectangle} pairs copied whole by 0x61fcb0.
+* Shared-header additions (render-79 sections): render.h `sub_063d630`; game-net.h `sub_0388900`,
+  `sub_0388930`, `sub_0388b70`, `sub_0388d70`, `sub_03adf10`, `sub_03f82c0`, `sub_03fce00`;
+  camera.h `g_158a9b0`, `sub_028c7d0`; game-player.h `sub_04b4140`; game-object.h `sub_07e27b0`.
+* Open: `sub_03f5870` is declared returning `const Unk_ProcessHandle*`, but 0x61e200 reads +0x88 /
+  +0x8c of its result (a hash-map value record) - UNRESOLVED type; the int at `g_156a480 +0xa0`
+  (frame counter [I]) is read by byte offset.
+
+## render-80: hud-inventory.cpp 0x6327d0 (TU 620)
+
+* sub_06327d0 (11768 bytes), the page vf_18 draws while the inventory is closed: lerped frame
+  records (sub_0af7cb0) pulsing on obj +0x119c, a dial quad with shader parameters (pElem +0x40
+  eased towards the count at L +0x27c per second), a second dial (network or below 1.0), a mode
+  quad chosen by g_15f5110 +0x33c, record slots through sub_0635a70 (the current record, record 4,
+  the first +0x2f0 record with id 0x2ce414c0), network count / stat / "+%d" texts, and two
+  phase-driven panels (L +0x5c8 and L +0x5d0, the second mirrored) that slide, fade, pop with a
+  sound (sub_07033f0 + SpawnProcess, once per flag) and scale their text boxes and icon about a
+  point. Phase layouts are read by offset (roles INFERRED).
+* Shared header: unk/game-net.h render-80 section declares GetDcNetStat (0x3d0040, existing
+  string-evidence name), sub_03f0420, sub_03956d0, sub_0395830 (rdi passed but not read).
+
+## render-95: render-settings.cpp 0xbd7420 (TU 1378)
+
+- `sub_0bd7420(index, id, pA, pB, priority, pDuration, t)`, 17324 bytes, no callers in the image: a timed
+  (name-keyed) blend of two settings blocks into g_1a85e50 [index], 136 calls.
+  - 36 DC float groups, same definitions and offsets as 0xbd1af0: each field is `a * (1 - t) + b * t`, set
+    through 0xbca690 with blend 1.
+  - 98 single fields, the set of 0xbd1af0 without +0xe80. 15 ints (+0x36c +0x38c +0x390 +0x39c +0x478
+    +0x47c +0xae8 +0xe7c +0xe84 +0xe88 +0xe94 +0xed8 +0xf38 +0xf3c +0xf78) are lerped through float and
+    truncated; the other 83 take the value of `pB` with blend `t`.
+  - The blend reference +0xb40 last (0xbdfe50 inlined), through 0xbca760 (16-byte value).
+  - The duration is re-read from the pointer before every single field, but only once per float group.
+- Check: the original and the recompiled code were interpreted side by side with stubbed callees (11 input
+  sets, every original instruction reached). The ordered call logs (callee, id, field offset, value,
+  priority, duration, blend) and the memory writes were equal. This was a scratch interpreter, not
+  `tlou.py emu`, so no emulation status is recorded.
+
+## ndgi-orbis-device.cpp: object creation (render-88)
+
+Eleven functions of TU 1313, ported from the first pass by render-1 and re-verified against the code:
+0xb3e360, 0xb3f430, 0xb3f960, 0xb3fe70, 0xb406d0, 0xb40c20, 0xb41260, 0xb41a50, 0xb425f0, 0xb42c70, 0xb43120.
+
+* 2D texture description (two qwords): width, height (16 bits each), mip count, slice count (8 each), ndgi
+  format (16); then sample count (8), usage (bits 16..31), bit 37 render target, 38 depth, 44 tile kind 1
+  instead of 2, 50 cube, 61 memory type 0x6e instead of 0x6d, 62 linear (tile mode 8). The 3D description
+  has a 16-bit depth, the mip count at +6 and the format at +8.
+* Usages 4, 7 and 8 get no memory of their own; usage 5 objects are heap objects (context 0x44), all others
+  come from the pools of `g_1961d20`. Usages 1 and 9 get Gnm memory type 0x10.
+* A depth texture with a stencil plane returns a second texture object for the stencil surface.
+* `g_1a391f0`: [0] textures, [1] buffers (MB), [2] render targets, [3] depth targets; high-water marks at
+  +4. The stencil texture is not counted.
+* Original bugs kept: the three `CreateMip` functions return true with an empty handle (and leak the view)
+  when the texture pool is full; the buffer statistic in 0xb43120 reads the descriptor before it is built,
+  so it always adds 0, while the release function 0xb43570 subtracts the real size.
+* UNRESOLVED: 0xdf72d0 takes a sixth argument (r9, zero at 0xb426c0) that `unk/gnmx.h` does not declare;
+  `sub_0b40c20`, `sub_0b41a50` and `sub_0b42c70` return a bool in al but `unk/render.h` declares uint32_t.
+
+## render-94: render-settings.cpp 0xbd4360 and 0xbdb7d0 (TU 1378)
+
+- `sub_0bd4360(index, pA, pB, priority, pOwner, t)`: owner-keyed set of block `g_1a85e50[index]` from the
+  blend of two blocks. The floats of the 36 DC groups and 15 single ints (+0xae8 +0xe7c +0xe84 +0xe88
+  +0xe94 +0xed8 +0xf38 +0xf3c +0xf78 +0x36c +0x38c +0x478 +0x47c +0x390 +0x39c) are lerped and set with
+  blend 1. The other 85 single fields take the value of `pB` with blend `t`, so `pA` is not used for them.
+  The pair +0xb40 is resolved as in `sub_0bdfe50` (inlined). The single +0xe80 is not set here.
+- `sub_0bdb7d0(index, id, pSrc, priority, pDuration, t)`: the timed-setting version of `sub_0bd2f10`
+  (36 float groups, then 102 single fields, +0xe80 included). `*pDuration` is read once per float group
+  and again for each single field; every call gets the address of its own copy.
+- Check: the original instructions and the compiled object were run in a small interpreter with the same
+  random blocks and group definitions (192 runs: `t` inside and outside 0..1 and NaN, empty groups, missing
+  definitions). The call sequences, destinations, values, priorities, durations and blends were equal. The
+  DC definitions used were synthetic, not the game's.
+
+## ndgi-orbis-device.cpp: page allocator and static initialiser (render-89)
+
+Eleven functions of TU 1313: 0xb440c0, 0xb444e0, 0xb44a40, 0xb45740, 0xb466d0, 0xb46a30, 0xb46fe0, 0xb47ce0,
+0xb48c00, 0xb48dc0 (ported from render-33 / render-21 to the live class `Unk_NdgiMemAllocator<kPageSize>`)
+and 0xb48ed0 (new). The layout is as described in the render-33 section; the class now has all its fields.
+
+* The total object sizes are 0x4d70 (16 KB pages) and 0x805a0 (256-byte pages). The first is exactly the
+  distance from g_19b3a00 to g_19b8770.
+* 0xb48ed0 builds both allocators (NULL name; +0x50, +0x58, +0x74..+0x83 and the page bit arrays cleared,
+  +0x60..+0x73 not), registers their destructors, clears g_1a38d10..g_1a38d90 and the 'GpuEvent' mutex and
+  condition variable (0x20 bytes each), and sets g_1a391a0 = 0x9829aa6a. No other function refers to
+  g_1a38d10..g_1a38d88 or g_1a391a0: types and roles UNRESOLVED.
+* Check: the ten allocator functions and the original instructions were run natively on the same objects
+  with stubbed callees, in random sequences (400 runs of 400 calls for the 16 KB allocator, 60 of 400 for the
+  other). Results, lock / assert / frame calls and the whole object were equal after every call. Not
+  covered: the assert message path and the out-of-range read when no block is left. This was a scratch
+  test, not `tlou.py emu`, so no emulation status is recorded. 0xb48ed0 was checked by reading only.
+* Proposals: the `UNRESOLVED` comment at `vf_50` of that class is out of date (the base slot now has the
+  allocate parameters, so it is an override); `unk/render.h` should type g_19b3a00 / g_19b8770 as the
+  allocators once the class moves to a header.
+
+## render-86: module-pool.cpp, screen-shot-ctrl.cpp, projectile-rendering.cpp completed
+
+All `compiles`, MISMATCH with modern clang; the three TUs are now complete.
+
+* **module-pool.cpp (TU 913)**: 0x8c1f70 (set-up), 0x8c3280 (unload of a slot), 0x8c35a0 (update).
+  * Table +0x050 maps a module id to the frame number at which it became unwanted (int64 values
+    inserted through 0x8c4b70 [V 0x8c3d70]). Proposal: type `m_050` as `int64_t` instead of `void*`;
+    tables +0x170 and +0x1b8 are never initialised by the set-up, and their role stays UNRESOLVED.
+  * Proposal: name the members now reached by byte offset: pool +0x840 / +0x848 (heap start / end),
+    +0x860..+0x877 (cleared only); effect +0x20 and B symbol +0x08 (the table key).
+  * UNRESOLVED: an unwanted module is unloaded when `counter <= -stamp` (signed); why the counter
+    (`Unk_JobHandle` +0x20) would be negative is not visible in this TU.
+* **screen-shot-ctrl.cpp (TU 605)**: Start 0x60e3f0 and the stage machine 0x60ef30 (22 stages, jump
+  table 0x10fbc80). Stage 9 (used when g_181a770 +0x157 is set) never advances; nothing in the TU
+  moves the controller past it (UNRESOLVED). Stages 13 and 14 are handled but never queued by Start.
+* **projectile-rendering.cpp (TU 673)**: RenderGrenadeArc 0x69f890 draws 49 camera-facing quads
+  along the arc found at frame parameters +0x140 (layout of `Unk_160f960`). Vertex layout: position
+  float3 at 0, uv float2 at 0xc, colour float4 at 0x14, chosen by attribute semantic 0 / 1 / 4. As
+  compiled, the first vertex pair uses half width 0.02 and alpha 0, and the material's first pass is
+  NULL-tested but then used unconditionally.
+* Shared header: unk/render.h, render-86 section, `RenderGrenadeArc` (caller 0x10590 in TU 4).
+
+## render-87: ndgi-orbis-device.cpp, 19 functions ported (TU 1313)
+
+- Ported from the earlier render-1 / render-21 / render-33 bodies, read again against the disassembly:
+  0xb385a0, the string table (intern 0xb38dd0, splash.h Insert 0xb391b0, release 0xb39480), Compact
+  0xb398a0, 0xb3aa70, EnqueueContext 0xb3ac80 and its compute overload 0xb3d630, the packet filter
+  0xb3d300, the device initialisation 0xb3ae90, the page allocator's Initialize 0xb3b3e0 / 0xb3bd00,
+  the 'FlipHandler' thread 0xb3c650, 0xb3ca90, InitSwapChain 0xb3cd30, WaitOnContextDone 0xb3d750, and the
+  texture sizes 0xb3db40, 0xb3de10 and ComputeAlignemt 0xb3df70.
+- Build (modern clang): 0xb3d630 is MATCH*, the other 18 are MISMATCH. They were compared by reading only;
+  no emulation was run.
+- Initialize is a member of `Unk_NdgiMemAllocator<kPageSize>`; Compact stays a free function (INFERRED: a
+  member in the original) because only the 16 KB instance has it.
+- Shared header: `unk/render.h`, section "render-87": `sub_0b2d120` and `sub_0b4eea0`, as defined in
+  ndgi-orbis.cpp and tu_1317.cpp.
+- Proposals: move `Unk_SubmitQueue` from submit-queue.cpp to `unk/render.h` (this file repeats its two Add
+  overloads). kernel-exception-handling-ps4.cpp declares 0xb4eea0 with `void*` parameters, which is a
+  different overload from the definition. `sub_0b3c620` is a thread entry and should be `void* (void*)`.
+
+## render-91: lights/runtime-lights.cpp (TU 1193) 0xa62e10, 0xa63240, 0xa638b0, 0xa65f10
+
+Registration of lights in a view's runtime light list. Roles are inferred; only `ApplyForLightIndex` has a name.
+
+- `sub_0a63240` turns a `DynamicGameLight` into a description on the stack and calls the function of its type:
+  0 point (`sub_0a638b0`, 0xa0-byte description), 1 cone (`sub_0a63ff0`, 0xc0 bytes), 2 (`sub_0a64e10`, the same
+  layout). Other types add nothing. Types 0 and 1 are tinted by the view block's +0x10b4..+0x10bc unless +0x132 or
+  +0x133 of the light is set; type 2 passes the raw colour. Render option +0x176 switches all of them off.
+- `sub_0a638b0` and `sub_0a65f10` (runtime type 4, only called by 0xc1f220) share their steps: reject black or
+  zero-intensity lights, near >= far, spheres outside the planes at list +0x530, faded-out lights and duplicates;
+  then `ApplyForLightIndex` and the fields of the 0x260-byte light.
+- `sub_0a62e10` writes the volume matrix (+0x120) and its transpose (+0x160).
+- Original behaviour kept: the duplicate test compares radii without an absolute value; `sub_0a65f10` looks for
+  type 0 duplicates although it adds type 4; light +0x70 is written twice in `sub_0a638b0`; unused flag bits of the
+  descriptions are uninitialised in the image and 0 in the source (no difference seen by `sub_0a638b0`).
+- Evidence: original and rebuilt code were run natively side by side on 20,000 random inputs per function with
+  stubbed allocator, locator, clock, `tanf`, `AddGeometry`, `sub_0a63ff0` and `sub_0a64e10`: no differing bit in the
+  lights, list or stub arguments (uninitialised bits masked). This is not `tlou.py emu`, which does not support these
+  functions, so the recorded verification stays `compiles`.
+- Header: `Unk_RuntimeLightFull`, `Unk_PointLightDesc`, `Unk_ConeLightDesc`, `Unk_BoxLightDesc` in
+  `unk/ndlib-fx.h`. Proposal: merge `Unk_RuntimeLightFull` into `Unk_RuntimeLight`.
+
+## render-92: lights/runtime-lights.cpp (TU 1193) 0xa63ff0, 0xa64e10, 0xa666a0
+
+The remaining registrations. Roles are inferred.
+
+- `sub_0a63ff0` (runtime type 2, cone) and `sub_0a64e10` (type 1; +0x4c / +0x50 of the description are a width and a
+  height) follow the steps described for `sub_0a638b0`, then queue the light volume with `AddGeometry` (+0x248,
+  +0x250). The cone queues mesh 1 scaled by the mesh's +0x0c factor, and a second one when light +0x70 / +0x74 differ
+  from 1. Type 1 queues mesh 2 with eight explicit corners: parallel (description bit 16), or by the value at +0x74:
+  above 1 (two forms, chosen by `g_1524a70` +0xd8) or not.
+- `sub_0a666a0` (type 3, caller 0xa6a190) fills the second light table (list +0x428, count +0x78c, at most 32) with a
+  parallelogram swept along `g_1a7b050` +0x10. The new pointer is stored before the frustum test, the count after it.
+- Original behaviour kept: duplicate tests without absolute values; with `g_1524a70` +0xd8 set, the corners of type 1
+  exchange width and height; the light kind (description byte +0x54) is compared unmasked with a 3-bit field.
+- Evidence: the native comparison of the render-91 section, 100,000 random inputs per function, `_FSin`, `tanf`,
+  allocator and `AddGeometry` stubbed (arguments compared): no differing bit. NaN inputs were not generated. Not
+  `tlou.py emu`, so the recorded verification stays `compiles`.
+- Header: prototypes of `sub_0a666a0`, `sub_0c72e30` and `sub_0b9aaa0` in `unk/ndlib-fx.h`. Proposals: add to
+  `Unk_RuntimeLightFull` the floats +0xb8, +0xbc and +0x240 and the vectors +0x1a0[8] and +0x220; add to
+  `Unk_RuntimeLightList` +0x428 (second table), +0x530 (plane set), +0x780 and +0x78c.
+
+## render-90: lights/process-light.cpp (TU 1189) 0xa5cd50, 0xa5e2b0, 0xa5e9a0
+
+Completes the TU. Roles are inferred; only `Init` (0xa5cd50, assert function name) has a name.
+
+- `Init` (`vf_60`) reads the spawner's properties, or without a spawner the description at spawn info +0x28
+  (`sub_0a5e2b0`). A light with a record type (+0x44c) is then bound to its static table record, found through the
+  background of its level in the 0x20 slots at `g_179fe00` +0x668; the record's values replace the properties.
+- `sub_0a5e9a0` is the per-frame update: script light functions (a request to TU 1192, whose result is read back from
+  +0x588), then the float channels of the light skeleton's animation, then either a game light or the static record.
+- Original behaviour kept: `Init` stores the 0xd3ff3c40 record's +0x40 in +0x408 unconverted, although the update
+  scales the same value as degrees; the id of a float channel without '.' in its name stays uninitialised; the text
+  of one debug `snprintf` is never used.
+- Evidence: original and rebuilt code were run natively side by side on 20,000 random inputs per function with every
+  callee stubbed: no difference in the object, tables, light, request, or callee arguments. The inputs reach every
+  instruction of the original except alignment `nop`s and the two at 0xa5e2a6 (handle of a live process that points
+  to nothing). The rebuilt code was compiled without SSE4a, which the test machine lacks. This is not `tlou.py emu`,
+  so the recorded verification stays `compiles`.
+- Header: `Unk_StaticLightEntry` and the light-function request types in `unk/ndlib-fx.h`, section "render-90".
+- Proposals: fold the file-local `Unk_DynLightFields` into `ProcessDynLight`; extend `Unk_StaticLightRec` (+0x30 is a
+  flag word, +0x40, +0x44); `Unk_RsxSkel` +0x10 is a U16 float channel count; merge `Unk_StaticLightEntry` with
+  `Unk_LightSetSlot`; drop "(not reconstructed)" from the three declarations in `ProcessDynLight`.
+
+## render-93: background light sets, light functions, sun flare and the game's runtime lights
+
+TU 1190 (`src/unsorted/tu_1190.cpp`, 9 functions), TU 1192 (`src/unsorted/tu_1192.cpp`, 18), TU 858
+(`src/unsorted/tu_0858.cpp`, 6) and TU 24 (`src/t1ps4/game/runtime-lights-collector.cpp`, 2), all reconstructed.
+Roles are inferred; names with image evidence are `AddGameRuntimeLights` and `LightFuncManagerEvaluateLightFuncs`.
+
+- **TU 1190, light sets** (`Unk_LightSet`, 0xe18 bytes; `g_179fe00` +0x650 and MenuTreasureScene +0x340): two linked
+  lists of background light tables and 2 x 32 slots {background, table, five float arrays}. `sub_0a60830` adds a table,
+  `sub_0a60990` allocates one 1.0 per light record and sets bit 4 of the record flags, `sub_0a60c20` removes a table.
+- **TU 1192, light functions** (`g_1757da0`): `sub_0a62010` gives ProcessDynLight a 0x180-byte request (at most 0x100
+  per frame); the job `LightFuncManagerEvaluateLightFuncs` evaluates twelve values per request through the table
+  `g_1525c10` (base value, constant, sine minus noise, noise, sine, cosine, clamped noise, pulse). The eight
+  parameters are half floats (`Unk_LightFuncRec::m_data`).
+- **TU 858, sun flare** (`g_1520728`, class `Unk_14e4460`, vtable 0x14e4460): `sub_0849c30` queues one flare per frame
+  through slot +0x08 of `*g_173f590`. `sub_0849a00` matches the prototype render-83 declared; its first
+  parameter is the flare object.
+- **TU 24**: the callback passed to `sub_0a96dc0` adds the 13 flashlight slots (cone lights; a flickering point light
+  for torches), a light at the render camera (`g_181a770` +0x16b) and a debug light (+0x6dc).
+- Original behaviour kept: with a caller's buffer the five kinds of `sub_0a60990` share that buffer; the second
+  parameter override of `sub_0a62670` always goes to parameter 0; the flare id index is clamped to the count, not to
+  count - 1; unused flag bits of the light descriptions are uninitialised.
+- Evidence: original and rebuilt code run natively side by side (method of the render-91 section), 50,000 random
+  inputs for each of `AddGameRuntimeLights`, `sub_0849a00`, `sub_0849c30`, `LightFuncManagerEvaluateLightFuncs` (with
+  `sub_0a62670` and the eight functions) and sequences of `sub_0a60830` / `sub_0a60990` / `sub_0a60c20` /
+  `sub_0a607c0`, callees stubbed: no differing bit. The other functions were only read against the disassembly. Not
+  `tlou.py emu` (unicorn is not installed), so the recorded verification stays `compiles`.
+- Headers (render-93 sections): `unk/ndlib-fx.h`, `unk/render.h`, `unk/game-player.h`. Proposals: merge
+  `Unk_LightTableFull` with `Unk_BgLightTable` / `Unk_LightTreeData` / `Unk_StaticLightTable`, `Unk_LightSetSlot` with
+  `Unk_StaticLightEntry`, `Unk_FlashlightSlotLight` with `Unk_FlashlightSlot`, `Unk_173f590Tu858` with the other views
+  of `*g_173f590`; drop the second `sub_0a60830` declaration of `unk/render.h` (untyped pointers, used by
+  menutreasurescene.cpp, an overload without a definition); declare `g_1520728` as `Unk_14e4460` and `g_1757da0` as
+  `Unk_LightFuncMgr`; make `Unk_LightFuncRec::m_data` `I16[8]`.
+
+## Water and rain TUs 1416-1426: two reconstructions merged
+
+TUs 1416, 1417, 1418, 1420, 1422, 1424, 1425 and 1426 were reconstructed twice in parallel (o55-ndanim-13..16 and
+render-96..105). The files keep the o55-ndanim code and `unk/ndlib-water.h` (it has byte matches) and take from the
+render agents only the functions it left open: 0xc147d0, 0xc14e40 (TU 1417); 0xc15430, 0xc15fe0, 0xc16590 (TU 1418);
+0xc17510, 0xc187e0, 0xc18af0, 0xc18eb0, 0xc18fc0, 0xc193e0, 0xc19680 (TU 1420); 0xc1a240 (TU 1422); 0xc1b3f0 (TU 1426).
+The render-96..105 sections below describe findings about the objects; their statements about who wrote which function
+of these TUs are superseded by this note.
+
+Open: the objects have two sets of layouts, `unk/ndlib-water.h` (`Unk_RainMgr`, `Unk_RainUnit`, `Unk_RainDrawable`,
+`Unk_WaterMgr`, `Unk_WaterMgrView`, `Unk_WaterBody`) and `unk/ndlib-fx.h` (the same names with the prefix `Unk_Fx`, and
+`Unk_WaterUnit` for `Unk_WaterBody`). The second set has more fields. They should become one.
+
+## render-98: rain unit set-up and draw (TU 1418)
+
+`src/unsorted/tu_1418.cpp`, 6 of 6 functions. No path string; the module label ndlib/water is neighbour interpolation.
+No names were added.
+
+- The manager `g_1a94480` starts with two `Unk_RainUnit` (0x1280 bytes). `SetupRain` (TU 1417) selects the material
+  (`sub_0c153e0`) and fills `Unk_RainParams` (unit +0x100, rain job object +0x80) from the settings block
+  `*(sub_09b1f00() + 0xe0)`: unit 0 from +0xe60 with `sub_0c15430`, unit 1 from +0xf20 with `sub_0c15fe0`. Field
+  roles come from the labels of the debug print in `sub_0c15430` (manager +0x255b, channel 2).
+- `Unk_RainViewState` (0x1660 bytes per view, manager +0x2690; filled by `sub_0c0ef80`, TU 1412) keeps the position,
+  time and matrix of the previous set-up.
+- `sub_0c16590` uploads finished units into two vertex streams of a mesh and draws it in pass 3. It has the parameter
+  list of `sub_0c145c0` (pass 0x1a).
+- Original behaviour kept: the time step is 1/30 whenever the clock's step is positive; two integers are printed with
+  `%5.3f`; only the first unit's mesh is drawn; the material index is updated even when the table entry is NULL.
+- UNRESOLVED: no caller and no pointer to `sub_0c16590` found; the meaning of the 0x630-byte records of the symbol
+  0x8d757763 and of the vector list at +0x48 of the object `sub_0abb190` returns; params +0x70, +0x74, +0x1d0.
+- Evidence: original and rebuilt code run natively side by side (method of the render-91 section) with callees
+  stubbed, 50,000 random inputs for each of the four functions: no differing bit; eight deliberate source errors were
+  all detected. The two static helpers were not run. Not `tlou.py emu`, so the recorded verification stays `compiles`.
+- Header: section render-98 of `unk/ndlib-fx.h`. Proposal: type the manager and state pointers of TU 1412
+  (`sub_0c0ef80`) with these types.
+
+## render-96: water surface queries (TU 1416) and water units (TU 1419)
+
+`src/unsorted/tu_1416.cpp` (18 functions) and `src/unsorted/tu_1419.cpp` (15), both complete. No path string in either
+TU; roles are inferred and no function has an evidenced name.
+
+- **TU 1416, surface queries** of the water manager `g_1a999a0`: two buffers (`Unk_WaterQueryBuffer`, +0x3518 and
+  +0x3548, current one at +0x3578), each with 0x708 point records of 0x24 bytes and 0x320 records of 0x20 bytes.
+  `sub_0c129d0` adds points and gives a handle {index, stamp}; `sub_0c12d30` returns the record from the buffer with
+  that stamp once its byte +0x00 is set. `sub_0c12710` / `sub_0c12840` allocate and release the records.
+  The second record kind (`sub_0c12b80`, `sub_0c12d90`, `sub_0c12f00`) has no direct callers.
+- **TU 1419, water units** (`Unk_WaterUnit`, 0x350 bytes, nodes of the manager's rings at +0x108 and +0x128): reset,
+  plane and two points at the unit's position (`sub_0c16cd0`), and two lists of region references, at most 8 portals
+  (+0x238) and 2 exclusion boxes (+0x300), edited by the script functions `add-water-portal` etc.
+- Original behaviour kept: after releasing the second records, `sub_0c12840` clears the pointer of the first ones, so
+  +0x20 of the buffer still points to released memory; `sub_0c12d30` does not check the index.
+- Evidence: original and rebuilt code run natively side by side (method of the render-91 section), 20,000 random inputs
+  per function, callees stubbed and their arguments compared: no difference in memory or results. Infinite and NaN
+  coordinates were included for the queries, not for `sub_0c16cd0`. The four helper-pair functions were not run. Not
+  `tlou.py emu`, so the recorded verification stays `compiles`.
+- Header: section "render-96" of `unk/ndlib-fx.h`.
+- Contradiction to resolve: `sub_0c129d0` returns a bool, its count is signed and its mask has 16 bits, but
+  `unk/ndphys.h` and particle-multi-spawner.cpp declare `void (void*, uint32_t, const Unk_Float3*, int32_t*, uint32_t)`.
+  The definition is an overload until those two declarations are corrected. The comment on `sub_0c12e00` ("query still
+  pending") is too narrow: it only tests that the handle belongs to one of the two buffers.
+- Proposals: type the +0x50 object of the unit (`Unk_WaterUnitBox`); replace `Unk_T1461WaterUnit` (tu_1461.cpp) and
+  `Unk_WaterNode` (level.cpp) by `Unk_WaterUnit`.
+
+## render-100: water manager accessors, water settings and the rain job's buffers (TUs 1421-1425)
+
+All 54 functions of TU 1421 (3), 1422 (35), 1423 (4), 1424 (4) and 1425 (8), files `src/unsorted/tu_NNNN.cpp` (no
+source-path strings). Roles are inferred unless a script native's name is quoted.
+
+- **TU 1421 is water code**, although `tu_modules.csv` labels it plain ndlib: its only function, `sub_0c198a0`, sets the
+  defaults of the 0x13c-byte settings block at `g_1a999a0` +0x13c (`Unk_WaterSettings`), called by the water manager's
+  constructor `sub_0c17510`. Proposal: label it `ndlib/water`.
+- **TU 1422, water manager accessors.** Units are found in the ring at +0x108 by index (+0x1c) or by a second key (+0x20).
+  - Unit state, offset, parameter id, material and settings overrides. Flags at unit +0x130 and ids at +0x158 are indexed by
+    kind (1 parameter id, 2 material, 3 and 4 open); `sub_0c1a450` does not check the kind.
+  - Wave amplitudes (+0x3590), wave velocities (+0x36f0, stride 0x40), clipmap parameters (bits at +0x38e0, values from
+    +0x38e4), flow direction (+0x38cc), animated grid (+0x36b0 / +0x36e0).
+  - `sub_0c1a240` moves the Havok background bodies tagged with a unit's index.
+  - Original behaviour kept: changing a parameter id clears only every second vector of the two grids at +0x35e8;
+    `sub_0c1a240` uses the position of the level's frame and ignores its rotation; `sub_0c1a3d0` (height test asked by the
+    player code of TUs 489 and 505) always returns false; `sub_0c1a4e0` ignores its index; `sub_0c19f10` and
+    `sub_0c19fa0` are the same code.
+- **TU 1423, water surface vertices.** `sub_0c1abb0` unpacks a 0x28-byte vertex (`Unk_PackedWaterVertex`) into the
+  `Unk_FloatBlock15` that TU 1458 blends; its first 0xc bytes are the position. `sub_0c1ab30` is an uncalled copy.
+- **TU 1424, the rain job** (`Unk_RainJob` = rain unit +0x80): initialisation and the body of `RainJob`, which clears seven
+  counters at +0xc94 and calls TU 1426 (`sub_0c1b3f0`).
+- **TU 1425, `Unk_RainBuffer`** (0x48 bytes): memory pointers, one value per half at +0x28, selector at +0x30.
+- Evidence: the 44 functions other than the helper pairs were run natively against the original (method of the render-91
+  section, callees stubbed), 20,000 random states each: no differing byte; seven deliberate errors were all detected. The
+  ten helper copies were only compared by shape. Not `tlou.py emu`, so the recorded verification stays `compiles`.
+- Headers (sections "render-100"): `unk/ndlib-fx.h`, `unk/ndphys.h` (`sub_0934130`, `sub_090b4b0`).
+- Proposals: fold `Unk_WaterMgrTu1422` into the manager type of `water-mgr.cpp` and `Unk_WaterUnitOverrides` (+0x130) and
+  the key at +0x20 into `Unk_WaterUnit`; use `Unk_RainBuffer` / `Unk_RainJob` in `Unk_RainUnit`; name the position in
+  `Unk_FloatBlock15`; replace the local prototypes of nd-script-funcs.cpp by the shared ones.
+
+## render-99: the water manager (TU 1420, `src/shared/ndlib/water/water-mgr.cpp`)
+
+All 35 functions. Names from image text: `AllocateLevelMemory`, `WaterMgr`, `m_levelMemoryCount`; roles are inferred.
+
+- **Object**: `g_1a999a0` (`Unk_WaterMgr`, `unk/ndlib-fx.h`, at least 0x3d60 bytes), constructed by 0xc17510 from the
+  static initialiser 0xc19680. Description data (0x1da8 bytes, DC symbol at +0x628) is copied to `g_1aa07a8`.
+- **Units**: 20 `Unk_WaterUnit` (0x350 bytes) on a used (+0x108) and a free ring (+0x128). `sub_0c184d0` logs a level's
+  water data in (version 5, one 0x110-byte mesh record per unit); `sub_0c17750` / `sub_0c17a80` free the units of a
+  level / of a data block. Units beyond 20 come from operator new.
+- **Memory**: a unit of kind 4 gets two buffers (mesh +0xe8 bytes plus a 0x80-byte header); the first unit whose +0x28
+  is 2 allocates the shared grids (+0x35d8, +0x35e8, +0x36b0, +0x36e0) and the query buffers. No function of the TU
+  writes +0x28. `sub_0c18020` selects the buffers and one of two 40-entry slot tables (+0x3ba8); `sub_0c192c0` swaps.
+- **Clock**: `sub_0c18da0` sets +0x5e8 = game ticks / 300 and +0x5ec = 1/60 or 1/30 (frame time below 0.02 s or not).
+- **No callers**: 0xc18eb0, 0xc18fc0 (reflection planes), 0xc19370, 0xc193e0 (surface parameters under a point).
+- Original behaviour kept: the triangle test of `sub_0c193e0` takes any common bit of the three edge products as a hit
+  and blends with three weights of 0.5; a wrong data version leaves +0x38c0 set; `sub_0c18cf0` does not limit the view
+  count to the two views.
+- Evidence: original and rebuilt code run natively on the same memory, 20,000 random states for each function except the
+  two per-TU helpers; external callees were stubbed and their arguments compared, the trap after the assert was removed
+  on both sides. No difference. Not `tlou.py emu` (unicorn is not installed), so the recorded verification stays
+  `compiles`.
+- Proposals: in level.cpp 0x79bb80 replace the written-out unit loop by the tail call `sub_0c17750(g_1a999a0, pLevel)`
+  that the image has (0x79bd74), and declare the third parameter of `sub_0c17860` as `bool` (0xc178b2 tests `r12b`);
+  in common-drawscript-init.cpp the third parameter of `sub_0c18770` is `bool` (0xc18770 tests `dl`), not `int`; split
+  the padding of `Unk_WaterUnit` (+0x28 U32, +0x1c8 / +0x1d0 U64, +0x1fc U32, +0x210 `Unk_WaterUnitBuffers`) and of
+  `Unk_WaterSettings` (+0x08 / +0x0c unit ids); declare `g_1a999a0` as `Unk_WaterMgr` and fold `Unk_WaterMgrTu1422`
+  into it; move the observer class of tu_1461.cpp to a header, so that `sub_0c536d0` becomes its constructor.
+
+## render-101: background lights of a view and the god-ray list (TU 1434, TU 1195)
+
+All 11 functions, `src/unsorted/tu_1434.cpp` and `src/unsorted/tu_1195.cpp`. No source-path strings; roles are inferred.
+
+- **TU 1434** is renderer code. `sub_0abb470` calls `sub_0c1f080` with the background light set (`Unk_LightSet`, TU 1190);
+  it passes each of the 64 slots to `sub_0c1f220`, which turns every enabled record (flag 0x10) into a description for
+  `lights/runtime-lights.cpp`. The calls come in the order: table +0x30 to `sub_0a638b0` (point), +0x40 to `sub_0a63ff0`
+  (cone), +0x50 to `sub_0a63ff0` or `sub_0a64e10` (textured), +0x38 to `sub_0a65f10` (type 4). The +0x48 records are skipped.
+- A textured record becomes a cone light when its extra record has a non-zero first float, or when the view block's
+  +0x424 is set. Its texture id (+0x40) is replaced by the pointer on first use (top bit of +0x88).
+- The block at table +0x58 (optional) holds a format word (0..3) and one extra record per light, in the order of the
+  counts +0x10, +0x14, +0x18, +0x1c, +0x20: near / far distance and fade ranges (`Unk_BgLightExtra`).
+- A non-zero high byte in the count word +0x14 selects 0x54-byte records with their own up vector and radius.
+- Render option +0x1f4 adds a white point light 10 m in front of the camera (intensity option +0x1f8).
+- `sub_0c1efe0` is the phase of two blink rates at 300 ticks per second.
+- **TU 1195** is renderer code (ndlib/lights): the 24-entry god-ray list `g_17585f0` (`Unk_GodRayList`), filled by
+  `GodRayEmitter::Active::Update`, emptied by 0xef90 through `sub_0a6a220` and turned into type 3 lights by `sub_0a6a190`.
+  The latter ignores the list it is given and reads count and quads from the frame block (+0x828, +0xf8).
+- Original behaviour kept: `sub_0c1efe0` divides by zero for a rate above 300; a textured light of type 1 ignores the
+  extra record's +0x28; the up vector of a 0x54-byte record is not rotated with its background.
+- Deviation: the description of type 4 never sets +0x20 (copied to light +0x230), and the top flag bits of all
+  descriptions are not set; both hold stack contents in the image and are 0 in the source.
+- Evidence: original and rebuilt code run natively on the same memory, 100,000 random states per function (not the per-TU
+  helper pairs), callees stubbed except `sub_0b43c70` and their arguments compared with the uninitialised parts masked: no
+  difference. Rates above 300 were not generated. Not `tlou.py emu`, so the recorded verification stays `compiles`.
+- Header: section "render-101" of `unk/ndlib-fx.h`.
+- Proposals: add `m_58` (extra block) to `Unk_LightTableFull`; merge the `Unk_Bg*LightRec` types with `Unk_LightSrc` /
+  `Unk_SpotLightSrc` (`unk/render.h`) and `Unk_StaticLightRec`; type the byte-pointer parameters of `sub_0c1f080` and
+  `sub_0a6a190`; drop "not reconstructed" from the comments on TUs 1195 and 1434 in both headers. Module label
+  `ndlib/lights` for TU 1195 and, less certain because of its position in the image, for TU 1434.
+
+## render-102: particle block records (TU 1469) and water mesh helpers (TU 1470)
+
+`src/unsorted/tu_1469.cpp` (5 functions) and `src/unsorted/tu_1470.cpp` (33), both complete. No source-path string in
+either TU.
+
+- **TU 1469 is particle code** (proposed label `ndlib/render/particle/ngen`). `sub_0c62260` is the builder the block cull
+  (particle-cull.cpp 0xc4a687) calls for definition flag 0x100. For each live particle that passes the distance cull it
+  writes one block record (`CullJob::sub_0c4d3f0`): position +0x10, rotation +0x30, colour +0x40, size +0x50 (x halved),
+  view +0xf0 at +0x5c and a screen-size factor at +0x60. Definition byte +0x4c selects the space of position and rotation
+  (1 parent space, 2 the emitter's frame, otherwise unchanged). `sub_0c62480` is the one-particle body, uncalled because
+  it is inlined; `sub_0c62630` fills the record. What is drawn from these records is open.
+- **TU 1470 is water mesh code**, not particle grid code (proposed label `ndlib/water`). Two debug printers name the
+  parameter blocks `GridParams` (0x60 bytes) and `GerstnerParams` (0xe0 bytes) and most of their fields; these names are
+  used in the source. Only `sub_0c63920` (TU 1461) and `sub_0c63970` / `sub_0c63ac0` (TU 1463) have callers.
+  - `sub_0c63090` / `sub_0c63400`: per-frame constants of four Gerstner waves, then displacement, two tangents, normal and a
+    weight at one position.
+  - `sub_0c63dd0` / `sub_0c64060` / `sub_0c64200`: pack and unpack the 0x20-byte vertex (11:11:10 normal and tangent, byte
+    colour, two dwords, position).
+  - `sub_0c62c00` / `sub_0c62e10`: box and point against a plane set (0 outside, 1 inside, -1 crossing);
+    `sub_0c62e80`: box against a list of plane sets.
+  - Original behaviour kept: the unpackers `sub_0c63cd0` and `sub_0c64200` set z to 0 and divide by 1024 although the packer
+    scales by 1023.5; `sub_0c63970` does not clamp negative values; the half conversion has no overflow handling.
+- Evidence: original and rebuilt code run natively side by side (method of the render-91 section, callees stubbed and
+  their arguments compared), 50,000 random inputs per function: no differing byte. Eight deliberate errors were all
+  detected. NaN and infinite inputs were covered only for the single-value packers; the four helper-pair copies were not
+  run, and the nine empty functions have nothing to compare. Not `tlou.py emu`, so the recorded verification stays `compiles`.
+- Headers: none changed. The types are file-local. The comments "not reconstructed" on `sub_0c62260` in
+  `unk/particle-ngen.h` and on the TU 1470 helpers in `unk/render.h` are now outdated.
+- Open: the second argument of `sub_0c62630` and three of `sub_0c63dd0` are never read; `sub_0c642e0` prints a `%d` that is
+  either its second argument or missing in the original; the arguments of the ten functions without a body.
+
+## render-97: rain manager, water/rain-mgr.cpp (TU 1417)
+
+All 36 functions, `src/shared/ndlib/water/rain-mgr.cpp` (path from the assert file string). Roles are inferred unless quoted.
+
+- **Object.** `Unk_RainMgr` (`unk/ndlib-fx.h`, section render-97) is the layout of `g_1a94480`, 0x5500 bytes: two
+  `Unk_RainUnit`, the material list and the materials found (+0x5358), the packages (+0x2540, +0x2548), one
+  `Unk_RainViewState` per screen (+0x2690), the job counters (`m_counters`, assert text) and the intensity override
+  (+0x5484). The shared declaration stays `uint8_t[]`.
+- **Start-up.** `sub_0c135a0` makes one `Unk_RainDrawable` per unit (constants 0x8d0 bytes, 3000 elements of 0x40 bytes,
+  indices of 200 quads). `sub_0c13750` ('Init') looks for materials whose name starts with a name of the DC list, and
+  creates units 0 and 1.
+- **Shader patch.** `sub_0c13830` changes the matched materials in place: in the pixel shader of every pass it lowers the
+  first byte of each input-semantic entry by one when the first entry is 0x10.
+- **Frame.** `sub_0c13e20` (RenderFrameJob) needs the water manager's byte +0x100, the unit's settings (+0xe60 / +0xf20 of
+  the settings block) and the frame record's rain state (+0x188: distance 50, direction (0, -1, 0), two on/off bytes
+  written by `$script::set-rain-state`). `SetupRain` fills the parameters (TU 1418) and starts `RainJob` (TU 1424).
+- **Draw.** `sub_0c14450` waits for the jobs; `sub_0c145c0` uploads the units in pass 0x1a (`sub_0c147d0`, including the
+  light that `sub_0b8a4f0` also uses) and adds their drawables to the draw list; `Unk_RainDrawable::vf_00` draws.
+- Original behaviour kept: `sub_0c14520` writes through NULL without a frame record; every screen gets camera 0's
+  position; once a unit was set up, `sub_0c144b0` ("it rains") stays true, since nothing in this TU clears the byte;
+  the number of materials is not checked against the array; both messages of `sub_0c13bc0` print an empty name.
+- Evidence: 30 functions run natively side by side with the original (method of the render-91 section), callees stubbed
+  and their arguments compared, 20,000 random states each: no differing byte; 14 deliberate errors were all
+  detected (two of them only after the inputs were extended to reach the limits concerned). Only read: the helper pair, the three
+  empty functions and the static initialiser. Not `tlou.py emu`, so the recorded verification stays `compiles`.
+- UNRESOLVED: the twelve records at unit +0xc60, the view-state fields +0x15d0 and +0x1628..+0x1650, manager +0x5400..
+  +0x542c (a mesh set that this TU never fills), +0x5490 and +0x54a0.
+- Proposals: `sub_0b6ad50`'s eighth parameter is 32 bits wide (`mov dword ptr [rsp + 8], 0` at 0xc1510d), material.cpp
+  declares `void*` (not read); use the shared prototypes instead of the local ones in common-drawscript-init.cpp and
+  nd-script-funcs.cpp.
+
+## render-105: shared 2D drawing object, rain cells, laser drawing, whole-file reads (TUs 1369, 1426, 1432, 1433)
+
+All open functions of the four TUs (8, 6, 3 and 6), files `src/unsorted/tu_NNNN.cpp` (no source-path strings). Roles are
+inferred.
+
+- **TU 1369 is renderer code** (proposal: label `ndlib/render`). It owns `g_1a7c208` (0x90 bytes): 19 shader sets
+  {vertex, pixel, geometry} at +0x58, font texture views at +0x08, six constant buffers at +0x60..+0x88 of 0x40, 0x40,
+  0x10, 0x30, 0x10 and 0x90 bytes.
+  - `sub_0bb9090` creates it and `sub_0bb95b0` releases it (the font textures are not released). The byte at game
+    interface +0x2e9c selects a second shader list and the font `main_0` instead of `main_00`.
+  - `sub_0bb8f10` finds a font texture by path in the list at render manager +0x08, or without a list loads
+    `data/fonts/<name>.tga`. The type and the writer of that list are UNRESOLVED.
+  - `sub_0bb9640` is the static initialiser: it fills the two shader id lists `g_1a7c2a0` and `g_1a7c3d0`.
+- **TU 1426 is the work of the rain job** (proposal: label `ndlib/water`). `sub_0c1b3f0` visits a cube of (2n+1)^3 cells
+  around the camera and writes a 0x40-byte record for each cell that is at least 'Min dist' away and inside six planes
+  (params +0x1f0). Positions drift with direction * time and wrap in the cube; each record also has the position one step
+  earlier and two hashes. The number of records goes to job +0x18.
+  - Original behaviour kept: the capacity is tested after a record is written; with no visible cell the old count stays;
+    the step back in time is multiplied by the spacing, the drift is not; two values from `sub_0c53cb0` are not used.
+  - UNRESOLVED: the offset at params +0x7c (three floats), which TU 1418 does not write.
+- **TU 1432** (proposal: label `ndlib/fx`): `sub_0c1e9a0` draws the laser list of fxmgr.cpp with the empty immediate-mode
+  functions of TU 1359; it has no caller.
+- **TU 1433** is a general file helper that only renderer code calls (proposal: keep `ndlib`, or `ndlib/io`): read a whole
+  file (`sub_0c1ed20`), free it (`sub_0c1ecf0`), file size, read into a given buffer. Original bug kept: the file stays
+  open on every failure after the open.
+- Evidence: the 13 non-empty functions other than the helper pairs were run natively against the original (method of the render-91
+  section, callees stubbed), 30,000 random states each (the static initialiser once); the two empty functions of TU 1426 match byte for byte. One difference: for a NaN input
+  `sub_0c1b3f0` stored a NaN of the other sign in one state. A second test found the exact distance threshold by
+  bisection in 3,000 states, with equal results. Fourteen deliberate errors were all detected. The helper pairs have the
+  code hashes of all other copies and were not run. Not `tlou.py emu`, so the recorded verification stays `compiles`.
+- Header: section "render-105" of `unk/render.h` (three functions of TU 1359).
+- Proposals: give `Unk_1a7c208` (`unk/render.h`) the full 0x90-byte layout (`Unk_T1369Lib`), after which the object can be
+  defined in tu_1369.cpp and the offset accessors of tu_1347.cpp and tu_1351.cpp can go; merge `Unk_FileBuffer`
+  (`unk/ndlib-io.h`; json-dom.cpp, json-mesh.cpp) into `Unk_FileData`, because their calls to `sub_0c1ed20` and
+  `sub_0c1ecf0` name overloads that have no definition; add the count at +0x18 to `Unk_RainJob`.
+
+## render-103: the ripple manager (TU 1415) and the mesh ambient-occluder table (TU 1109)
+
+Files `src/unsorted/tu_1415.cpp` (23 functions) and `src/unsorted/tu_1109.cpp` (16); no source-path strings. Roles are inferred.
+
+- **TU 1415 is water code.** `g_1a93220` (`Unk_RippleMgr`, 0x1160 bytes) wraps the ripple grid of TU 1459 (+0x30) and an
+  override block (+0x940, `$script::set-ripples-values`). Proposal: label TUs 1415 and 1459 `ndlib/water`.
+  - The frame's ripple block (`Unk_RippleFrame`, 0x840 bytes, context 0x31) hangs at `sub_09b1f00()` +0x180 and is created
+    by whichever function needs it first. Its first 0x810 bytes are the constant buffer of the GPU work.
+  - `sub_0c11ac0` (PreRenderFxWork) adds random rain ripples (interval and count from render settings +0xe80 / +0xe84),
+    then publishes grid mode, size, time step and simulation values. `sub_0c12200` (RenderFrameJob) starts the GPU work.
+  - `sub_0c10df0` adds the ripples of moving objects, rate-limited per kind with timers shared by all objects.
+  - Original behaviour kept: a third test in kind 1 (more than 0.6 s) can never be reached; `sub_0c115d0` (no caller)
+    accepts index 10 for a ten-entry table, which in the image lands on the guard and two timers behind the table.
+- **TU 1109, mesh ambient-occluder table**, built like `ndlib/anim/mesh-table.cpp`: 512 records (`g_1725830`, count
+  `g_172a830`) and a listener list (`g_172a838`). Login (`sub_09f43f0`, from LoginResItem) creates one volume texture and view
+  per volume occluder, named 'ShadowOccluderVolume'; logout (`sub_09f46a0`) releases them and moves the last record into
+  the gap. `draw-control.cpp` is the renderer user. The label `ndlib/anim` fits the neighbours and the shape: keep it.
+  - Original behaviour kept: login does not check the count against 512; the listeners' copy of a removed record still holds
+    the freed volume array.
+- Evidence: every function except the helper pairs was run natively against the original on random states and call
+  sequences with the callees stubbed (method of the render-91 section): 20,000 seeds per function and for mixed sequences
+  of TU 1415, 40,000 sequences of TU 1109, no difference. Index 10 of `sub_0c115d0` was left out, because its effect
+  depends on the memory layout. Fourteen deliberate errors were all detected. Not `tlou.py emu`: the recorded
+  verification stays `compiles`.
+- Headers (sections "render-103"): `unk/ndlib-fx.h` (ripple types, prototypes of TUs 1415 and 1459), `unk/render.h`
+  (`Unk_MeshAoTableListener`, prototypes of TU 1109).
+- Proposals: name the padding of `Unk_MeshAoRecord` (+0x08 volumes, +0x10 package name, +0x18 package id, +0x1c mesh id) and
+  +0x00 of `Unk_MeshAoInfo` (mesh id, 0 = use the package id); declare the fourth parameter of `sub_0c119a0` as `bool`
+  (0xc11a97 passes its low byte on) and `sub_0c12330` as returning the vector (it returns the result pointer in rax); in
+  tu_1459.cpp `sub_0c51390` has a third float (0xc11aa2 passes the value again in xmm2, unread) and `sub_0c51800` /
+  `sub_0c51810` take the grid (unread); use the shared `Unk_RippleValues` in nd-script-funcs.cpp.
+
+## render-104: the render frame job (TU 4, `src/shared/common/common-drawscript.cpp`)
+
+The whole TU (15 functions) is the driver between game frame and render frame; it draws nothing itself.
+
+- **`KickJob`** (once per game frame): `sub_000ef90` copies game state into the current frame block, `RenderFrameJob`
+  is started for it, then `PrepareNewRenderFrame` makes the next block current. The counter `g_17150b0` goes down by one
+  per frame: the job of frame n waits for 1 - n. Option +0x7b8 is the allowed lag: 0 waits here, > 0 lets **`WaitForJob`**
+  wait for the frame min(option, 4) back, a change of the value waits for the GPU.
+- **`sub_000ef90`**, sources of the frame block fields (copies in allocator context 0x31): +0xd8 camera 0, +0xe0 render
+  settings, +0xe8 render options, +0xf0 `g_1526120`, +0xf8 / +0x828 god rays, +0x100..+0x110 with counts +0x830..+0x840
+  ambient-shadow occluder lists, +0x118 reflection plane 0, +0x120 foreground instances, +0x128 menu view snapshot,
+  +0x130 particle manager result, +0x140 throw arc, +0x160 / +0x168 TU 1274 records, +0x1b0 flashlight slots, +0x810 /
+  +0x818 pass and material named 'CloudShadow', +0x880 HUD draw list, +0x900 / +0x910 / +0x920 active camera position,
+  camera manager position and z axis, +0x008 / +0x050 two clocks (time scale not copied). It also chooses the HDR mode
+  (option +0x7ec) and the display mode (options +0xf0, +0x7d0, +0x21d).
+- **`RenderFrameJob`**: resets allocator contexts 0x32, 0x33, 0x2f, 0x34; 'RenderFrameBegin' context; `BeginFrame`; movie,
+  water and ripple updates; `sub_0a96dc0` (main draw, with the throw arc `sub_0010590`, `sub_00105e0` and the HUD hook
+  `sub_000e540` as callbacks); 2D pass `sub_000e150`; emblem; screen shots; 'RenderFrameEnd' context; then
+  `WaitOnContextDone` for the frame option +0x7bc back.
+- **`BuildHudContext`** is a job of its own, started and awaited by `sub_000e540`.
+- **`ReplayLastFrame`** (inlined; options +0xcf / +0xd0) submits the frame's command buffers again and asserts when a
+  context does not finish within 2000 polls of 1 ms; it keeps waiting after the assert.
+- No callers: 0xdf10 and 0xdfd0 (also inlined into 0xe3c0 and 0xe150).
+- Evidence: original and rebuilt code run natively with all callees stubbed and their arguments, the frame block, the
+  options and the allocated copies compared; 6,000 random states per entry point (KickJob, WaitForJob, RenderFrameJob,
+  0xdf10, 0xdfd0; the rest is reached through them) and one run of the static initialiser. No difference; every original
+  instruction except alignment padding was reached. Only struct padding is copied differently. Not `tlou.py emu`, so the recorded verification
+  stays `compiles`.
+- Proposals: `CameraControl` slot +0x220 takes an output position and returns bool (0xf35e); correct the `void*`
+  declaration of `sub_0b4f020` to `const uint32_t*`; drop `sub_09b1a60` (startup.h) for `PrepareNewRenderFrame`; name the
+  tail of `Unk_SubmitEntry` (+0x38 first label reset, +0x40 count, +0x48 marker count); move `Unk_ScreenShotCtrl`,
+  `Unk_CutsceneCapture` and `Unk_CaptureSaveJob` to shared headers; one class for `*g_173f590` (slot +0x38 returns a
+  pointer). `m_frameCount` is at +0x28 of the `g_156a480` object (assert text of KickJob).
+- Unresolved: owner of `g_17150b0`, roles of frame +0x868 / +0x870 and of `g_1565b28`.

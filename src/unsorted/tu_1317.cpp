@@ -1,16 +1,18 @@
-// Reconstruction of TU 1317 (0xb4c5f0..0xb4feb7, 21 functions; 18 reconstructed here): PM4
+// Reconstruction of TU 1317 (0xb4c5f0..0xb4feb7, 21 functions, all reconstructed here): PM4
 // command-buffer debugging (packet walkers, register names, hex dumps) and small Gnmx
 // packet writers that build a command into a caller buffer and return its size.
-// Reconstruction by render-56.
+// Reconstruction by render-56; sub_0b4c800 and sub_0b4f4d0 by render-73.
 //
 // Path UNRESOLVED.  The TU has no path string; its strings are AMD GPU register names, the
 // '%08X ' / '0x%08X' formats and 'Unknown Opcode' [N 0x11797cd..0x117bbdb].  It sits between
 // ndlib/render/ndgi/cached-device-context.cpp (TU 1316) and ndlib/render/ndgi/submit-queue.cpp
 // (TU 1318); db/curated/tu_modules.csv gives ndlib/render/ndgi (neighbour interpolation).
 //
-// Not reconstructed (claims released): 0xb4c800 (9299 bytes, the context-register name switch
-// called by 0xb4f020; declared below) and 0xb4f4d0 (1632 bytes, ScanForUncompletedDrawCalls'
-// callee: packet dump plus two inlined bit-set walks and a shader look-up).
+// render-73: 0xb4c800 is the context-register name switch (387 names, taken mechanically from
+// the binary-search leaves; signed compares, so the argument is int32_t).  0xb4f4d0 dumps a
+// draw-replay state (ScanForUncompletedDrawCalls' callee); its bit-set walks have empty bodies
+// in this build.  Unk_DrawReplayState / Unk_ShaderKeyQuery / Unk_ShaderKeySlots: unk/render.h
+// (render-73 section).
 //
 // Packet walk [V 0xb4eea0, 0xb4ef30, 0xb4f020, 0xb4f300]: header bits 30..31 are the PM4 packet
 // type; type 2 is one dword, types 0 and 3 are ((header >> 16) & 0x3fff) + 2 dwords; type 3
@@ -33,10 +35,6 @@
 // @func 0x00b4c5f0 sym=_ZL11sub_0b4c5f0PcmPKcz
 // @func 0x00b4c6b0 sym=_ZL11sub_0b4c6b0PKcibS0_z
 ND_TU_STATIC_HELPERS(sub_0b4c5f0, sub_0b4c6b0)
-
-// Defined in this TU at 0xb4c800 (not reconstructed): name of a context register by byte
-// address (0x28000 + 4 * index); NULL when unknown [V 0xb4f1ea].
-const char* sub_0b4c800(uint32_t regAddr);
 
 // Per-packet callback of sub_0b4eea0 (packet, user data) [V 0xb4eeec].
 typedef void (*Unk_T1317PacketFn)(const uint32_t* pPacket, void* pUser);
@@ -65,6 +63,404 @@ const char* sub_0b4c7d0(const uint32_t* pPacket)
     if ((uint32_t)op > 0x78)
         return "Unknown Opcode";
     return g_14f09c0[op];
+}
+
+// @func 0x00b4c800
+// render-73.  Name of a context (0x28000..) or SQ_TEX_RESOURCE (0x30000..) register by byte
+// address; NULL when unknown.  Compiled as a signed binary search (jle / jg on edi), hence the
+// int argument [V].  Caller sub_0b4f020 passes 0x28000 + 4 * index [V 0xb4f1ea].
+const char* sub_0b4c800(int32_t regAddr)
+{
+    switch (regAddr) {
+    case 0x28008: return "DB_DEPTH_VIEW";
+    case 0x28014: return "DB_HTILE_DATA_BASE";
+    case 0x28020: return "DB_DEPTH_BOUNDS_MIN";
+    case 0x28024: return "DB_DEPTH_BOUNDS_MAX";
+    case 0x28028: return "DB_STENCIL_CLEAR";
+    case 0x2802c: return "DB_DEPTH_CLEAR";
+    case 0x28030: return "PA_SC_SCREEN_SCISSOR_TL";
+    case 0x28040: return "DB_Z_INFO";
+    case 0x28044: return "DB_STENCIL_INFO";
+    case 0x28048: return "DB_Z_READ_BASE";
+    case 0x2804c: return "DB_STENCIL_READ_BASE";
+    case 0x28050: return "DB_Z_WRITE_BASE";
+    case 0x28054: return "DB_STENCIL_WRITE_BASE";
+    case 0x28058: return "DB_DEPTH_SIZE";
+    case 0x2805c: return "DB_DEPTH_SLICE";
+    case 0x28140: return "SQ_ALU_CONST_BUFFER_SIZE_PS_0";
+    case 0x28210: return "PA_SC_CLIPRECT_0_TL";
+    case 0x28214: return "PA_SC_CLIPRECT_0_BR";
+    case 0x28218: return "PA_SC_CLIPRECT_1_TL";
+    case 0x2821c: return "PA_SC_CLIPRECT_1_BR";
+    case 0x28220: return "PA_SC_CLIPRECT_2_TL";
+    case 0x28224: return "PA_SC_CLIPRECT_2_BR";
+    case 0x28228: return "PA_SC_CLIPRECT_3_TL";
+    case 0x2822c: return "PA_SC_CLIPRECT_3_BR";
+    case 0x28238: return "CB_TARGET_MASK";
+    case 0x2823c: return "CB_SHADER_MASK";
+    case 0x28250: return "PA_SC_VPORT_SCISSOR_0_TL";
+    case 0x28254: return "PA_SC_VPORT_SCISSOR_0_BR";
+    case 0x28258: return "PA_SC_VPORT_SCISSOR_1_TL";
+    case 0x2825c: return "PA_SC_VPORT_SCISSOR_1_BR";
+    case 0x28260: return "PA_SC_VPORT_SCISSOR_2_TL";
+    case 0x28264: return "PA_SC_VPORT_SCISSOR_2_BR";
+    case 0x28268: return "PA_SC_VPORT_SCISSOR_3_TL";
+    case 0x2826c: return "PA_SC_VPORT_SCISSOR_3_BR";
+    case 0x28270: return "PA_SC_VPORT_SCISSOR_4_TL";
+    case 0x28274: return "PA_SC_VPORT_SCISSOR_4_BR";
+    case 0x28278: return "PA_SC_VPORT_SCISSOR_5_TL";
+    case 0x2827c: return "PA_SC_VPORT_SCISSOR_5_BR";
+    case 0x28280: return "PA_SC_VPORT_SCISSOR_6_TL";
+    case 0x28284: return "PA_SC_VPORT_SCISSOR_6_BR";
+    case 0x28288: return "PA_SC_VPORT_SCISSOR_7_TL";
+    case 0x2828c: return "PA_SC_VPORT_SCISSOR_7_BR";
+    case 0x282d0: return "PA_SC_VPORT_ZMIN_0";
+    case 0x282d4: return "PA_SC_VPORT_ZMAX_0";
+    case 0x282d8: return "PA_SC_VPORT_ZMIN_1";
+    case 0x282dc: return "PA_SC_VPORT_ZMAX_1";
+    case 0x282e0: return "PA_SC_VPORT_ZMIN_2";
+    case 0x282e4: return "PA_SC_VPORT_ZMAX_2";
+    case 0x282e8: return "PA_SC_VPORT_ZMIN_3";
+    case 0x282ec: return "PA_SC_VPORT_ZMAX_3";
+    case 0x282f0: return "PA_SC_VPORT_ZMIN_4";
+    case 0x282f4: return "PA_SC_VPORT_ZMAX_4";
+    case 0x282f8: return "PA_SC_VPORT_ZMIN_5";
+    case 0x282fc: return "PA_SC_VPORT_ZMAX_5";
+    case 0x28300: return "PA_SC_VPORT_ZMIN_6";
+    case 0x28304: return "PA_SC_VPORT_ZMAX_6";
+    case 0x28308: return "PA_SC_VPORT_ZMIN_7";
+    case 0x2830c: return "PA_SC_VPORT_ZMAX_7";
+    case 0x28310: return "PA_SC_VPORT_ZMIN_8";
+    case 0x28314: return "PA_SC_VPORT_ZMAX_8";
+    case 0x28408: return "VGT_INDEX_OFFSET";
+    case 0x28414: return "CB_BLEND_RED";
+    case 0x28418: return "CB_BLEND_GREEN";
+    case 0x2841c: return "CB_BLEND_BLUE";
+    case 0x28420: return "CB_BLEND_ALPHA";
+    case 0x2842c: return "DB_STENCIL_CONTROL";
+    case 0x28430: return "DB_STENCIL_REFMASK";
+    case 0x28434: return "DB_STENCIL_REFMASK_BF";
+    case 0x28520: return "PA_CL_VPORT_YOFFSET_9";
+    case 0x28534: return "PA_CL_VPORT_YSCALE_10";
+    case 0x28548: return "PA_CL_VPORT_XOFFSET_11";
+    case 0x28554: return "PA_CL_VPORT_ZSCALE_11";
+    case 0x2855c: return "PA_CL_VPORT_XSCALE_12";
+    case 0x28564: return "PA_CL_VPORT_YSCALE_12";
+    case 0x28568: return "PA_CL_VPORT_YOFFSET_12";
+    case 0x2856c: return "PA_CL_VPORT_ZSCALE_12";
+    case 0x28574: return "PA_CL_VPORT_XSCALE_13";
+    case 0x28578: return "PA_CL_VPORT_XOFFSET_13";
+    case 0x2857c: return "PA_CL_VPORT_YSCALE_13";
+    case 0x28580: return "PA_CL_VPORT_YOFFSET_13";
+    case 0x28584: return "PA_CL_VPORT_ZSCALE_13";
+    case 0x28588: return "PA_CL_VPORT_ZOFFSET_13";
+    case 0x28644: return "SPI_PS_INPUT_CNTL_0";
+    case 0x28698: return "SPI_PS_INPUT_CNTL_21";
+    case 0x286c4: return "SPI_VS_OUT_CONFIG";
+    case 0x286cc: return "SPI_PS_INPUT_ENA";
+    case 0x286d0: return "SPI_PS_INPUT_ADDR";
+    case 0x286d8: return "SPI_PS_IN_CONTROL";
+    case 0x286e0: return "SPI_BARYC_CONTROL";
+    case 0x286e8: return "SPI_TMPRING_SIZE";
+    case 0x2870c: return "SPI_SHADER_POS_FORMAT";
+    case 0x28710: return "SPI_SHADER_Z_FORMAT";
+    case 0x28714: return "SPI_SHADER_COL_FORMAT";
+    case 0x28720: return "GDS_ADDR_BASE";
+    case 0x28780: return "CB_BLEND0_CONTROL";
+    case 0x28784: return "CB_BLEND1_CONTROL";
+    case 0x28788: return "CB_BLEND2_CONTROL";
+    case 0x2878c: return "CB_BLEND3_CONTROL";
+    case 0x28790: return "CB_BLEND4_CONTROL";
+    case 0x28794: return "CB_BLEND5_CONTROL";
+    case 0x28798: return "CB_BLEND6_CONTROL";
+    case 0x2879c: return "CB_BLEND7_CONTROL";
+    case 0x287e8: return "VGT_DMA_BASE";
+    case 0x287f0: return "VGT_DRAW_INITIATOR";
+    case 0x28800: return "DB_DEPTH_CONTROL";
+    case 0x2880c: return "DB_SHADER_CONTROL";
+    case 0x28810: return "PA_CL_CLIP_CNTL";
+    case 0x28814: return "PA_SU_SC_MODE_CONTROL";
+    case 0x2881c: return "PA_CL_VS_OUT_CONTROL";
+    case 0x28830: return "SQ_LSTMP_RING_ITEMSIZE";
+    case 0x28834: return "SQ_HSTMP_RING_ITEMSIZE";
+    case 0x28840: return "SQ_PGM_START_PS";
+    case 0x2885c: return "SQ_PGM_START_VS";
+    case 0x28874: return "SQ_PGM_START_GS";
+    case 0x2888c: return "SQ_PGM_START_ES";
+    case 0x288a4: return "SQ_PGM_START_FS";
+    case 0x288b8: return "SQ_PGM_START_HS";
+    case 0x288d0: return "SQ_PGM_START_LS";
+    case 0x28900: return "SQ_ESGS_RING_ITEMSIZE";
+    case 0x28904: return "SQ_GSVS_RING_ITEMSIZE";
+    case 0x28908: return "SQ_ESTMP_RING_ITEMSIZE";
+    case 0x2890c: return "SQ_GSTMP_RING_ITEMSIZE";
+    case 0x28910: return "SQ_VSTMP_RING_ITEMSIZE";
+    case 0x28914: return "SQ_PSTMP_RING_ITEMSIZE";
+    case 0x2891c: return "SQ_GS_VERT_ITEMSIZE";
+    case 0x28920: return "SQ_GS_VERT_ITEMSIZE_1";
+    case 0x28924: return "SQ_GS_VERT_ITEMSIZE_2";
+    case 0x28928: return "SQ_GS_VERT_ITEMSIZE_3";
+    case 0x2892c: return "SQ_GSVS_RING_OFFSET_1";
+    case 0x28930: return "SQ_GSVS_RING_OFFSET_2";
+    case 0x28934: return "SQ_GSVS_RING_OFFSET_3";
+    case 0x28940: return "SQ_ALU_CONST_CACHE_PS_0";
+    case 0x28944: return "SQ_ALU_CONST_CACHE_PS_1";
+    case 0x28948: return "SQ_ALU_CONST_CACHE_PS_2";
+    case 0x2894c: return "SQ_ALU_CONST_CACHE_PS_3";
+    case 0x28950: return "SQ_ALU_CONST_CACHE_PS_4";
+    case 0x28954: return "SQ_ALU_CONST_CACHE_PS_5";
+    case 0x28958: return "SQ_ALU_CONST_CACHE_PS_6";
+    case 0x2895c: return "SQ_ALU_CONST_CACHE_PS_7";
+    case 0x28960: return "SQ_ALU_CONST_CACHE_PS_8";
+    case 0x28964: return "SQ_ALU_CONST_CACHE_PS_9";
+    case 0x28968: return "SQ_ALU_CONST_CACHE_PS_10";
+    case 0x2896c: return "SQ_ALU_CONST_CACHE_PS_11";
+    case 0x28970: return "SQ_ALU_CONST_CACHE_PS_12";
+    case 0x28974: return "SQ_ALU_CONST_CACHE_PS_13";
+    case 0x28978: return "SQ_ALU_CONST_CACHE_PS_14";
+    case 0x2897c: return "SQ_ALU_CONST_CACHE_PS_15";
+    case 0x28980: return "SQ_ALU_CONST_CACHE_VS_0";
+    case 0x28984: return "SQ_ALU_CONST_CACHE_VS_1";
+    case 0x28988: return "SQ_ALU_CONST_CACHE_VS_2";
+    case 0x2898c: return "SQ_ALU_CONST_CACHE_VS_3";
+    case 0x28990: return "SQ_ALU_CONST_CACHE_VS_4";
+    case 0x28994: return "SQ_ALU_CONST_CACHE_VS_5";
+    case 0x28998: return "SQ_ALU_CONST_CACHE_VS_6";
+    case 0x2899c: return "SQ_ALU_CONST_CACHE_VS_7";
+    case 0x289a0: return "SQ_ALU_CONST_CACHE_VS_8";
+    case 0x289a4: return "SQ_ALU_CONST_CACHE_VS_9";
+    case 0x289a8: return "SQ_ALU_CONST_CACHE_VS_10";
+    case 0x289ac: return "SQ_ALU_CONST_CACHE_VS_11";
+    case 0x289b0: return "SQ_ALU_CONST_CACHE_VS_12";
+    case 0x289b4: return "SQ_ALU_CONST_CACHE_VS_13";
+    case 0x289b8: return "SQ_ALU_CONST_CACHE_VS_14";
+    case 0x289bc: return "SQ_ALU_CONST_CACHE_VS_15";
+    case 0x289c0: return "SQ_ALU_CONST_CACHE_GS_0";
+    case 0x289c4: return "SQ_ALU_CONST_CACHE_GS_1";
+    case 0x289c8: return "SQ_ALU_CONST_CACHE_GS_2";
+    case 0x289cc: return "SQ_ALU_CONST_CACHE_GS_3";
+    case 0x289d0: return "SQ_ALU_CONST_CACHE_GS_4";
+    case 0x289d4: return "SQ_ALU_CONST_CACHE_GS_5";
+    case 0x289d8: return "SQ_ALU_CONST_CACHE_GS_6";
+    case 0x289dc: return "SQ_ALU_CONST_CACHE_GS_7";
+    case 0x289e0: return "SQ_ALU_CONST_CACHE_GS_8";
+    case 0x289e4: return "SQ_ALU_CONST_CACHE_GS_9";
+    case 0x289e8: return "SQ_ALU_CONST_CACHE_GS_10";
+    case 0x289ec: return "SQ_ALU_CONST_CACHE_GS_11";
+    case 0x289f0: return "SQ_ALU_CONST_CACHE_GS_12";
+    case 0x289f4: return "SQ_ALU_CONST_CACHE_GS_13";
+    case 0x289f8: return "SQ_ALU_CONST_CACHE_GS_14";
+    case 0x289fc: return "SQ_ALU_CONST_CACHE_GS_15";
+    case 0x28abc: return "DB_HTILE_SURFACE";
+    case 0x28b38: return "VGT_GS_MAX_VERT_OUT";
+    case 0x28b54: return "VGT_SHADER_STAGES_EN";
+    case 0x28b5c: return "VGT_GS_VERT_ITEMSIZE";
+    case 0x28b60: return "VGT_GS_VERT_ITEMSIZE_1";
+    case 0x28b94: return "VGT_STRMOUT_CONFIG";
+    case 0x28b98: return "VGT_STRMOUT_BUFFER_CONFIG";
+    case 0x28b9c: return "CB_IMMED0_BASE";
+    case 0x28ba0: return "CB_IMMED1_BASE";
+    case 0x28ba4: return "CB_IMMED2_BASE";
+    case 0x28ba8: return "CB_IMMED3_BASE";
+    case 0x28bac: return "CB_IMMED4_BASE";
+    case 0x28bb0: return "CB_IMMED5_BASE";
+    case 0x28bb4: return "CB_IMMED6_BASE";
+    case 0x28bb8: return "CB_IMMED7_BASE";
+    case 0x28bbc: return "CB_IMMED8_BASE";
+    case 0x28bc0: return "CB_IMMED9_BASE";
+    case 0x28bc4: return "CB_IMMED10_BASE";
+    case 0x28bc8: return "CB_IMMED11_BASE";
+    case 0x28c60: return "CB_COLOR0_BASE";
+    case 0x28c64: return "CB_COLOR0_PITCH";
+    case 0x28c68: return "CB_COLOR0_SLICE";
+    case 0x28c6c: return "CB_COLOR0_VIEW";
+    case 0x28c70: return "CB_COLOR0_INFO";
+    case 0x28c74: return "CB_COLOR0_ATTRIB";
+    case 0x28c78: return "CB_COLOR0_DIM";
+    case 0x28c7c: return "CB_COLOR0_CMASK";
+    case 0x28c80: return "CB_COLOR0_CMASK_SLICE";
+    case 0x28c84: return "CB_COLOR0_FMASK";
+    case 0x28c88: return "CB_COLOR0_FMASK_SLICE";
+    case 0x28c8c: return "CB_COLOR0_CLEAR_WORD0";
+    case 0x28c90: return "CB_COLOR0_CLEAR_WORD1";
+    case 0x28c94: return "CB_COLOR0_CLEAR_WORD2";
+    case 0x28c98: return "CB_COLOR0_CLEAR_WORD3";
+    case 0x28c9c: return "CB_COLOR1_BASE";
+    case 0x28ca0: return "CB_COLOR1_PITCH";
+    case 0x28ca4: return "CB_COLOR1_SLICE";
+    case 0x28ca8: return "CB_COLOR1_VIEW";
+    case 0x28cac: return "CB_COLOR1_INFO";
+    case 0x28cb0: return "CB_COLOR1_ATTRIB";
+    case 0x28cb4: return "CB_COLOR1_DIM";
+    case 0x28cb8: return "CB_COLOR1_CMASK";
+    case 0x28cbc: return "CB_COLOR1_CMASK_SLICE";
+    case 0x28cc0: return "CB_COLOR1_FMASK";
+    case 0x28cc4: return "CB_COLOR1_FMASK_SLICE";
+    case 0x28cc8: return "CB_COLOR1_CLEAR_WORD0";
+    case 0x28ccc: return "CB_COLOR1_CLEAR_WORD1";
+    case 0x28cd0: return "CB_COLOR1_CLEAR_WORD2";
+    case 0x28cd4: return "CB_COLOR1_CLEAR_WORD3";
+    case 0x28cd8: return "CB_COLOR2_BASE";
+    case 0x28cdc: return "CB_COLOR2_PITCH";
+    case 0x28ce0: return "CB_COLOR2_SLICE";
+    case 0x28ce4: return "CB_COLOR2_VIEW";
+    case 0x28ce8: return "CB_COLOR2_INFO";
+    case 0x28cec: return "CB_COLOR2_ATTRIB";
+    case 0x28cf0: return "CB_COLOR2_DIM";
+    case 0x28cf4: return "CB_COLOR2_CMASK";
+    case 0x28cf8: return "CB_COLOR2_CMASK_SLICE";
+    case 0x28cfc: return "CB_COLOR2_FMASK";
+    case 0x28d00: return "CB_COLOR2_FMASK_SLICE";
+    case 0x28d04: return "CB_COLOR2_CLEAR_WORD0";
+    case 0x28d08: return "CB_COLOR2_CLEAR_WORD1";
+    case 0x28d0c: return "CB_COLOR2_CLEAR_WORD2";
+    case 0x28d10: return "CB_COLOR2_CLEAR_WORD3";
+    case 0x28d14: return "CB_COLOR3_BASE";
+    case 0x28d18: return "CB_COLOR3_PITCH";
+    case 0x28d1c: return "CB_COLOR3_SLICE";
+    case 0x28d20: return "CB_COLOR3_VIEW";
+    case 0x28d24: return "CB_COLOR3_INFO";
+    case 0x28d28: return "CB_COLOR3_ATTRIB";
+    case 0x28d2c: return "CB_COLOR3_DIM";
+    case 0x28d30: return "CB_COLOR3_CMASK";
+    case 0x28d34: return "CB_COLOR3_CMASK_SLICE";
+    case 0x28d38: return "CB_COLOR3_FMASK";
+    case 0x28d3c: return "CB_COLOR3_FMASK_SLICE";
+    case 0x28d40: return "CB_COLOR3_CLEAR_WORD0";
+    case 0x28d44: return "CB_COLOR3_CLEAR_WORD1";
+    case 0x28d48: return "CB_COLOR3_CLEAR_WORD2";
+    case 0x28d4c: return "CB_COLOR3_CLEAR_WORD3";
+    case 0x28d50: return "CB_COLOR4_BASE";
+    case 0x28d54: return "CB_COLOR4_PITCH";
+    case 0x28d58: return "CB_COLOR4_SLICE";
+    case 0x28d5c: return "CB_COLOR4_VIEW";
+    case 0x28d60: return "CB_COLOR4_INFO";
+    case 0x28d64: return "CB_COLOR4_ATTRIB";
+    case 0x28d68: return "CB_COLOR4_DIM";
+    case 0x28d6c: return "CB_COLOR4_CMASK";
+    case 0x28d70: return "CB_COLOR4_CMASK_SLICE";
+    case 0x28d74: return "CB_COLOR4_FMASK";
+    case 0x28d78: return "CB_COLOR4_FMASK_SLICE";
+    case 0x28d7c: return "CB_COLOR4_CLEAR_WORD0";
+    case 0x28d80: return "CB_COLOR4_CLEAR_WORD1";
+    case 0x28d84: return "CB_COLOR4_CLEAR_WORD2";
+    case 0x28d88: return "CB_COLOR4_CLEAR_WORD3";
+    case 0x28d8c: return "CB_COLOR5_BASE";
+    case 0x28d90: return "CB_COLOR5_PITCH";
+    case 0x28d94: return "CB_COLOR5_SLICE";
+    case 0x28d98: return "CB_COLOR5_VIEW";
+    case 0x28d9c: return "CB_COLOR5_INFO";
+    case 0x28da0: return "CB_COLOR5_ATTRIB";
+    case 0x28da4: return "CB_COLOR5_DIM";
+    case 0x28da8: return "CB_COLOR5_CMASK";
+    case 0x28dac: return "CB_COLOR5_CMASK_SLICE";
+    case 0x28db0: return "CB_COLOR5_FMASK";
+    case 0x28db4: return "CB_COLOR5_FMASK_SLICE";
+    case 0x28db8: return "CB_COLOR5_CLEAR_WORD0";
+    case 0x28dbc: return "CB_COLOR5_CLEAR_WORD1";
+    case 0x28dc0: return "CB_COLOR5_CLEAR_WORD2";
+    case 0x28dc4: return "CB_COLOR5_CLEAR_WORD3";
+    case 0x28dc8: return "CB_COLOR6_BASE";
+    case 0x28dcc: return "CB_COLOR6_PITCH";
+    case 0x28dd0: return "CB_COLOR6_SLICE";
+    case 0x28dd4: return "CB_COLOR6_VIEW";
+    case 0x28dd8: return "CB_COLOR6_INFO";
+    case 0x28ddc: return "CB_COLOR6_ATTRIB";
+    case 0x28de0: return "CB_COLOR6_DIM";
+    case 0x28de4: return "CB_COLOR6_CMASK";
+    case 0x28de8: return "CB_COLOR6_CMASK_SLICE";
+    case 0x28dec: return "CB_COLOR6_FMASK";
+    case 0x28df0: return "CB_COLOR6_FMASK_SLICE";
+    case 0x28df4: return "CB_COLOR6_CLEAR_WORD0";
+    case 0x28df8: return "CB_COLOR6_CLEAR_WORD1";
+    case 0x28dfc: return "CB_COLOR6_CLEAR_WORD2";
+    case 0x28e00: return "CB_COLOR6_CLEAR_WORD3";
+    case 0x28e04: return "CB_COLOR7_BASE";
+    case 0x28e08: return "CB_COLOR7_PITCH";
+    case 0x28e0c: return "CB_COLOR7_SLICE";
+    case 0x28e10: return "CB_COLOR7_VIEW";
+    case 0x28e14: return "CB_COLOR7_INFO";
+    case 0x28e18: return "CB_COLOR7_ATTRIB";
+    case 0x28e1c: return "CB_COLOR7_DIM";
+    case 0x28e20: return "CB_COLOR7_CMASK";
+    case 0x28e24: return "CB_COLOR7_CMASK_SLICE";
+    case 0x28e28: return "CB_COLOR7_FMASK";
+    case 0x28e2c: return "CB_COLOR7_FMASK_SLICE";
+    case 0x28e30: return "CB_COLOR7_CLEAR_WORD0";
+    case 0x28e34: return "CB_COLOR7_CLEAR_WORD1";
+    case 0x28e38: return "CB_COLOR7_CLEAR_WORD2";
+    case 0x28e3c: return "CB_COLOR7_CLEAR_WORD3";
+    case 0x28e40: return "CB_COLOR8_BASE";
+    case 0x28e44: return "CB_COLOR8_PITCH";
+    case 0x28e48: return "CB_COLOR8_SLICE";
+    case 0x28e4c: return "CB_COLOR8_VIEW";
+    case 0x28e50: return "CB_COLOR8_INFO";
+    case 0x28e54: return "CB_COLOR8_ATTRIB";
+    case 0x28e58: return "CB_COLOR8_DIM";
+    case 0x28e5c: return "CB_COLOR9_BASE";
+    case 0x28e60: return "CB_COLOR9_PITCH";
+    case 0x28e64: return "CB_COLOR9_SLICE";
+    case 0x28e68: return "CB_COLOR9_VIEW";
+    case 0x28e6c: return "CB_COLOR9_INFO";
+    case 0x28e70: return "CB_COLOR9_ATTRIB";
+    case 0x28e74: return "CB_COLOR9_DIM";
+    case 0x28e78: return "CB_COLOR10_BASE";
+    case 0x28e7c: return "CB_COLOR10_PITCH";
+    case 0x28e80: return "CB_COLOR10_SLICE";
+    case 0x28e84: return "CB_COLOR10_VIEW";
+    case 0x28e88: return "CB_COLOR10_INFO";
+    case 0x28e8c: return "CB_COLOR10_ATTRIB";
+    case 0x28e90: return "CB_COLOR10_DIM";
+    case 0x28e94: return "CB_COLOR11_BASE";
+    case 0x28e98: return "CB_COLOR11_PITCH";
+    case 0x28e9c: return "CB_COLOR11_SLICE";
+    case 0x28ea0: return "CB_COLOR11_VIEW";
+    case 0x28ea4: return "CB_COLOR11_INFO";
+    case 0x28ea8: return "CB_COLOR11_ATTRIB";
+    case 0x28eac: return "CB_COLOR11_DIM";
+    case 0x28f00: return "SQ_ALU_CONST_CACHE_HS_0";
+    case 0x28f04: return "SQ_ALU_CONST_CACHE_HS_1";
+    case 0x28f08: return "SQ_ALU_CONST_CACHE_HS_2";
+    case 0x28f0c: return "SQ_ALU_CONST_CACHE_HS_3";
+    case 0x28f10: return "SQ_ALU_CONST_CACHE_HS_4";
+    case 0x28f14: return "SQ_ALU_CONST_CACHE_HS_5";
+    case 0x28f18: return "SQ_ALU_CONST_CACHE_HS_6";
+    case 0x28f1c: return "SQ_ALU_CONST_CACHE_HS_7";
+    case 0x28f20: return "SQ_ALU_CONST_CACHE_HS_8";
+    case 0x28f24: return "SQ_ALU_CONST_CACHE_HS_9";
+    case 0x28f28: return "SQ_ALU_CONST_CACHE_HS_10";
+    case 0x28f2c: return "SQ_ALU_CONST_CACHE_HS_11";
+    case 0x28f30: return "SQ_ALU_CONST_CACHE_HS_12";
+    case 0x28f34: return "SQ_ALU_CONST_CACHE_HS_13";
+    case 0x28f38: return "SQ_ALU_CONST_CACHE_HS_14";
+    case 0x28f3c: return "SQ_ALU_CONST_CACHE_HS_15";
+    case 0x28f40: return "SQ_ALU_CONST_CACHE_LS_0";
+    case 0x28f44: return "SQ_ALU_CONST_CACHE_LS_1";
+    case 0x28f48: return "SQ_ALU_CONST_CACHE_LS_2";
+    case 0x28f4c: return "SQ_ALU_CONST_CACHE_LS_3";
+    case 0x28f50: return "SQ_ALU_CONST_CACHE_LS_4";
+    case 0x28f54: return "SQ_ALU_CONST_CACHE_LS_5";
+    case 0x28f58: return "SQ_ALU_CONST_CACHE_LS_6";
+    case 0x28f5c: return "SQ_ALU_CONST_CACHE_LS_7";
+    case 0x28f60: return "SQ_ALU_CONST_CACHE_LS_8";
+    case 0x28f64: return "SQ_ALU_CONST_CACHE_LS_9";
+    case 0x28f68: return "SQ_ALU_CONST_CACHE_LS_10";
+    case 0x28f6c: return "SQ_ALU_CONST_CACHE_LS_11";
+    case 0x28f70: return "SQ_ALU_CONST_CACHE_LS_12";
+    case 0x28f74: return "SQ_ALU_CONST_CACHE_LS_13";
+    case 0x28f78: return "SQ_ALU_CONST_CACHE_LS_14";
+    case 0x28f7c: return "SQ_ALU_CONST_CACHE_LS_15";
+    case 0x28f80: return "SQ_ALU_CONST_BUFFER_SIZE_HS_0";
+    case 0x30000: return "SQ_TEX_RESOURCE_WORD0_0";
+    case 0x30004: return "SQ_TEX_RESOURCE_WORD1_0";
+    case 0x30008: return "SQ_TEX_RESOURCE_WORD2_0";
+    case 0x3000c: return "SQ_TEX_RESOURCE_WORD3_0";
+    case 0x30010: return "SQ_TEX_RESOURCE_WORD4_0";
+    case 0x30014: return "SQ_TEX_RESOURCE_WORD5_0";
+    case 0x30018: return "SQ_TEX_RESOURCE_WORD6_0";
+    case 0x3001c: return "SQ_TEX_RESOURCE_WORD7_0";
+    default: return NULL;
+    }
 }
 
 // @func 0x00b4ec60
@@ -309,6 +705,109 @@ void sub_0b4f300(const uint32_t* p, uint32_t sizeBytes)
 // Empty function (a lone `ret`); no callers, arguments unknown.
 void sub_0b4f4c0()
 {
+}
+
+// Inlined bit-array helpers of sub_0b4f4d0 (N 64-bit words) [V 0xb4f56d..0xb4fa17].
+// Emptiness counts the zero words; the first / next set bit use blsi + lzcnt
+// (index = word * 64 + 63 - lzcnt(w & -w)); 'none' is any index >= N * 64.
+template <int N>
+static inline bool T1317_AllClear(const uint64_t* w)
+{
+    int n = 0;
+    for (int i = 0; i < N; ++i)
+        n += (w[i] == 0);
+    return n == N;
+}
+template <int N>
+static inline uint64_t T1317_FirstSet(const uint64_t* w)
+{
+    for (int i = 0; i < N; ++i)
+        if (w[i] != 0)
+            return (uint64_t)i * 64 + 63 - __builtin_clzll(w[i] & (0 - w[i]));
+    return (uint64_t)N * 64;
+}
+template <int N>
+static inline uint64_t T1317_NextSet(const uint64_t* w, uint64_t bit)
+{
+    const uint64_t b = 1ull << (bit & 63);
+    uint64_t word = bit >> 6;
+    uint64_t v = w[word] & ~((b - 1) | b);
+    while (v == 0) {
+        if (++word > N - 1)
+            return (uint64_t)N * 64;
+        v = w[word];
+    }
+    return word * 64 + 63 - __builtin_clzll(v & (0 - v));
+}
+
+// @func 0x00b4f4d0
+// Dump of a draw-replay state (sub_0b4f4d0's only caller is ScanForUncompletedDrawCalls,
+// 0x103ac60).  Offsets [V]; roles INFERRED from the register indices: +0x1000 holds SH register
+// values (dword per register from 0x2c00: +0x1020 SPI_SHADER_PGM_LO_PS, +0x1120 _VS, +0x1830
+// COMPUTE_PGM_LO), +0x1c00 / +0x1d00 are bit sets of 0x400 / 0x300 registers (context / SH).
+//  1. Hex dump of each recorded packet (+0x9d68, 16-byte records, count +0xdd68): its
+//     len + 1 payload dwords, into a stack buffer that is never read.  The count is not bounded
+//     (up to 0x4000 dwords into a ~0x940-byte buffer): original overflow, kept [V 0xb4f540].
+//  2. Two walks over the set bits of both bit sets with empty bodies (the output is compiled
+//     out in this build); the first is skipped when its set is empty [V 0xb4f6a3].
+//  3. Looks the bound shaders up by program address (the key of sub_0c27d50 & co.): for a
+//     compute state (+0xdd70 != 0) the compute shader (tail call, result dropped); otherwise the
+//     vertex / pixel pair, in the material of +0xdd78 (its +0x28) when set, else in the
+//     shader library and, when either slot is missing there, over every material table.
+void sub_0b4f4d0(Unk_DrawReplayState* pState)
+{
+    const uint8_t* s = (const uint8_t*)pState;
+    char text[0x101 * 9];   // INFERRED size (as in sub_0b4f020; frame 0x9c0)
+
+    const int64_t numPackets = *(const int64_t*)(s + 0xdd68);
+    for (int64_t i = 0; i < numPackets; ++i) {
+        const uint32_t* p = *(const uint32_t* const*)(s + 0x9d68 + i * 0x10);
+        uint32_t n = (((const uint16_t*)p)[1] & 0x3fff) + 1;
+        const uint32_t* d = p + 1;
+        char* q = text;
+        do {
+            sprintf(q, "%08X ", *d);
+            ++d;
+            q += 9;
+        } while (--n != 0);
+    }
+
+    const uint64_t* ctxBits = (const uint64_t*)(s + 0x1c00);
+    if (!T1317_AllClear<16>(ctxBits)) {
+        for (uint64_t r = T1317_FirstSet<16>(ctxBits); r < 0x400; r = T1317_NextSet<16>(ctxBits, r)) {
+            // empty in this build
+        }
+    }
+    const uint64_t* shBits = (const uint64_t*)(s + 0x1d00);
+    for (uint64_t r = T1317_FirstSet<12>(shBits); r < 0x300; r = T1317_NextSet<12>(shBits, r)) {
+        // empty in this build
+    }
+
+    const uint32_t* sh = (const uint32_t*)(s + 0x1000);
+    if (*(const int32_t*)(s + 0xdd70) != 0) {
+        sub_0c27f10((uint64_t)sh[0x20d] << 40 | (uint64_t)sh[0x20c] << 8);
+        return;
+    }
+    const uint64_t psKey = (uint64_t)sh[0x09] << 40 | (uint64_t)sh[0x08] << 8;
+    const uint64_t vsKey = (uint64_t)sh[0x49] << 40 | (uint64_t)sh[0x48] << 8;
+    Unk_ShaderKeyQuery query = {};
+    query.m_key1 = psKey;
+    query.m_key0 = vsKey;
+    query.m_material = NULL;
+    void* const pBound = *(void* const*)(s + 0xdd78);
+    if (pBound != NULL) {
+        sub_0c27f80(*(void* const*)((const uint8_t*)pBound + 0x28), &query);
+        return;
+    }
+    Unk_ShaderKeySlots slots = {};
+    slots.m_ps = psKey;
+    slots.m_vs = vsKey;
+    sub_0c281a0(&slots);
+    if (slots.m_vsSlot == NULL || slots.m_psSlot == NULL) {
+        query.m_key1 = psKey;
+        query.m_key0 = vsKey;
+        sub_0c280b0(&query);
+    }
 }
 
 // @func 0x00b4fb30

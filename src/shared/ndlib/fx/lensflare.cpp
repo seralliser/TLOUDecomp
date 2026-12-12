@@ -25,17 +25,16 @@
 // Inlined header code: corelib hashtable.h (Find / Erase / Insert), corelib/util/bigsort.h
 // QuickSort (sub_0a3ded0) and ndlib/render/post/dynamic-stream-mgr.h accessors (sub_0a3fc70).
 //
-// Reconstructed by render-42: 33 of 34.
-// Not reconstructed (unclaimed): sub_0a41440 (3487 B, called once per element by sub_0a40f60).
-// It writes eight 0x20-byte vertices into the first dynamic stream (aligned to 0x20) and an index
+// Reconstructed by render-42: 33 of 34; sub_0a41440 by render-75 (all 34 now present).
+// sub_0a41440 (3487 B, called once per element by sub_0a40f60) writes eight 0x20-byte vertices into the first dynamic stream (aligned to 0x20) and an index
 // list (0x24 bytes of constants from 0x115fbe0) into the second.  The orientation depends on
 // the element's 16-bit +0x58 (3: the element's +0x24 pair; 1: the normalised xy of the position;
 // 2: a basis from the 3-vector with three normalisations and an 8-lane clamp of
 // (value - +0x5c) / (+0x60 - +0x5c); otherwise sin / cos of the rotation through _FSin).  Then
 // per-vertex screen-space scale and offset (g_17a1290 +0x1a8, g_181a770 +0x7d0), a material
-// lookup (sub_0bef190) and a draw record (sub_0b63ae0).  About 670 instructions of scalar and
-// 8-lane float code; their operation order was not verified lane by lane in this pass, so the
-// function stays open.
+// lookup (sub_0bef190) and a draw record (sub_0b63ae0).  render-75 decoded it lane by lane
+// (comment above the function); the mode-2 basis is (0, 1, 0) x n and n x that, the octagon
+// corners use +-tan(22.5 deg).
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -69,9 +68,12 @@ struct Unk_LensFlareCb;
 struct Unk_LensFlareElement          // 0x70 bytes
 {
     uint32_t         m_00;           // +0x00 material id looked up in the level set [V 0xa3df6f]
-    uint8_t          pad_04[0x1c];
+    float            m_04;           // +0x04 half extent along U (render-75, sub_0a41440)
+    float            m_08;           // +0x08 half extent along V
+    uint8_t          pad_0c[4];
+    float            m_10[4];        // +0x10 colour factor
     float            m_20;           // +0x20 t factor [V 0xa41229]
-    uint8_t          pad_24[8];
+    float            m_24[2];        // +0x24 fixed centre in pixels (mode 3, sub_0a41440)
     float            m_2c;           // +0x2c alpha quadratic: a, b, c [V 0xa4125b..0xa41269]
     float            m_30;
     float            m_34;
@@ -83,7 +85,11 @@ struct Unk_LensFlareElement          // 0x70 bytes
     float            m_4c;
     float            m_50;           // +0x50 [V 0xa40ad9]
     float            m_54;           // +0x54 [V 0xa40ade]
-    uint8_t          pad_58[0x10];
+    uint16_t         m_58;           // +0x58 orientation mode (sub_0a41440)
+    uint16_t         m_5a;           // +0x5a draw pass (Unk_LensFlareDraw::m_pass)
+    float            m_5c;           // +0x5c mode 2 alpha ramp: z at 0
+    float            m_60;           // +0x60 mode 2 alpha ramp: z at 1
+    uint8_t          pad_64[4];
     Unk_LensFlareCb *m_pCb;          // +0x68 set by the observer (one constant-buffer pool each)
 };
 struct Unk_LensFlareGroup            // 0x20 bytes
@@ -262,7 +268,7 @@ public:
     void sub_0a40f60(Unk_RenderViewCtx *pView, const Unk_LensFlareQueued *pFlare, const Unk_LensFlareDef *pDef,
                      Unk_LensFlareDims dims);
     void sub_0a41440(Unk_RenderViewCtx *pView, const Unk_LensFlareElement *pEl, const Unk_LensFlareVec3 *pPos,
-                     Unk_Vec4 color, int32_t sample, float scale, float rot, Unk_LensFlareDims dims);   // not reconstructed
+                     Unk_Vec4 color, int32_t sample, float scale, float rot, Unk_LensFlareDims dims);
     void sub_0a3fc70(Unk_RenderViewCtx *pView);
     void sub_0a40140(Unk_RenderViewCtx *pView, Unk_GfxContext *pCtx, void *pPsConsts);
     void sub_0a405b0(Unk_RenderViewCtx *pView, Unk_GfxContext *pCtx);
@@ -1318,6 +1324,175 @@ void Unk_LensFlareMgr::sub_0a40f60(Unk_RenderViewCtx *pView, const Unk_LensFlare
             sub_0a41440(pView, pEl, &pos, Unk_Vec4(UnkR_Load(color)), pFlare->m_sample, scale, rot, dims);
         }
     }
+}
+
+// Vertex of an element polygon, 0x20 bytes [V 0xa41a83..0xa41f54] (render-75).
+struct Unk_LensFlareElemVertex
+{
+    float m_pos[2];                  // +0x00 clip-space xy
+    float m_uv[2];                   // +0x08
+    float m_color[4];                // +0x10
+};
+
+// 18 16-bit indices: a fan of six triangles over the eight vertices [V rodata 0x115fbe0 and the
+// dword 0x70006 at +0x20].
+static const uint16_t s_lensFlareFan[18] = { 0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6, 0, 6, 7 };
+
+// @func 0x00a41440
+// Builds one element (called per element by sub_0a40f60): an octagon of eight vertices around the
+// centre (pixel space: half the target size plus pos.xy * m_20, or the element's m_24 in mode 3)
+// spanned by the axes U (half extent m_04) and V (half extent m_08), both scaled by `scale`, with
+// corner offsets of +-tan(22.5 deg) (0.41421354) and uvs on the matching unit octagon.  The axes
+// come from the 16-bit mode m_58: 1 the normalised pos.xy (V) and its perpendicular (U); 2 a basis
+// from the normalised pos (U = normalise((0, 1, 0) x n), V = normalise(n x U)), whose vertex z
+// values also set eight alpha factors clamp((z - m_5c) / (m_60 - m_5c), 0, 1); otherwise
+// (cos rot, sin rot) and (-sin rot, cos rot).  The vertices are mapped to clip space
+// (2 / w, -2 / h, offset (-1, 1)) and scaled about the mapped centre by k (x also by 0.5 with
+// g_181a770 +0x7d0), k = u16 g_17a1290 +0x1a8 / 1080, or 1 / 1080 when that is 0 (kept as in
+// the code).  Colour = color * m_10, w times the vertex alpha.  With the element's material
+// (sub_0bef190) a draw record is appended and both stream pointers advance; without it nothing
+// is committed.  pView is not read.
+// UNRESOLVED: the two _FSin calls also zero esi (a third argument the wrapper does not pass).
+void Unk_LensFlareMgr::sub_0a41440(Unk_RenderViewCtx *pView, const Unk_LensFlareElement *pEl,
+                                   const Unk_LensFlareVec3 *pPos, Unk_Vec4 color, int32_t sample, float scale,
+                                   float rot, Unk_LensFlareDims dims)
+{
+    (void)pView;
+    const float w = (float)dims.m_width;
+    const float h = (float)dims.m_height;
+    Unk_LensFlareElemVertex *v = (Unk_LensFlareElemVertex *)Lf_GetPointerAligned(&m_stream220, 0x20);
+    uint16_t *pIndices = (uint16_t *)Lf_GetPointer(&m_stream248);
+    memcpy(pIndices, s_lensFlareFan, sizeof(s_lensFlareFan));
+
+    const uint16_t mode = pEl->m_58;
+    float cx, cy;
+    if (mode == 3) {
+        cx = pEl->m_24[0];
+        cy = pEl->m_24[1];
+    } else {
+        cx = w * 0.5f + pEl->m_20 * pPos->x;
+        cy = h * 0.5f + pEl->m_20 * pPos->y;
+    }
+    float alpha[8] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };   // rodata 0x115fc00
+    float ux, uy, vx, vy;
+    const float kEps = 1.0842022e-19f;   // rodata 0x115fb84
+    if (mode == 2) {
+        const float px = pPos->x, py = pPos->y, pz = pPos->z;
+        const float len = sqrtf(px * px + py * py + pz * pz);
+        const float inv = kEps >= len ? 1.0f : 1.0f / len;
+        const float nx = px * inv, ny = py * inv, nz = pz * inv;
+        // c = (0, 1, 0) x n, the zero products kept as the code computes them.
+        const float c0 = nz - ny * 0.0f;
+        const float c1 = nx * 0.0f - nz * 0.0f;
+        const float c2 = ny * 0.0f - nx;
+        const float cLen = sqrtf(c2 * c2 + (c0 * c0 + c1 * c1));
+        const float cInv = kEps >= cLen ? 1.0f : 1.0f / cLen;
+        const float rx = cInv * c0, ry = cInv * c1, rz = cInv * c2;
+        // q = n x r
+        const float q0 = ny * rz - nz * ry;
+        const float q1 = nz * rx - nx * rz;
+        const float q2 = nx * ry - ny * rx;
+        const float qLen = sqrtf(q2 * q2 + (q0 * q0 + q1 * q1));
+        const float qInv = kEps >= qLen ? 1.0f : 1.0f / qLen;
+        const float qx = qInv * q0, qy = qInv * q1, qz = qInv * q2;
+        const float kb = 0.41421354f, kc = -0.41421354f;   // rodata 0x115fb88 / 0x115fb8c
+        const float z[8] = { qz * kb - rz, qz * kc - rz, rz * kc - qz, rz * kb - qz,
+                             rz + qz * kc, rz + qz * kb, rz * kb + qz, rz * kc + qz };
+        const float lo = pEl->m_5c;
+        const float range = pEl->m_60 - lo;
+        for (int i = 0; i < 8; i++) {
+            const float a = (z[i] - lo) / range;
+            alpha[i] = _mm_cvtss_f32(_mm_min_ss(_mm_max_ss(_mm_set_ss(a), _mm_setzero_ps()),
+                                                _mm_set_ss(1.0f)));   // 8-lane vmaxps / vminps
+        }
+        ux = rx;
+        uy = ry;
+        vx = qx;
+        vy = qy;
+    } else if (mode == 1) {
+        const float px = pPos->x, py = pPos->y;
+        const float len = sqrtf(px * px + py * py);
+        const float inv = len > kEps ? 1.0f / len : 1.0f;
+        const float nx = px * inv, ny = py * inv;
+        ux = ny;
+        uy = -nx;
+        vx = nx;
+        vy = ny;
+    } else {
+        const float s = sinf(rot);
+        const float c = cosf(rot);
+        ux = c;
+        uy = s;
+        vx = -s;
+        vy = c;
+    }
+
+    const float a = pEl->m_04;
+    const float b = pEl->m_08;
+    const float kb = 0.41421354f, kc = -0.41421354f;
+    const float sux = ux * scale, suy = uy * scale, svx = vx * scale, svy = vy * scale;
+    const float uxA = sux * a, uyA = suy * a;
+    const float lx = cx - uxA, ly = cy - uyA;          // a = -1
+    const float rxA = cx + uxA, ryA = cy + uyA;        // a = +1
+    const float ckx = cx + sux * (a * kc), cky = cy + suy * (a * kc);
+    const float cbx = cx + sux * (a * kb), cby = cy + suy * (a * kb);
+    float pos[8][2];
+    pos[0][0] = lx + svx * (b * kb);   pos[0][1] = ly + svy * (b * kb);
+    pos[1][0] = lx + svx * (b * kc);   pos[1][1] = ly + svy * (b * kc);
+    pos[2][0] = svx * -b + ckx;        pos[2][1] = svy * -b + cky;
+    pos[3][0] = svx * -b + cbx;        pos[3][1] = svy * -b + cby;
+    pos[4][0] = rxA + svx * (b * kc);  pos[4][1] = ryA + svy * (b * kc);
+    pos[5][0] = rxA + svx * (b * kb);  pos[5][1] = ryA + svy * (b * kb);
+    pos[6][0] = svx * b + cbx;         pos[6][1] = svy * b + cby;
+    pos[7][0] = svx * b + ckx;         pos[7][1] = svy * b + cky;
+
+    static const float kUv[8][2] = {
+        { 0.0f, 0.70710677f }, { 0.0f, 0.29289323f }, { 0.29289323f, 0.0f }, { 0.70710677f, 0.0f },
+        { 1.0f, 0.29289323f }, { 1.0f, 0.70710677f }, { 0.70710677f, 1.0f }, { 0.29289323f, 1.0f },
+    };
+    for (int i = 0; i < 8; i++) {
+        v[i].m_uv[0] = kUv[i][0];
+        v[i].m_uv[1] = kUv[i][1];
+    }
+
+    const float sx = 2.0f / w;
+    const float sy = -2.0f / h;
+    const uint16_t res = *(const uint16_t *)(g_17a1290 + 0x1a8);
+    const float k = res != 0 ? (float)res / 1080.0f : 0.00092592591f;   // rodata 0x115fb9c
+    const float mcx = sx * cx + -1.0f;
+    const float mcy = sy * cy + 1.0f;
+    const float kx = (g_181a770[0x7d0] ? 0.5f : 1.0f) * k;
+    for (int i = 0; i < 8; i++) {
+        v[i].m_pos[0] = sx * pos[i][0] + -1.0f;
+        v[i].m_pos[1] = sy * pos[i][1] + 1.0f;
+        v[i].m_pos[0] = mcx + kx * (v[i].m_pos[0] - mcx);
+        v[i].m_pos[1] = mcy + k * (v[i].m_pos[1] - mcy);
+    }
+
+    color.m = _mm_mul_ps(color.m, _mm_loadu_ps(pEl->m_10));
+    for (int i = 0; i < 8; i++) {
+        float c[4];
+        _mm_storeu_ps(c, color.m);
+        v[i].m_color[0] = c[0];
+        v[i].m_color[1] = c[1];
+        v[i].m_color[2] = c[2];
+        v[i].m_color[3] = c[3] * alpha[i];
+    }
+
+    Unk_MaterialTableEntry *pEntry;
+    if (!sub_0bef190(&m_levels, pEl->m_00, NULL, &pEntry))
+        return;
+    Unk_LensFlareDraw *pDraw = &m_pDraws[m_numDraws++];
+    pDraw->m_pElement = (Unk_LensFlareElement *)pEl;
+    pDraw->m_pMaterial = *(Unk_NgenMaterial **)pEntry;
+    pDraw->m_pass = pEl->m_5a;
+    pDraw->m_count = (uint16_t)sample;
+    uint16_t *pRange = (uint16_t *)&pDraw->m_indices;
+    pRange[1] = (uint16_t)Lf_GetIndexByPointerAndAlignedSize(&m_stream220, v, 0x20);
+    pRange[0] = (uint16_t)Lf_GetIndexByPointerAndAlignedSize(&m_stream248, pIndices, 2);
+    Lf_SetPointer(&m_stream220, (uint8_t *)(v + 8));
+    Lf_SetPointer(&m_stream248, (uint8_t *)(pIndices + 18));
+    sub_0b63ae0(&pEl->m_pCb->m_pool);
 }
 
 // @func 0x00a41410

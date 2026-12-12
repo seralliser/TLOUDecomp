@@ -1,6 +1,6 @@
 // hud-misc.cpp
 //
-// TU 622 (0x639f50..0x63d245, 64 functions; 61 reconstructed here).  Reconstruction by render-46.
+// TU 622 (0x639f50..0x63d245, 64 functions; all reconstructed here).  Reconstruction by render-46.
 // Original path (assert file string, unique-cpp-path-string):
 //   c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/render/gui/hud-misc.cpp
 //
@@ -16,7 +16,8 @@
 // file-local views marked INFERRED (Unk_HudMiscRec730, Unk_HudMiscRec738, Unk_HudMiscIconEntry,
 // Unk_HudMiscPoints568, Unk_HudMiscPlayerRec); only the fields these functions read are laid out.
 //
-// Not reconstructed (claims released): the draw slot +0x18 of Unk_Hud14c8258 (0x63c0d0, 1600 bytes).
+// render-74 added the draw slot +0x18 of Unk_Hud14c8258 (0x63c0d0); it uses m_50 / m_54 as faded
+// alphas (declared uint32_t) and indexes g_1526220 by screen.
 // render-44 added the draw slots of Unk_Hud14c8148 (0x63a470) and Unk_Hud14c81f8 (0x63b3e0) and moved
 // the element class declarations to unk/game-hud.h (render-44 section) for hud.cpp's ReadConfigFile.
 #include <stddef.h>
@@ -767,6 +768,151 @@ void Unk_Hud14c81f8::Draw(void* p)
     }
     const uint32_t ids[1] = {0x90e7b79c};
     sub_0a46110((Unk_Joypad*)((uint8_t*)g_1524a70.field_18 + 0xe50), 0, ids, 1, 0.1f);
+}
+
+// The two words after m_4c are faded alphas in the draw below (Unk_Hud14c8258 declares them
+// uint32_t) [V 0x63c2a5, 0x63c2f6].  INFERRED accessors.
+static inline float& HudMisc_F50(Unk_Hud14c8258* p) { return *(float*)&p->m_50; }
+static inline float& HudMisc_F54(Unk_Hud14c8258* p) { return *(float*)&p->m_54; }
+// m_50 / m_54 move towards 1 by at most step (clamped to >= 0).  INFERRED helper (inlined twice).
+static inline float HudMisc_Approach1(float v, float step)
+{
+    step = HudMisc_Max(step, 0.0f);
+    const float d = 1.0f - v;
+    float s;
+    if (0.0f > d)
+        s = HudMisc_Max(d, -step);
+    else
+        s = HudMisc_Min(d, step);
+    return v + s;
+}
+
+// @func 0x0063c0d0 sym=_ZN14Unk_Hud14c82584DrawEPv
+// Slot +0x18 while shown (m_48), once 0.5 s (clock 3) have passed since the start frame m_4c (no
+// wait without one).  Entry m_44 (0x20 bytes) of table m_40 of LookupPointer(0x3c59783c) (alt,
+// m_4a: table entry +0x10 -> +0x08) or 0x39459791 (table entry +0x10): +0x00 text list (count,
+// 0x34-byte texts at +0x08), +0x08 offset, +0x10 layout entry id, +0x18 layout entry (else looked
+// up by the id).  With the HUD alpha scale of this screen forced to 1: m_50 (and m_54 when no
+// start is pending) fade in at 3 per second of g_1524a70.field_18 +0x138; the layout entry's
+// sprites (offset entry +0x1c plus the table offset), icons (frame texture layout +0x5e8 ->
+// +0x1168) and texts but the last (alpha m_50), the last text with alpha m_54 when no start is
+// pending; then the same for the table entry's own texts at the table offset.  [V]
+void Unk_Hud14c8258::Draw(void* p)
+{
+    Unk_HudQuadState state;
+    state.m_batch = p;
+    *(uint64_t*)state.pad_08 = 0;
+    sub_0af8800(&state.m_textures, NULL, NULL, NULL, NULL);
+    if (!m_48)
+        return;
+    if (m_4c != 0x70000000)
+    {
+        const float t = (float)(HudMisc_Clocks()[3].m_frame - m_4c) / 300.0f;
+        if (0.5f > t)
+            return;
+    }
+    const uint8_t* pLayout = HudMisc_Layout();
+    const uint8_t* pRec;
+    if (m_4a)
+    {
+        const uint8_t* pTable = (const uint8_t*)LookupPointer(0x3c59783c);
+        const uint8_t* pSub = *(const uint8_t* const*)(*(const uint8_t* const*)(pTable + 8) + (uint64_t)m_40 * 0x18 + 0x10);
+        pRec = *(const uint8_t* const*)(pSub + 8) + (uint64_t)m_44 * 0x20;
+    }
+    else
+    {
+        const uint8_t* pTable = (const uint8_t*)LookupPointer(0x39459791);
+        pRec = *(const uint8_t* const*)(*(const uint8_t* const*)(pTable + 8) + (uint64_t)m_40 * 0x18 + 0x10) +
+               (uint64_t)m_44 * 0x20;
+    }
+    if (pRec == NULL)
+        return;
+    Unk_HudVec2 offset = {0.0f, 0.0f};
+    if (*(const Unk_HudVec2* const*)(pRec + 8) != NULL)
+        offset = **(const Unk_HudVec2* const*)(pRec + 8);
+    const Unk_HudMiscEntry60* pEntry = *(const Unk_HudMiscEntry60* const*)(pRec + 0x18);
+    if (pEntry == NULL)
+    {
+        const uint32_t id = *(const uint32_t*)(pRec + 0x10);
+        if (id != 0)
+            pEntry = (const Unk_HudMiscEntry60*)HudMisc_FindEntry(HudMisc_Layout(), id);
+    }
+    float* pScale = &g_1526220;   // indexed by screen (per-screen HUD alpha scales) [I]
+    const uint32_t screen = g_15ffd00->m_508;
+    const float savedScale = pScale[screen];
+    pScale[screen] = 1.0f;
+    const uint8_t* pFrameInfo = (const uint8_t*)g_1524a70.field_18;
+    HudMisc_F50(this) = HudMisc_Approach1(HudMisc_F50(this), *(const float*)(pFrameInfo + 0x138) * 3.0f);
+    if (m_4c == 0x70000000)
+        HudMisc_F54(this) = HudMisc_Approach1(HudMisc_F54(this), *(const float*)(pFrameInfo + 0x138) * 3.0f);
+    if (pEntry != NULL)
+    {
+        for (uint32_t i = 0; i < pEntry->m_numSprites; i++)
+        {
+            Unk_HudVec2 off;
+            off.x = pEntry->m_offset.x + offset.x;
+            off.y = pEntry->m_offset.y + offset.y;
+            sub_0af69d0(p, (Unk_NdHudSprite*)(pEntry->m_sprites + (uint64_t)i * 0x60), &off, HudMisc_F50(this));
+        }
+        void* pFrameTex = sub_0af6920(sub_0af6800(*(uint8_t* const*)(pLayout + 0x5e8) + 0x1168));
+        for (uint32_t i = 0; i < pEntry->m_numIcons; i++)
+        {
+            const Unk_HudMiscIcon* pIconRec = &pEntry->m_icons[i];
+            Unk_TextureMap* pIcon = g_16e6300.sub_0994640(pIconRec->m_name);
+            if (pIcon == NULL || !sub_0af9ce0(&state, pFrameTex, pIcon, NULL))
+                continue;
+            Unk_Vec4f color0 = {{1.0f, 1.0f, 1.0f, HudMisc_F50(this)}};
+            Unk_HudVec2 uv0 = {0.0f, 0.0f};
+            Unk_HudVec2 uv1 = {1.0f, 1.0f};
+            Unk_Vec4f color1 = {{1.0f, 1.0f, 1.0f, 1.0f}};
+            Unk_HudQuad quad;
+            sub_0af8320(&quad, &pIconRec->m_rect, &pEntry->m_offset, &color0, &uv0, &uv1, &color1);
+            sub_0af9970(&state, &quad, 1.0f);
+            sub_0af9ab0(&state, false);
+        }
+        // Original bug kept: with no text the unsigned bound count - 1 wraps.
+        const int32_t n = (int32_t)pEntry->m_numTexts;
+        uint32_t i = 0;
+        for (; i < (uint32_t)(n - 1); i++)
+        {
+            Unk_HudVec2 off;
+            off.x = pEntry->m_offset.x + offset.x;
+            off.y = pEntry->m_offset.y + offset.y;
+            const Unk_HudMiscText* pText = &pEntry->m_texts[i];
+            const float a = HudMisc_F50(this);
+            sub_0af5e50(&pText->m_box, &off, a, sub_0be50f0(&g_1a89460, pText->m_id));
+        }
+        if (n > 0 && m_4c == 0x70000000)
+        {
+            Unk_HudVec2 off;
+            off.x = pEntry->m_offset.x + offset.x;
+            off.y = pEntry->m_offset.y + offset.y;
+            const Unk_HudMiscText* pText = &pEntry->m_texts[(uint32_t)(n - 1)];
+            const float a = HudMisc_F54(this);
+            sub_0af5c70(&pText->m_box, &off, a, sub_0be50f0(&g_1a89460, pText->m_id));
+        }
+    }
+    const uint8_t* const* ppTexts = (const uint8_t* const*)pRec;
+    if (*ppTexts != NULL)
+    {
+        // Same loop shape (and the same wrap with no text) over the table entry's own texts.
+        int32_t n = *(const int32_t*)*ppTexts;
+        uint32_t i = 0;
+        for (; i < (uint32_t)(n - 1); i++)
+        {
+            const Unk_HudMiscText* pText = &(*(const Unk_HudMiscText* const*)(*ppTexts + 8))[i];
+            const float a = HudMisc_F50(this);
+            sub_0af5e50(&pText->m_box, &offset, a, sub_0be50f0(&g_1a89460, pText->m_id));
+            n = *(const int32_t*)*ppTexts;
+        }
+        if (n > 0 && m_4c == 0x70000000)
+        {
+            const Unk_HudMiscText* pText = &(*(const Unk_HudMiscText* const*)(*ppTexts + 8))[(uint32_t)(n - 1)];
+            const float a = HudMisc_F54(this);
+            sub_0af5c70(&pText->m_box, &offset, a, sub_0be50f0(&g_1a89460, pText->m_id));
+        }
+    }
+    pScale[g_15ffd00->m_508] = savedScale;
 }
 
 // @func 0x0063c710

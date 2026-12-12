@@ -1,6 +1,6 @@
 // Reconstruction of TU 1465 (0xc59530..0xc5b49d, 13 functions): the particle force fields of
 // the update job (four particles at a time, SoA vectors).
-// Reconstruction by render-60: 12 of 13 functions.
+// Reconstruction by render-60: 12 of 13 functions; render-85: sub_0c59710 (13 of 13).
 //
 // Path UNRESOLVED.  The TU has no path string (no strings at all outside the helper pair).  It
 // sits between ndlib/render/particle/particle-node-state.cpp (TU 1464) and
@@ -20,7 +20,8 @@
 // FLOAT CAVEAT: the length and normalisation steps use vrsqrtps with one Newton step
 // (unk/simd-vec.h); results are bit-exact only on the original micro-architecture.
 //
-// NOT reconstructed (released): 0xc59710 (3566 bytes, the per-block driver).
+// sub_0c59710 (render-85, at the end of the file because it reads g_14f4310): the per-block
+// driver; pre-pass over the global records, then the fields on four particles at a time.
 //
 // The first two functions are the per-TU ndlib helper pair (src/include/unk/nd-tu-statics.h).
 #include <math.h>
@@ -408,3 +409,221 @@ const Unk_PartFieldFn g_14f4310[10] = {
     NULL,        NULL,        sub_0c5a590, sub_0c5a750, sub_0c5a800,
     sub_0c5a9b0, sub_0c5aaf0, sub_0c5ac70, sub_0c5af60, sub_0c5b0a0,
 };
+
+// ---- sub_0c59710 (render-85) ----
+// Definition and parameter fields outside the declared members (inside Unk_PartDef's pads or
+// past its end; GlobalParams is declared only to +0x90).  [V]
+static inline float T1465_DefFloat(const Unk_PartDef* p, uint32_t i)   // +0x1cc [V 0xc59934, 0xc5a04e]
+{
+    return *(const float*)((const uint8_t*)p + 0x1cc + (uint64_t)i * 4);
+}
+static inline uint8_t T1465_DefNumStates(const Unk_PartDef* p)          // +0x9f [V 0xc59f62]
+{
+    return ((const Unk_PartSystemDef*)p)->m_numNodes;
+}
+static inline uint32_t T1465_NumGlobalRecs(const GlobalParams* p)       // +0x308 [V 0xc59819]
+{
+    return *(const uint32_t*)((const uint8_t*)p + 0x308);
+}
+
+// Rotation rows of quaternion q (w lanes 0): the sequence of particle-update.cpp's
+// UnkP_QuatRows (file-local there), inlined here at 0xc5982b..0xc598ec.
+static inline void T1465_QuatRows(__m128 q, __m128* pRows)
+{
+    const __m128 zero = _mm_setzero_ps();
+    __m128 q2 = _mm_add_ps(q, q);
+    __m128 yzx = _mm_permute_ps(q, 9);
+    __m128 zxy = _mm_permute_ps(q, 0x12);
+    __m128 sq = _mm_mul_ps(q, q2);
+    __m128 w2 = UnkV_Splat3(q2);
+    __m128 wyzx = _mm_mul_ps(yzx, w2);
+    __m128 a = _mm_mul_ps(yzx, q2);
+    __m128 b = _mm_mul_ps(zxy, q2);
+    __m128 diag = _mm_sub_ps(_mm_sub_ps(_mm_set1_ps(1.0f), _mm_permute_ps(sq, 9)), _mm_permute_ps(sq, 0x12));
+    __m128 plus = _mm_add_ps(b, wyzx);
+    __m128 minus = _mm_sub_ps(a, _mm_mul_ps(zxy, w2));
+    plus = _mm_blend_ps(plus, zero, 8);
+    diag = _mm_blend_ps(diag, zero, 8);
+    minus = _mm_blend_ps(minus, zero, 8);
+    pRows[0] = _mm_blend_ps(_mm_blend_ps(plus, diag, 1), minus, 4);
+    pRows[1] = _mm_blend_ps(_mm_blend_ps(diag, minus, 1), plus, 4);
+    pRows[2] = _mm_blend_ps(_mm_blend_ps(minus, plus, 1), diag, 4);
+}
+
+// Row of a 4x4 block of UpdateJob with the w lane cleared (vpblendw 0x3f with zero).
+static inline __m128 T1465_Row3(const float* p)
+{
+    return _mm_blend_ps(_mm_setzero_ps(), T1465_Load(p), 7);
+}
+
+// SoA x, y, z of four vectors (the shuffles at 0xc59d0b..0xc59d9d).
+static inline void T1465_ToSoa(__m128 a, __m128 b, __m128 c, __m128 d, Unk_PartSoa3* pOut)
+{
+    _MM_TRANSPOSE4_PS(a, b, c, d);
+    pOut->m_x = a;
+    pOut->m_y = b;
+    pOut->m_z = c;
+}
+
+// @func 0x00c59710
+// Applies the force fields to the velocities of a block (only caller UpdateJob::sub_0c4e950,
+// after the field states are evaluated).
+// Pre-pass: the global records (UpdateJob::field_50, GlobalParams +0x308 of them) are kept
+// when the definition's strength float (+0x1cc + 4 * record +0x9e) is non-zero and either the
+// definition's offset w (+0x8c) is -1, the record's shape is 0, or the world position of the
+// offset (definition +0x80 through the instance's world locator) lies closer to the record's
+// centre than offset w + record +0xf0.
+// Main loop: four particles at a time with the slot stride of sub_0c4e950 and the same
+// next-index idiom; position (+0x10) and velocity (+0x20) go to SoA and through the locator
+// rows (field_1060); every job state (definition +0x9f of them, strength 1.0) and every kept
+// record runs through g_14f4310 with dt = frames / 300 (age when flag 0x40, else field_34).
+// The velocity is kept only on lanes that are valid and have flags & 0x2800 == 0x2000, goes
+// back through field_10a0 and is stored with w = y (the w lane was undefined in the original
+// and the image stores the y component there).  The positions are not written back.  Lanes in
+// the kill mask get sub_0c5a500 (inlined in the image).
+void sub_0c59710(UpdateJob* pJob, Unk_PartBlock* pBlock)
+{
+    const Unk_PartDef* pDef = pJob->m_pDef;
+    const uint64_t defFlags = pDef->m_flags;
+    uint64_t bytes = ((defFlags >> 14) & 0x40) + (uint64_t)(pDef->field_198 == 5) * 0x40;
+    const uint64_t extra = (defFlags & 8) ? (((uint32_t)*((const uint8_t*)pDef + 0x131) << 4) + 0x3f) & 0x1ff0 : 0;
+    bytes |= (uint16_t)(pDef->field_198 - 3) < 2 ? 0x10 : 0;
+    const __m128 offset = T1465_Load(pDef->field_80);
+    const uint32_t count = pBlock->field_0e;
+
+    Unk_ParticleInst* pInst = (Unk_ParticleInst*)pJob->field_28;
+    __m128 pos, rot;
+    if (!(pInst->m_flags & 0x800)) {
+        Locator loc = pInst->m_frame.GetLocatorWs();
+        pos = loc.m_pos.m;
+        rot = loc.m_rot.m;
+    } else {
+        pos = pInst->m_loc.m_pos.m;
+        rot = pInst->m_loc.m_rot.m;
+    }
+
+    // Pre-pass over the global records.
+    // INFERRED: 64 entries (the 0x100 bytes of stack from rbp-0x130, shared with the
+    // locator copy); the image does not bound the count.
+    uint32_t kept[64];
+    uint32_t numKept = 0;
+    const uint32_t numRecs = T1465_NumGlobalRecs(pJob->m_gparams);
+    if (numRecs != 0) {
+        __m128 rows[3];
+        T1465_QuatRows(rot, rows);
+        const __m128 row3 = _mm_blend_ps(pos, _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f), 8);
+        const __m128 xy = _mm_add_ps(_mm_mul_ps(UnkV_Splat0(offset), rows[0]),
+                                     _mm_mul_ps(UnkV_Splat1(offset), rows[1]));
+        const __m128 wp = _mm_add_ps(row3, _mm_add_ps(_mm_mul_ps(UnkV_Splat2(offset), rows[2]), xy));
+        const Unk_PartFieldStateF* pRecs = (const Unk_PartFieldStateF*)pJob->field_50;
+        for (uint64_t i = 0; i < numRecs; i++) {
+            const Unk_PartFieldStateF* pRec = &pRecs[i];
+            if (T1465_DefFloat(pDef, pRec->field_9e) == 0.0f)
+                continue;
+            if (pDef->field_80[3] != -1.0f && pRec->m_shape != 0) {
+                const __m128 d   = _mm_sub_ps(wp, T1465_Load(pRec->m_centre));
+                const __m128 len = UnkV_SafeSqrt(UnkV_Dot3(d, d));
+                const __m128 lim = _mm_add_ps(UnkV_Splat3(T1465_Load(pDef->field_80)),
+                                              _mm_set1_ps(pRec->field_f0));
+                if (!UnkV_AllTrue(_mm_cmplt_ps(len, lim)))
+                    continue;
+            }
+            kept[numKept++] = (uint32_t)i;
+        }
+    }
+
+    if (count == 0)
+        return;
+    const uint32_t units = (uint32_t)(((bytes + extra) >> 4) + pDef->field_48);
+    char* pSlots = (char*)pBlock + 0x30;
+    const __m128i countV = _mm_set1_epi32((int)count);
+    const __m128i unitsV = _mm_set1_epi32((int)units);
+    const uint32_t frame = pJob->field_30;
+    uint32_t i = 0;
+    uint32_t next;
+    do {
+        const uint32_t idx[4] = { i, i + units, i + units * 2, i + units * 3 };
+        Unk_Particle* p[4];
+        uint32_t flags[4];
+        uint32_t age[4];
+        for (int k = 0; k < 4; k++) {
+            p[k] = (Unk_Particle*)(pSlots + ((uint64_t)idx[k] << 4));
+            flags[k] = p[k]->m_flags;
+            age[k] = (flags[k] & 0x40) ? frame - p[k]->m_birth : pJob->field_34;
+        }
+        const __m128 dt = _mm_setr_ps((float)age[0] / 300.0f, (float)age[1] / 300.0f,
+                                      (float)age[2] / 300.0f, (float)age[3] / 300.0f);
+        union { __m128 v; uint32_t u[4]; } kill;
+        kill.v = _mm_setzero_ps();
+
+        const __m128i idxV  = _mm_setr_epi32((int)idx[0], (int)idx[1], (int)idx[2], (int)idx[3]);
+        const __m128i valid = _mm_cmpgt_epi32(countV, idxV);
+        const uint32_t edge = (uint32_t)_mm_movemask_ps(_mm_castsi128_ps(_mm_xor_si128(valid, _mm_srli_si128(valid, 4))));
+        union { __m128i v; uint32_t u[4]; } nextV;
+        nextV.v = _mm_add_epi32(idxV, unitsV);
+        next = nextV.u[31 - __builtin_clz(edge)];
+
+        // Local position / velocity to world space (field_1060 rows, row 3 the translation).
+        Unk_PartSoa3 lp, lv;
+        T1465_ToSoa(T1465_Load(p[0]->m_data), T1465_Load(p[1]->m_data),
+                    T1465_Load(p[2]->m_data), T1465_Load(p[3]->m_data), &lp);
+        T1465_ToSoa(T1465_Load(p[0]->m_data + 4), T1465_Load(p[1]->m_data + 4),
+                    T1465_Load(p[2]->m_data + 4), T1465_Load(p[3]->m_data + 4), &lv);
+        const __m128 r0 = T1465_Row3(pJob->field_1060[0]);
+        const __m128 r1 = T1465_Row3(pJob->field_1060[1]);
+        const __m128 r2 = T1465_Row3(pJob->field_1060[2]);
+        const __m128 r3 = T1465_Load(pJob->field_1060[3]);
+        Unk_PartSoa3 posW, vel;
+        posW.m_x = _mm_add_ps(UnkV_Splat0(r3), _mm_add_ps(_mm_mul_ps(lp.m_z, UnkV_Splat0(r2)),
+                              _mm_add_ps(_mm_mul_ps(UnkV_Splat0(r0), lp.m_x), _mm_mul_ps(UnkV_Splat0(r1), lp.m_y))));
+        posW.m_y = _mm_add_ps(UnkV_Splat1(r3), _mm_add_ps(_mm_mul_ps(lp.m_z, UnkV_Splat1(r2)),
+                              _mm_add_ps(_mm_mul_ps(UnkV_Splat1(r0), lp.m_x), _mm_mul_ps(UnkV_Splat1(r1), lp.m_y))));
+        posW.m_z = _mm_add_ps(UnkV_Splat2(r3), _mm_add_ps(_mm_mul_ps(lp.m_z, UnkV_Splat2(r2)),
+                              _mm_add_ps(_mm_mul_ps(UnkV_Splat2(r0), lp.m_x), _mm_mul_ps(UnkV_Splat2(r1), lp.m_y))));
+        vel.m_x = _mm_add_ps(_mm_add_ps(_mm_mul_ps(lv.m_x, UnkV_Splat0(r0)), _mm_mul_ps(lv.m_y, UnkV_Splat0(r1))),
+                             _mm_mul_ps(lv.m_z, UnkV_Splat0(r2)));
+        vel.m_y = _mm_add_ps(_mm_add_ps(_mm_mul_ps(lv.m_x, UnkV_Splat1(r0)), _mm_mul_ps(lv.m_y, UnkV_Splat1(r1))),
+                             _mm_mul_ps(lv.m_z, UnkV_Splat1(r2)));
+        vel.m_z = _mm_add_ps(_mm_add_ps(_mm_mul_ps(lv.m_x, UnkV_Splat2(r0)), _mm_mul_ps(lv.m_y, UnkV_Splat2(r1))),
+                             _mm_mul_ps(lv.m_z, UnkV_Splat2(r2)));
+        const Unk_PartSoa3 velIn = vel;
+
+        const __m128i flagsV = _mm_setr_epi32((int)flags[0], (int)flags[1], (int)flags[2], (int)flags[3]);
+        const __m128i alive  = _mm_cmpeq_epi32(_mm_and_si128(flagsV, _mm_set1_epi32(0x2800)), _mm_set1_epi32(0x2000));
+
+        // The job's own states (UpdateJob::field_0060), strength 1.
+        for (uint64_t s = 0; s < T1465_DefNumStates(pJob->m_pDef); s++) {
+            const Unk_PartFieldStateF* pState = (const Unk_PartFieldStateF*)(pJob->field_0060 + s * 0x100);
+            g_14f4310[pState->m_type](&posW, &vel, &kill.v, pState, 1.0f, dt);
+        }
+        const __m128 mask = _mm_castsi128_ps(_mm_and_si128(alive, valid));
+        // The kept global records, strength from the definition read at entry.
+        for (uint32_t j = 0; j < numKept; j++) {
+            const Unk_PartFieldStateF* pRec = (const Unk_PartFieldStateF*)pJob->field_50 + kept[j];
+            g_14f4310[pRec->m_type](&posW, &vel, &kill.v, pRec, T1465_DefFloat(pDef, pRec->field_9e), dt);
+        }
+
+        // Back to local space (field_10a0 rows) on the masked lanes.
+        const __m128 vx = UnkV_Select(mask, vel.m_x, velIn.m_x);
+        const __m128 vy = UnkV_Select(mask, vel.m_y, velIn.m_y);
+        const __m128 vz = UnkV_Select(mask, vel.m_z, velIn.m_z);
+        const __m128 i0 = T1465_Row3(pJob->field_10a0[0]);
+        const __m128 i1 = T1465_Row3(pJob->field_10a0[1]);
+        const __m128 i2 = T1465_Row3(pJob->field_10a0[2]);
+        const __m128 ox = _mm_add_ps(_mm_add_ps(_mm_mul_ps(UnkV_Splat0(i0), vx), _mm_mul_ps(UnkV_Splat0(i1), vy)),
+                                     _mm_mul_ps(vz, UnkV_Splat0(i2)));
+        const __m128 oy = _mm_add_ps(_mm_add_ps(_mm_mul_ps(UnkV_Splat1(i0), vx), _mm_mul_ps(UnkV_Splat1(i1), vy)),
+                                     _mm_mul_ps(vz, UnkV_Splat1(i2)));
+        const __m128 oz = _mm_add_ps(_mm_add_ps(_mm_mul_ps(UnkV_Splat2(i0), vx), _mm_mul_ps(UnkV_Splat2(i1), vy)),
+                                     _mm_mul_ps(vz, UnkV_Splat2(i2)));
+        for (int k = 0; k < 4; k++) {
+            if (idx[k] < next)
+                _mm_storeu_ps(p[k]->m_data + 4, _mm_setr_ps(ox[k], oy[k], oz[k], oy[k]));
+        }
+        for (int k = 0; k < 4; k++) {
+            if (idx[k] < next && kill.u[k] != 0)
+                sub_0c5a500(pJob, p[k]);
+        }
+        i = next;
+    } while (next < count);
+}

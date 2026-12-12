@@ -346,8 +346,8 @@ void Unk_14a7f10::sub_02fcc20()
         heap.sub_0c7ec20(&m_1158, 4);
         PushAllocator((Unk_Allocator*)&heap, "", 0, "");
         sub_0a60780(m_340);
-        int32_t out = 0;
-        sub_0a60830(m_340, NULL, &m_2a0, 0, NULL, &out);
+        uint32_t out = 0;
+        sub_0a60830(m_340, NULL, (Unk_BgLightTable*)&m_2a0, 0, NULL, &out);
         PopAllocator();
     }
 

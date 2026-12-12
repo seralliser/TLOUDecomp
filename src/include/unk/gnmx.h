@@ -308,8 +308,9 @@ struct Unk_GnmRtSpec        // render-target description, field order from 0xb42
 };
 void     sub_0df6750(Unk_GnmRtSpec* pSpec);                     // initialises the description
 int32_t  sub_0df67a0(void* pTarget, const Unk_GnmRtSpec* pSpec); // 0 on success
-// UNRESOLVED: 0xdf72d0 also reads r9, which the caller never sets (left from earlier calls).
-int32_t  sub_0df72d0(void* pTarget, const void* pTexture, uint32_t mip, uint32_t fragments, uint64_t a4);
+// Both callers pass 0 for a4 and a5 [V 0xb426bd, 0xb426c0, 0xe07384, 0xe07387]; their types are INFERRED.
+int32_t  sub_0df72d0(void* pTarget, const void* pTexture, uint32_t mip, uint32_t fragments, uint64_t a4,
+                      uint64_t a5);
 uint32_t sub_0df6b90(void* pTarget, uint32_t format);
 uint64_t sub_0df7000(const void* pTarget);                       // low dword size, high dword alignment
 uint64_t sub_0df70a0(const void* pTarget);                       // same for the second surface

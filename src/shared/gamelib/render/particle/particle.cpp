@@ -27,18 +27,16 @@
 // initialiser 0x8d06e0 is render-1's.  render-58 moved the hash-table value types and typedefs
 // above sub_08c5200, which initialises the tables.
 //
-// Not reconstructed yet (no claims held), with the reason:
-//   0x8c8630  UpdateEvents [N assert function name] (5317 bytes, called by the game update):
-//             read in part, not written (budget).  It walks the engine's game event buffer
-//             (engine +0x60, sub_0b84a40 iterator; 'Unhandled event type' assert), spawns
-//             effects and processes for the events (SpawnGroup, SpawnProcess, sub_0703250),
-//             sends script events through sub_0a71ca0 with Event::PushParam inlined
-//             ('m_numParams < kMaxFixedParams', ndlib/process/event.h), and registers trackers
-//             in +0xdc8 (sub_08d01e0) stamped with m_trackerStamp.
+// render-84 added UpdateEvents 0x8c8630 (the last one; all 81 functions are present).  It walks
+// the engine's game event buffer (engine +0x60) and handles the event types 0 (sound + tracker),
+// 1 (child group + owner event), 2 (tracked sound moves), 4 (collision: surface-dependent group
+// + owner event) and 5 (child group bound like the instance); the event record is the
+// file-local Unk_PartGameEvent (layout INFERRED from this one function).
 #include <stddef.h>
 #include <stdint.h>
 #include <x86intrin.h>
 #include <math.h>
+#include <stdio.h>               // snprintf (UpdateEvents)
 
 #include "unk/assert.h"           // RECON_ASSERT
 #include "unk/hashtable.h"        // Unk_HashTable (the manager's three tables)
@@ -62,6 +60,8 @@
 #include "unk/ndlib-fx.h"         // DynamicGameLight (UpdateRenderEvents)
 #include "unk/joint-modifiers.h"   // UnkLoc_Transform           // UpdateRender, DrawSetup, DrawPass, sub_0b81a60, sub_0b82070, sub_0c6b160
 #include "unk/job.h"            // Unk_JobNameRecord, sub_0002570 (static initialiser)
+#include "unk/game-ai.h"          // g_1519620 surface names (UpdateEvents)
+#include "unk/sfx-process.h"      // sub_0703250 (UpdateEvents)
 
 static const char s_file[] =
     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/render/particle/particle.cpp";
@@ -896,6 +896,344 @@ Unk_PartRootCopyHdr* sub_08c8170(Unk_ParticleMgr* m)
     if (m->field_f1e)
         m->field_f1e = false;
     return pList;
+}
+
+// ---- render-84: UpdateEvents (0x8c8630) ----
+
+// Game event of the engine's game event buffer (engine +0x60), as UpdateEvents reads it.  Types
+// 3 and 4 are 0x70 bytes, the others 0x30 (Next, particle-engine.h).  Only type 4 uses the
+// fields from +0x40 on.  File-local (no other TU reads it here).  [V] offsets 0x8c8630.
+// INFERRED: field names, roles and the 0x70-byte extent of type 4 (from Next's stride).
+struct Unk_PartGameEvent
+{
+    uint16_t          m_type;     // +0x00 low 4 bits: type; bits 4-15 go into the tracker key
+    uint16_t          m_inst;     // +0x02 root-data index of the emitting instance (GetRootData)
+    uint32_t          m_defId;    // +0x04 def name (sub_08c4120); type 4: event parameter 5
+    const Unk_Particle* m_pPart;  // +0x08 emitting particle or NULL; its word +0x08 is in the key
+    Unk_Vec4          m_pos;      // +0x10 position in the instance's parent space
+    Unk_Vec4          m_dir;      // +0x20 direction (types 1, 4, 5)
+    Unk_Vec4          m_30;       // +0x30 type 4: second direction
+    uint64_t          m_40;       // +0x40 type 4: low byte surface type (name table g_1519620),
+                                  //       bits 8-47 flags (text of sub_08eb290)
+    Unk_ProcessHandle m_hOther;   // +0x48 type 4: the process hit
+    RigidBodyHandle   m_body;     // +0x58 type 4: the body hit
+    uint8_t           pad_68[8];
+};
+
+// Byte / word / pointer of a particle instance (root data) outside the named members.  [V]
+template <typename T>
+static inline T& InstField(Unk_ParticleInst* pInst, uint32_t offset)
+{
+    return *(T*)((uint8_t*)pInst + offset);
+}
+
+// Tracker key of an event: instance index (bits 23-31), type word bits 4-15 (bits 16-27) and
+// the particle's word +0x08 (bits 0-15, 0 without a particle).  [V 0x8c8821, 0x8c95a9]
+static inline uint32_t TrackerKey(const Unk_PartGameEvent* ev, uint32_t partId)
+{
+    return ((uint32_t)ev->m_inst << 23) | partId | (((uint32_t)ev->m_type << 12) & 0xfff0000);
+}
+
+// Event::PushParam (.\ndlib/process/event.h, line 0xb8), inlined: a whole boxed value.
+static inline void EvPush(Unk_Event* ev, const Unk_BoxedValue& v)
+{
+    RECON_ASSERT(ev->m_numParams < 0x40, "m_numParams < kMaxFixedParams", ".\\ndlib/process/event.h",
+                 "PushParam", 0xb8);
+    ev->m_params[ev->m_numParams] = v;
+    ev->m_numParams++;
+}
+// The same for a 32-bit value: only the low value word and the type are stored.  [V 0x8c8e77]
+static inline void EvPushU32(Unk_Event* ev, uint32_t value, uint32_t type)
+{
+    RECON_ASSERT(ev->m_numParams < 0x40, "m_numParams < kMaxFixedParams", ".\\ndlib/process/event.h",
+                 "PushParam", 0xb8);
+    Unk_BoxedValue* p = &ev->m_params[ev->m_numParams];
+    *(uint32_t*)&p->m_value = value;
+    p->m_type = type;
+    ev->m_numParams++;
+}
+
+// Boxed pointer of the given type (sub_0becb40 stores the pointer).
+static inline Unk_BoxedValue BoxPtr(void* ptr, uint32_t type)
+{
+    Unk_BoxedValue v;
+    v.m_type = type;
+    sub_0becb40((void**)&v, ptr);
+    return v;
+}
+// Unused event parameter: value and type 0.
+static inline Unk_BoxedValue BoxNone()
+{
+    Unk_BoxedValue v;
+    v.m_value = 0;
+    v.m_type = 0;
+    return v;
+}
+
+// The game object's slot +0x418 (NdGameObject 0x7e5470): unk/game-object.h declares it as
+// returning U32, but it returns a rigid body pointer (base +0x48 of +0x210 plus 0x120 * index,
+// or slot +0x388) and is used as one here.  UNRESOLVED: correct the declaration.  [V 0x8c8aba]
+static inline const RigidBody* ObjectBody(Process* p, uint32_t a)
+{
+    typedef const RigidBody* (*Fn)(Process*, uint32_t);
+    return ((Fn)(*(void***)p)[0x418 / 8])(p, a);
+}
+
+// Defined below (SpawnGroup comes first in the image).
+Unk_ParticleRef SpawnGroup(Unk_ParticleMgr* m, const BoundFrame* pFrame, StringId32 spawnerId,
+                           Unk_ProcessHandleRec* rec, U32 pid, StringId32 effect, const char* file, int line);
+
+// Effect id from the def's property table +0x1a8 (0 when absent).  [V]
+static inline uint32_t DefPropId(Unk_PartDef* pDef, uint32_t key)
+{
+    const Unk_DcHashTable* pProps = DefField<const Unk_DcHashTable*>(pDef, 0x1a8);
+    uint32_t id = 0;
+    if (pProps != NULL) {
+        const uint32_t* p = (const uint32_t*)sub_0bbdbf0(pProps, key);
+        if (p != NULL)
+            id = *p;
+    }
+    return id;
+}
+
+// @func 0x008c8630
+// UpdateEvents [N assert function name 'UpdateEvents', "... in Game UpdateEvents()!"] (caller
+// the game update sub_08cc530).  Walks the engine's game event buffer (engine +0x60, iterator
+// sub_0b84a40 / Next) and, for every event whose def is loaded, places the event in the parent
+// space of the emitting instance (root data +0x90) and handles it by type:
+//   0  sound: when the debug filter shows the def, the def has flag 0x200 (+0x41 bit 1) and the
+//      tracker table has a free node, spawns the sound +0x50 (or the spawner property
+//      0x642c65b1 of the instance's spawner +0x0c) at the event position (sub_0703250 +
+//      SpawnProcess), records the sound process in the tracker table under the event key with
+//      m_trackerStamp, and sends it event 0x19fe6d8 with 1.0f.
+//   1  spawn: for defs of kind 1 (+0x198) spawns the def's group 0xf19e22dc at the event locator
+//      (sub_0b7eec0, unbound); then sends the instance owner (+0x60) event 0x591a621f with a new
+//      BoundFrame (operator new, context 0xb) at the event position.
+//   2  move sound: for defs with flag 0x200, refreshes the stamp of the event key's tracker and
+//      sends its process event 0xf4e74c83 with the new position.
+//   4  collision: for a finite position, formats "<surface> (<flags>)" (unused afterwards);
+//      for defs of kind 2 spawns the group chosen by surface (snow 0x1b/0x1c/0x3f: 0xc9205dc3,
+//      water 0x26: 0xd2313c20, else or when absent 0xf19e22dc), bound to the hit object's body
+//      unless def +0x19c bit 0; then sends the instance owner event 0x103b61ee with a new
+//      BoundFrame, both directions, the surface, the def id, the hit process and body.
+//   5  spawn bound: spawns the group 0xf19e22dc at the event locator, bound like the instance.
+//   3 and others assert.
+// Names of the events and properties UNRESOLVED (hashes only).  [V]
+void sub_08c8630(Unk_ParticleMgr* m)
+{
+    Unk_PartBlockRange range;
+    sub_0b84a40(&range, m->m_pEngine->m_pBuffer60);
+    char* pCur = range.m_pBegin;
+    range.m_pCur = pCur;
+    if (pCur == range.m_pEnd || pCur == NULL)
+        return;
+    Unk_PartTrackerTable* pTrackers = (Unk_PartTrackerTable*)m->m_trackers;
+    do {
+        const Unk_PartGameEvent* ev = (const Unk_PartGameEvent*)pCur;
+        const uint32_t partId = ev->m_pPart != NULL ? ev->m_pPart->field_08 : 0;
+        Unk_PartDef* pDef = (Unk_PartDef*)sub_08c4120(m->m_modules, ev->m_defId);
+        if (pDef != NULL) {
+            // The debug filter of UpdateRenderEvents (+0xf9c / +0xfa8); only type 0 uses it.
+            bool visible = true;
+            if (MgrField<bool>(m, 0xf9c)) {
+                const uint32_t mode = MgrField<uint32_t>(m, 0xfa8);
+                if (mode != 0) {
+                    if (mode == 1)
+                        visible = DefField<int32_t>(pDef, 0x40) >= 0;
+                    else if (mode == 2)
+                        visible = DefField<uint8_t>(pDef, 0x44) & 1;
+                    else
+                        visible = false;
+                }
+            }
+            Unk_ParticleInst* pRoot = (Unk_ParticleInst*)sub_0b7ae00(m->m_rootData, ev->m_inst);
+            const Locator* pSpace = pRoot->m_frame.GetParentSpace();
+            const __m128 spacePos = pSpace->m_pos.m;
+            const __m128 spaceRot = pSpace->m_rot.m;
+            switch (ev->m_type & 0xf) {
+            case 0: {
+                if (!visible)
+                    break;
+                if (!(DefField<uint8_t>(pDef, 0x41) & 2))
+                    break;
+                if (pTrackers->m_pDeadList == NULL)
+                    break;
+                StringId32 soundId = DefField<uint32_t>(pDef, 0x50);
+                const StringId32 spawnerId = InstField<uint32_t>(pRoot, 0xc);
+                if (spawnerId != 0) {
+                    EntitySpawner* pSpawner = sub_07a0730(g_1524a70.field_48, spawnerId);
+                    if (pSpawner != NULL) {
+                        const StringId32 id = Unk_GetPropStringId(pSpawner->m_pProps, 0x642c65b1);
+                        if (id != 0)
+                            soundId = id;
+                    }
+                }
+                if (soundId == 0xfe04dfdc || soundId == 0)
+                    break;
+                const uint32_t key = TrackerKey(ev, partId);
+                Unk_PartTracker tracker;
+                tracker.m_ref.m_pRec = NULL;
+                tracker.m_ref.m_id = 0;
+                Unk_ProcessHandleRec* rec = NULL;
+                const Unk_Vec4 pos(_mm_add_ps(UnkQ_Rotate(spaceRot, ev->m_pos.m), spacePos));
+                alignas(16) uint8_t info[0x220];   // sound spawn info (sfx-process.cpp) [I size]
+                sub_0703250(info, soundId, pos, 0);
+                Process* pSound = sub_0a80bb0((Unk_ProcessSpawnInfo*)info, NULL);
+                U32 pid = 0;
+                if (pSound != NULL) {
+                    rec = pSound->m_pHandle;
+                    pid = pSound->field_8c;
+                }
+                tracker.m_ref.m_pRec = rec;
+                tracker.m_ref.m_id = pid;
+                tracker.m_stamp = m->m_trackerStamp;
+                pTrackers->Insert(key, tracker, 0);
+                Unk_BoxedValue p0, p1 = BoxNone(), p2 = BoxNone(), p3 = BoxNone();
+                const float one = 1.0f;
+                __builtin_memcpy(&p0.m_value, &one, 4);
+                p0.m_type = 6;
+                Unk_BoxedValue ret;
+                sub_0a71ca0(&ret, NULL, 0, 0x19fe6d8, rec, pid, &p0, &p1, &p2, &p3);
+                break;
+            }
+            case 1: {
+                const __m128 pos = _mm_add_ps(spacePos, UnkQ_Rotate(spaceRot, ev->m_pos.m));
+                if (DefField<uint16_t>(pDef, 0x198) == 1) {
+                    const Locator loc = sub_0b7eec0(pDef, pRoot, ev->m_pPart, Unk_Vec4(pos),
+                                                    Unk_Vec4(UnkQ_Rotate(spaceRot, ev->m_dir.m)),
+                                                    Unk_Vec4(_mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f)));
+                    const BoundFrame bf(loc, Unk_Binding());
+                    SpawnGroup(m, &bf, 0, NULL, 0, DefPropId(pDef, 0xf19e22dc), NULL, 0);
+                }
+                Process* pOwner = Unk_ProcessFromHandle(InstField<Unk_ProcessHandleRec*>(pRoot, 0x60),
+                                                        InstField<uint32_t>(pRoot, 0x68));
+                if (pOwner == NULL)
+                    break;
+                Unk_AllocContext ctx;
+                ctx.field_00 = 0xb;
+                BoundFrame* pFrame = new (&ctx, 0x10)
+                    BoundFrame(Locator(pos, _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f)), Unk_Binding());
+                Unk_ProcessHandleRec* rec = pOwner->m_pHandle;
+                const U32 pid = pOwner->field_8c;
+                Unk_BoxedValue p0 = BoxPtr(pFrame, 0xd);
+                Unk_BoxedValue p1 = BoxNone(), p2 = BoxNone(), p3 = BoxNone();
+                Unk_BoxedValue ret;
+                sub_0a71ca0(&ret, NULL, 0, 0x591a621f, rec, pid, &p0, &p1, &p2, &p3);
+                break;
+            }
+            case 2: {
+                if (!(DefField<uint8_t>(pDef, 0x41) & 2))
+                    break;
+                const uint32_t key = TrackerKey(ev, partId);
+                Unk_PartTrackerTable::Iter it = pTrackers->Find(key);
+                if (it.node == pTrackers->EndNode())
+                    break;
+                it.node->value.m_stamp = m->m_trackerStamp;
+                Unk_Vec4 pos(_mm_add_ps(UnkQ_Rotate(spaceRot, ev->m_pos.m), spacePos));
+                Unk_ProcessHandleRec* rec = it.node->value.m_ref.m_pRec;
+                const U32 pid = it.node->value.m_ref.m_id;
+                Unk_BoxedValue p0 = BoxPtr(&pos, 0xa);
+                Unk_BoxedValue p1 = BoxNone(), p2 = BoxNone(), p3 = BoxNone();
+                Unk_BoxedValue ret;
+                sub_0a71ca0(&ret, NULL, 0, 0xf4e74c83, rec, pid, &p0, &p1, &p2, &p3);
+                break;
+            }
+            case 4: {
+                // A finite position (w taken as 1) only.  [V 0x8c96ab]
+                const __m128 p = _mm_blend_ps(ev->m_pos.m, _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f), 8);
+                const __m128 absMask = _mm_castsi128_ps(_mm_set1_epi32(0x7fffffff));
+                if (_mm_movemask_ps(_mm_cmplt_ps(_mm_and_ps(p, absMask), _mm_set1_ps(1e20f))) != 0xf)
+                    break;
+                const __m128 inf = _mm_castsi128_ps(_mm_set1_epi32(0x7f800000));
+                if (_mm_movemask_ps(_mm_cmpeq_ps(_mm_and_ps(p, inf), inf)) != 0)
+                    break;
+                const char* surface = "invalid-data";
+                Unk_Vec4 dir(UnkQ_Rotate(spaceRot, ev->m_dir.m));    // [rbp-0x490]
+                Unk_Vec4 dir2(UnkQ_Rotate(spaceRot, ev->m_30.m));    // [rbp-0x4a0]
+                uint64_t bits = ev->m_40;
+                if ((uint8_t)bits <= 0x48)
+                    surface = g_1519620[(uint8_t)bits];
+                char flags[0x100];
+                sub_08eb290(&bits, flags, 0x100);
+                // The text is formatted and never read (a stripped debug print [I]).  [V 0x8c9876]
+                char text[0x200];
+                snprintf(text, 0x1ff, "%s (%s)", surface, flags[0] != 0 ? flags : "-");
+                const __m128 pos = _mm_add_ps(UnkQ_Rotate(spaceRot, ev->m_pos.m), spacePos);
+                if (DefField<uint16_t>(pDef, 0x198) == 2) {
+                    const uint8_t type = (uint8_t)bits;
+                    uint32_t id = 0;
+                    if (type - 0x1b < 2u || type == 0x3f)
+                        id = DefPropId(pDef, 0xc9205dc3);   // snow
+                    else if (type == 0x26)
+                        id = DefPropId(pDef, 0xd2313c20);   // water surface
+                    if (id == 0)
+                        id = DefPropId(pDef, 0xf19e22dc);
+                    const RigidBody* pBody = NULL;
+                    Process* pHit = Unk_ProcessFromHandle(ev->m_hOther.m_pRec, ev->m_hOther.m_id);
+                    if (pHit != NULL && !(DefField<uint32_t>(pDef, 0x19c) & 1))
+                        pBody = ObjectBody(pHit, 0);
+                    // UNRESOLVED: the third vector is the event's raw +0x30, not the rotated copy
+                    // used for the event below (as compiled).  [V 0x8c8b14]
+                    const Locator loc = sub_0b7eec0(pDef, pRoot, ev->m_pPart, Unk_Vec4(pos), dir, ev->m_30);
+                    const Unk_Binding binding(pBody);
+                    const BoundFrame bf(loc, binding);
+                    SpawnGroup(m, &bf, 0, NULL, 0, id, NULL, 0);
+                }
+                Process* pOwner = Unk_ProcessFromHandle(InstField<Unk_ProcessHandleRec*>(pRoot, 0x60),
+                                                        InstField<uint32_t>(pRoot, 0x68));
+                if (pOwner == NULL)
+                    break;
+                Unk_AllocContext ctx;
+                ctx.field_00 = 0xb;
+                BoundFrame* pFrame = new (&ctx, 0x10)
+                    BoundFrame(Locator(pos, sub_0c6e230(dir, dir2, false).m), Unk_Binding());
+                Unk_Event event;
+                sub_00134e0(&event, 0x103b61ee, NULL, 0);
+                EvPush(&event, BoxPtr(pFrame, 0xd));
+                EvPush(&event, BoxPtr(&dir2, 0xb));
+                EvPush(&event, BoxPtr(&dir, 0xb));
+                EvPushU32(&event, (uint8_t)bits, 2);
+                EvPushU32(&event, ev->m_defId, 3);
+                Unk_ProcessHandle hit;
+                hit.m_pRec = NULL;
+                hit.m_id = 0;
+                if (Process* pHit = Unk_ProcessFromHandle(ev->m_hOther.m_pRec, ev->m_hOther.m_id)) {
+                    hit.m_pRec = pHit->m_pHandle;
+                    hit.m_id = pHit->field_8c;
+                }
+                Unk_BoxedValue h;
+                sub_0becb20(Unk_AsBoxed(&h), hit);
+                EvPush(&event, h);
+                const RigidBody* pHitBody = ev->m_body.ToBody() ? ev->m_body.ToBody() : NULL;
+                EvPush(&event, BoxPtr((void*)pHitBody, 9));
+                sub_0a72050(&event, pOwner, false);
+                sub_0a72680(&event);
+                break;
+            }
+            case 5: {
+                const Locator loc = sub_0b7eec0(pDef, pRoot, ev->m_pPart,
+                                                Unk_Vec4(_mm_add_ps(spacePos, UnkQ_Rotate(spaceRot, ev->m_pos.m))),
+                                                Unk_Vec4(UnkQ_Rotate(spaceRot, ev->m_dir.m)),
+                                                Unk_Vec4(_mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f)));
+                // Bound like the instance: the binding part of its frame.  [V 0x8c99da]
+                const BoundFrame bf(loc, pRoot->m_frame);
+                SpawnGroup(m, &bf, 0, NULL, 0, DefPropId(pDef, 0xf19e22dc), NULL, 0);
+                break;
+            }
+            default:
+                RECON_ASSERTF(false, NULL, s_file, "UpdateEvents", 0x418,
+                              "Unhandled event type '%d' in Game UpdateEvents()!", ev->m_type & 0xf);
+                break;
+            }
+        }
+        // Next [N assert function name, particle-engine.h]: types 3 and 4 are 0x70 bytes.
+        const uint32_t type = ev->m_type & 0xf;
+        range.m_pCur = pCur = range.m_pCur + ((type - 3 < 2) ? 0x70 : 0x30);
+        RECON_ASSERTF(pCur <= range.m_pEnd, "m_pCurrent <= m_pEnd", ".\\ndlib/render/particle/particle-engine.h",
+                      "Next", 0x9d, "Error: Event traversal bug! current = %010llX, end = %010llX\n",
+                      range.m_pCur, range.m_pEnd);
+        pCur = range.m_pCur != range.m_pEnd ? range.m_pCur : NULL;
+    } while (pCur != NULL);
 }
 
 // @func 0x008c9b00

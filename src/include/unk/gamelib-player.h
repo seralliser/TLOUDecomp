@@ -484,4 +484,13 @@ public:
 // declared here as a free function on the component.  [V abi: rdi, rsi]
 void sub_0497e90(void* pComponent, void* pArg);   // 0x497e90
 
+// ---- render-84 (nd-message-manager.cpp, TU 856) ----
+// The Unk_PlayerJoypad constructor (nd-player-joypad.cpp, TU 800, 0x7bd720), run on the joypad
+// embedded at +0xd0 of the message manager [V call 0x84109a].  The class is still file-local to
+// nd-player-joypad.cpp, so the constructor is reached by its symbol (same pattern as sub_0a3d960
+// in unk/ndlib-fx.h).  UNRESOLVED: move Unk_PlayerJoypad to this header (owner of TU 800) and
+// construct the member as a Unk_PlayerJoypad.
+void sub_07bd720(void* pThis) __asm__("_ZN16Unk_PlayerJoypadC1Ev");
+// ---- end render-84 ----
+
 #endif // UNK_GAMELIB_PLAYER_H

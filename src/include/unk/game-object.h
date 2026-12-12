@@ -1973,4 +1973,8 @@ void sub_077a710();   // 0x77a710
 void sub_08c1220();   // 0x8c1220
 void sub_07ce1d0();   // 0x7ce1d0
 
+// ---- render-79: nd-game-object.cpp 0x7e27b0 (defined there), called by TU 616 ----
+void* sub_07e27b0(NdGameObject* pObj);   // targetable (+0x170)
+// ---- end render-79 ----
+
 #endif // UNK_GAME_OBJECT_H

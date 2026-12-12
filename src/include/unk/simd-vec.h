@@ -165,4 +165,8 @@ Unk_Vec4 sub_0c6ff60(const Unk_Vec4 &v, const Unk_Vec4 &axis, const float &angle
 struct Unk_PosRot;
 void sub_0c6f650(Unk_PosRot* pOut, const Unk_Mat44& m);
 
+// TU 1584 0xcd17e0 (not reconstructed; atan2f / asinf): quaternion to three angles, order argument
+// 0 at every call seen.  Same prototype as the local declaration in nd-script-funcs.cpp (render-72).
+void sub_0cd17e0(const void *pQuat, float *pX, float *pY, float *pZ, int order);
+
 #endif // UNK_SIMD_VEC_H

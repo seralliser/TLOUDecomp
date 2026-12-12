@@ -72,6 +72,10 @@ struct Unk_NdMessageSlot
     int32_t        m_frame;              // +0x08 clock frame when shown
     bool           m_done;               // +0x0c set when hidden
     float          m_time;              // +0x10
+
+    // Inline default constructor (render-84): the four field stores, padding untouched, that the
+    // manager constructor makes for each slot before the observer [V 0x840fc9..0x84102a].
+    Unk_NdMessageSlot() : m_pMsg(NULL), m_frame(0), m_done(false), m_time(0.0f) {}
 };
 
 
@@ -123,8 +127,8 @@ public:
 // that are not called here are UNRESOLVED.  Size at least 0x1c8 (constructor 0x840f90).
 struct Unk_NdMessageManager
 {
-    Unk_NdMessageManager();   // 0x840f90 (not reconstructed: needs Unk_PlayerJoypad complete);
-                              // called by the TU 607 constructors [V 0x6133a9]
+    Unk_NdMessageManager();   // 0x840f90 (render-84; the joypad +0xd0 through its constructor
+                              // symbol); called by the TU 607 constructors [V 0x6133a9]
     virtual void vf_00(void* ctx, Unk_NdMessage* pMsg, float time);    // 0x842e50 draw
     virtual bool vf_08(Unk_NdMessage* pMsg);                           // 0x844ef0 may show
     virtual bool vf_10();                                              // 0x844f00
@@ -202,5 +206,11 @@ bool   sub_08436f0(Unk_NdMessageManager* self, Unk_NdMessage* pMsg);          //
 void*  sub_0843ae0(Unk_NdMessageManager* self, const Unk_NdMessageDef* def);   // 0x843ae0 engine joypad of a definition
 bool   sub_0843b10(Unk_NdMessageManager* self, const Unk_NdMessageDef* def);   // 0x843b10 +0x04 is 0 or 0xf114b39d
 // ---- end render-61 ----
+
+// ---- render-74: callers in hud.cpp 0x60fd30 ----
+int32_t sub_0844610(const Unk_NdMessageManager* self);   // 0x844610 slots in use (same as the definition)
+// relro pointer to the per-screen message managers, 0x1d0 bytes apart [V 0x60fe2c..0x60fe3b].
+extern uint8_t* const g_1512d60;
+// ---- end render-74 ----
 
 #endif // UNK_ND_MESSAGE_MANAGER_H

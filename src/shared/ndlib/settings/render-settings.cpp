@@ -19,8 +19,8 @@
 // table-driven ones work through the DC group definitions (Unk_RsGroupDef below: 18 definitions,
 // each a list of float offsets; groups at +0x0 .. +0x1030 as listed at 0xbe3b60) and per-field
 // helpers in settings.cpp; the block layout itself stays offset-only.
-// Not reconstructed (over 8 KB, skipped by the assignments; claims released): 0xbd4360 (12479),
-// 0xbdb7d0 (12946), 0xbd7420 (17324).
+// render-94 added 0xbd4360 and 0xbdb7d0 afterwards.
+// render-95 added 0xbd7420 afterwards.
 // Roles are INFERRED unless tagged; offsets are [V].
 #include <stddef.h>
 #include <stdint.h>
@@ -810,6 +810,475 @@ void sub_0bd2f10(U32 index, void* pSrc, U32 c, void* p, float t)
     sub_0bc9ff0(b + 0x2d0, s + 0x2d0, c, p, t);
     sub_0bca260(b + 0xb40, s + 0xb40, c, p, t);
     sub_0bc9f30((uint8_t*)(b + 0x1000), (const uint8_t*)(s + 0x1000), c, p, t);
+}
+
+// One group of sub_0bd4360 (inlined 36 times there).  Unlike Rs_SetLerpedFloats there is no compare
+// and no skipFirst rule.
+static void Rs_SetLerpedGroup(U8* pBlock, const U8* pA, const U8* pB, const Unk_RsGroupDef* pGroup,
+                              U32 groupOff, U32 priority, void* pOwner, float t)
+{
+    const float s = 1.0f - t;
+    for (U64 k = 0; k < pGroup->m_fields->m_count; ++k) {
+        const I64 off = pGroup->m_fields->m_items[k]->m_offset;
+        float v = s * *(const float*)(pA + groupOff + off) + t * *(const float*)(pB + groupOff + off);
+        sub_0bca190((float*)(pBlock + groupOff + off), &v, priority, pOwner, 1.0f);
+    }
+}
+
+// One int field of sub_0bd4360 (inlined there): the lerp, truncated, set with blend 1.
+static void Rs_SetLerpedInt(U8* pBlock, const U8* pA, const U8* pB, U32 off, U32 priority, void* pOwner,
+                            float t)
+{
+    I32 v = (I32)((float)*(const I32*)(pA + off) * (1.0f - t) + (float)*(const I32*)(pB + off) * t);
+    sub_0bc9ff0(pBlock + off, &v, priority, pOwner, 1.0f);
+}
+
+void sub_0bdfe50(Unk_RsBlendRef* pOut, const Unk_RsBlendRef* a, const Unk_RsBlendRef* b, float t);
+
+// @func 0x00bd4360 sym=_Z11sub_0bd4360iPKvS0_jPvf
+// Sets block g_1a85e50 [index] from the blend of `pA` and `pB` by `t`, with priority `c` and owner
+// `p`: the floats of the 36 DC groups (as in sub_0bd1af0) and 15 int fields get the lerped value with
+// blend 1; the other 85 plain fields get the value of `pB` with blend `t` (not a value of `pA`); last
+// the pair +0xb40, resolved as in sub_0bdfe50 (inlined), with blend 1.  Nothing without the
+// definitions.
+void sub_0bd4360(int32_t index, const void* pA, const void* pB, uint32_t c, void* p, float t)
+{
+    const Unk_RsGroupDef* const* defs =
+        (const Unk_RsGroupDef* const*)sub_0bc4d50(0x45713b76, 0x9ec73b22, NULL);
+    if (defs == NULL)
+        return;
+    U8* b = g_1a85e50 + (int64_t)index * 0x1110;
+    const U8* pSrcA = (const U8*)pA;
+    const U8* s = (const U8*)pB;
+    static const struct { U8 def; U16 off; } kGroups[0x24] = {
+        {0, 0x0},    {1, 0x320},  {2, 0x480},  {3, 0x550},   {4, 0x600},   {5, 0x6a0},   {2, 0x7e0},
+        {6, 0x8b0},  {16, 0x8f0}, {16, 0x910}, {16, 0x930},  {16, 0x950},  {16, 0x970},  {16, 0x990},
+        {16, 0x9b0}, {16, 0x9d0}, {16, 0x9f0}, {16, 0xa10},  {16, 0xa30},  {16, 0xa50},  {16, 0xa70},
+        {16, 0xa90}, {16, 0xab0}, {7, 0xad0},  {8, 0xb30},   {9, 0xbe0},   {10, 0xe60},  {11, 0xf20},
+        {12, 0xfa0}, {13, 0x1000}, {14, 0x1030}, {15, 0x0},  {15, 0x50},   {15, 0xa0},   {17, 0x720},
+        {17, 0x780},
+    };
+    for (U32 g = 0; g < 0x24; ++g)
+        Rs_SetLerpedGroup(b, pSrcA, s, defs[kGroups[g].def], kGroups[g].off, c, p, t);
+
+    sub_0bca0d0((int32_t*)(b + 0x580), (const int32_t*)(s + 0x580), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x584), (const int32_t*)(s + 0x584), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x650), (const int32_t*)(s + 0x650), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x654), (const int32_t*)(s + 0x654), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x6e4), (const int32_t*)(s + 0x6e4), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x514), (const int32_t*)(s + 0x514), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x530), (const int32_t*)(s + 0x530), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x70c), (const uint8_t*)(s + 0x70c), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x30), (const int32_t*)(s + 0x30), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x80), (const int32_t*)(s + 0x80), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0xd0), (const int32_t*)(s + 0xd0), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0xad0), (const int32_t*)(s + 0xad0), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0xaf4), (const int32_t*)(s + 0xaf4), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0xc8c), (const int32_t*)(s + 0xc8c), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0xdc8), (const int32_t*)(s + 0xdc8), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0xdc4), (const int32_t*)(s + 0xdc4), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0xdd0), (const int32_t*)(s + 0xdd0), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0xdec), (const int32_t*)(s + 0xdec), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0xdf8), (const int32_t*)(s + 0xdf8), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0xdfc), (const int32_t*)(s + 0xdfc), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0xe10), (const uint8_t*)(s + 0xe10), c, p, t);
+    Rs_SetLerpedInt(b, pSrcA, s, 0xae8, c, p, t);
+    sub_0bc9ff0(b + 0x1030, s + 0x1030, c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x1040), (const int32_t*)(s + 0x1040), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x1044), (const int32_t*)(s + 0x1044), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x1058), (const int32_t*)(s + 0x1058), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x103c), (const int32_t*)(s + 0x103c), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x10dc), (const int32_t*)(s + 0x10dc), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x10e0), (const int32_t*)(s + 0x10e0), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x10e4), (const int32_t*)(s + 0x10e4), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x10e8), (const uint8_t*)(s + 0x10e8), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x10e9), (const uint8_t*)(s + 0x10e9), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x10ea), (const uint8_t*)(s + 0x10ea), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x10eb), (const uint8_t*)(s + 0x10eb), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x10ec), (const uint8_t*)(s + 0x10ec), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x10ed), (const uint8_t*)(s + 0x10ed), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x10ee), (const uint8_t*)(s + 0x10ee), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x10ef), (const uint8_t*)(s + 0x10ef), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0xe60), (const int32_t*)(s + 0xe60), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0xe6c), (const int32_t*)(s + 0xe6c), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0xe70), (const int32_t*)(s + 0xe70), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0xe74), (const int32_t*)(s + 0xe74), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0xe78), (const int32_t*)(s + 0xe78), c, p, t);
+    sub_0bc9ff0(b + 0xee0, s + 0xee0, c, p, t);
+    sub_0bc9ff0(b + 0xf00, s + 0xf00, c, p, t);
+    Rs_SetLerpedInt(b, pSrcA, s, 0xe7c, c, p, t);
+    Rs_SetLerpedInt(b, pSrcA, s, 0xe84, c, p, t);
+    Rs_SetLerpedInt(b, pSrcA, s, 0xe88, c, p, t);
+    Rs_SetLerpedInt(b, pSrcA, s, 0xe94, c, p, t);
+    Rs_SetLerpedInt(b, pSrcA, s, 0xed8, c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0xf20), (const int32_t*)(s + 0xf20), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0xf2c), (const int32_t*)(s + 0xf2c), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0xf30), (const int32_t*)(s + 0xf30), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0xf34), (const int32_t*)(s + 0xf34), c, p, t);
+    sub_0bc9ff0(b + 0xf80, s + 0xf80, c, p, t);
+    sub_0bc9ff0(b + 0xf98, s + 0xf98, c, p, t);
+    Rs_SetLerpedInt(b, pSrcA, s, 0xf38, c, p, t);
+    Rs_SetLerpedInt(b, pSrcA, s, 0xf3c, c, p, t);
+    Rs_SetLerpedInt(b, pSrcA, s, 0xf78, c, p, t);
+    sub_0bc9ff0(b + 0x360, s + 0x360, c, p, t);
+    sub_0bc9ff0(b + 0x364, s + 0x364, c, p, t);
+    sub_0bc9ff0(b + 0x368, s + 0x368, c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x3c8), (const int32_t*)(s + 0x3c8), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x3f0), (const int32_t*)(s + 0x3f0), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x410), (const int32_t*)(s + 0x410), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x41c), (const int32_t*)(s + 0x41c), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x420), (const int32_t*)(s + 0x420), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x424), (const int32_t*)(s + 0x424), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x470), (const uint8_t*)(s + 0x470), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x1c0), (const uint8_t*)(s + 0x1c0), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x1cc), (const uint8_t*)(s + 0x1cc), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x1d8), (const int32_t*)(s + 0x1d8), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x1ec), (const uint8_t*)(s + 0x1ec), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x1f8), (const uint8_t*)(s + 0x1f8), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x200), (const uint8_t*)(s + 0x200), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x214), (const uint8_t*)(s + 0x214), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x228), (const uint8_t*)(s + 0x228), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x215), (const uint8_t*)(s + 0x215), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x216), (const uint8_t*)(s + 0x216), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x217), (const uint8_t*)(s + 0x217), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x220), (const uint8_t*)(s + 0x220), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x260), (const int32_t*)(s + 0x260), c, p, t);
+    sub_0bca0d0((int32_t*)(b + 0x264), (const int32_t*)(s + 0x264), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x234), (const uint8_t*)(s + 0x234), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x244), (const uint8_t*)(s + 0x244), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x245), (const uint8_t*)(s + 0x245), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x246), (const uint8_t*)(s + 0x246), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x247), (const uint8_t*)(s + 0x247), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x24c), (const uint8_t*)(s + 0x24c), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x170), (const uint8_t*)(s + 0x170), c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x1a4), (const uint8_t*)(s + 0x1a4), c, p, t);
+    sub_0bc9ff0(b + 0x2cc, s + 0x2cc, c, p, t);
+    sub_0bc9ff0(b + 0x2d0, s + 0x2d0, c, p, t);
+    Rs_SetLerpedInt(b, pSrcA, s, 0x36c, c, p, t);
+    Rs_SetLerpedInt(b, pSrcA, s, 0x38c, c, p, t);
+    Rs_SetLerpedInt(b, pSrcA, s, 0x478, c, p, t);
+    Rs_SetLerpedInt(b, pSrcA, s, 0x47c, c, p, t);
+    Rs_SetLerpedInt(b, pSrcA, s, 0x390, c, p, t);
+    Rs_SetLerpedInt(b, pSrcA, s, 0x39c, c, p, t);
+    sub_0bc9f30((uint8_t*)(b + 0x1000), (const uint8_t*)(s + 0x1000), c, p, t);
+
+    Unk_RsBlendRef ref;
+    ref.m_04 = 0;
+    ref.m_08 = 0;
+    sub_0bdfe50(&ref, (const Unk_RsBlendRef*)(pSrcA + 0xb40), (const Unk_RsBlendRef*)(s + 0xb40), t);
+    sub_0bca260(b + 0xb40, &ref, c, p, 1.0f);
+}
+
+// render-95: the timed sets of sub_0bd7420 (all inlined there).  `frames` is by value: every call gets
+// the address of its own copy.  The kinds follow the callee (sub_0bca5c0 / sub_0bca420 /
+// sub_0bca4f0); the names of the helpers are INFERRED.
+static inline void Rs_Timed4(U32 id, U8* dst, const U8* src, U32 off, U32 priority, I32 frames, float blend)
+{
+    sub_0bca5c0(id, (int32_t*)(dst + off), (const int32_t*)(src + off), priority, &frames, blend);
+}
+static inline void Rs_Timed1(U32 id, U8* dst, const U8* src, U32 off, U32 priority, I32 frames, float blend)
+{
+    sub_0bca420(id, dst + off, src + off, priority, &frames, blend);
+}
+static inline void Rs_TimedI(U32 id, U8* dst, const U8* src, U32 off, U32 priority, I32 frames, float blend)
+{
+    sub_0bca4f0(id, (int32_t*)(dst + off), (const int32_t*)(src + off), priority, &frames, blend);
+}
+// An int lerped through float and truncated (as Rs_LerpI), set with blend 1.
+static inline void Rs_TimedLerpI(U32 id, U8* dst, const U8* a, const U8* b, U32 off, U32 priority, I32 frames,
+                                   float t)
+{
+    const int32_t v =
+        (int32_t)((float)*(const I32*)(a + off) * (1.0f - t) + (float)*(const I32*)(b + off) * t);
+    sub_0bca4f0(id, (int32_t*)(dst + off), &v, priority, &frames, 1.0f);
+}
+// One float group: every field lerped and set with blend 1.
+static void Rs_TimedLerpGroup(U32 id, U8* dst, const U8* a, const U8* b, U32 groupOff,
+                              const Unk_RsGroupDef* pDef, U32 priority, I32 frames, float t)
+{
+    const float s = 1.0f - t;
+    for (U64 k = 0; k < pDef->m_fields->m_count; ++k) {
+        const I64 off = groupOff + (I64)pDef->m_fields->m_items[k]->m_offset;
+        const float v = *(const float*)(a + off) * s + *(const float*)(b + off) * t;
+        const I32 d = frames;
+        sub_0bca690(id, (float*)(dst + off), &v, priority, &d, 1.0f);
+    }
+}
+void sub_0bdfe50(Unk_RsBlendRef* pOut, const Unk_RsBlendRef* a, const Unk_RsBlendRef* b, float t);
+
+// @func 0x00bd7420 sym=_Z11sub_0bd7420jjPKvS0_jPKif
+// Timed blend of the blocks `pA` -> `pB` into g_1a85e50 [index]: name id `id`, priority `c`, duration
+// *pD (re-read before each set; once per float group).  The 36 DC float groups (definitions and
+// offsets as in sub_0bd1af0) are lerped by `t` and set with blend 1.  The single fields of
+// sub_0bd1af0 (order differs, and +0xe80 is not set here) follow: 15 ints are lerped and truncated
+// and set with blend 1; the other 83 take the value of `pB` with blend `t`, so `pA` is not used for
+// them.  Last the blend reference +0xb40 (sub_0bdfe50, inlined).  Nothing without the definitions.
+// No callers in the image.
+void sub_0bd7420(U32 index, U32 id, const void* pA, const void* pB, U32 c, const int32_t* pD, float t)
+{
+    const Unk_RsGroupDef* const* defs =
+        (const Unk_RsGroupDef* const*)sub_0bc4d50(0x45713b76, 0x9ec73b22, NULL);
+    if (defs == NULL)
+        return;
+    U8* dst = g_1a85e50 + (int64_t)(I32)index * 0x1110;
+    const U8* a = (const U8*)pA;
+    const U8* b = (const U8*)pB;
+    static const struct { U8 def; U16 off; } kGroups[0x24] = {
+        {0, 0x0}, {1, 0x320}, {2, 0x480}, {3, 0x550}, {4, 0x600}, {5, 0x6a0}, {2, 0x7e0},
+        {6, 0x8b0}, {16, 0x8f0}, {16, 0x910}, {16, 0x930}, {16, 0x950}, {16, 0x970}, {16, 0x990},
+        {16, 0x9b0}, {16, 0x9d0}, {16, 0x9f0}, {16, 0xa10}, {16, 0xa30}, {16, 0xa50}, {16, 0xa70},
+        {16, 0xa90}, {16, 0xab0}, {7, 0xad0}, {8, 0xb30}, {9, 0xbe0}, {10, 0xe60}, {11, 0xf20},
+        {12, 0xfa0}, {13, 0x1000}, {14, 0x1030}, {15, 0x0}, {15, 0x50}, {15, 0xa0}, {17, 0x720},
+        {17, 0x780},
+    };
+    for (U32 g = 0; g < 0x24; ++g)
+        Rs_TimedLerpGroup(id, dst, a, b, kGroups[g].off, defs[kGroups[g].def], c, *pD, t);
+
+    Rs_Timed4(id, dst, b, 0x580, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0x584, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0x650, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0x654, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0x6e4, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0x514, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0x530, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x70c, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0x30, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0x80, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0xd0, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0xad0, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0xaf4, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0xc8c, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0xdc8, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0xdc4, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0xdd0, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0xdec, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0xdf8, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0xdfc, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0xe10, c, *pD, t);
+    Rs_TimedLerpI(id, dst, a, b, 0xae8, c, *pD, t);
+    Rs_TimedI(id, dst, b, 0x1030, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0x1040, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0x1044, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0x1058, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0x103c, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0x10dc, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0x10e0, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0x10e4, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x10e8, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x10e9, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x10ea, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x10eb, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x10ec, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x10ed, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x10ee, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x10ef, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0xe60, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0xe6c, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0xe70, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0xe74, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0xe78, c, *pD, t);
+    Rs_TimedI(id, dst, b, 0xee0, c, *pD, t);
+    Rs_TimedI(id, dst, b, 0xf00, c, *pD, t);
+    Rs_TimedLerpI(id, dst, a, b, 0xe7c, c, *pD, t);
+    Rs_TimedLerpI(id, dst, a, b, 0xe84, c, *pD, t);
+    Rs_TimedLerpI(id, dst, a, b, 0xe88, c, *pD, t);
+    Rs_TimedLerpI(id, dst, a, b, 0xe94, c, *pD, t);
+    Rs_TimedLerpI(id, dst, a, b, 0xed8, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0xf20, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0xf2c, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0xf30, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0xf34, c, *pD, t);
+    Rs_TimedI(id, dst, b, 0xf80, c, *pD, t);
+    Rs_TimedI(id, dst, b, 0xf98, c, *pD, t);
+    Rs_TimedLerpI(id, dst, a, b, 0xf38, c, *pD, t);
+    Rs_TimedLerpI(id, dst, a, b, 0xf3c, c, *pD, t);
+    Rs_TimedLerpI(id, dst, a, b, 0xf78, c, *pD, t);
+    Rs_TimedI(id, dst, b, 0x360, c, *pD, t);
+    Rs_TimedI(id, dst, b, 0x364, c, *pD, t);
+    Rs_TimedI(id, dst, b, 0x368, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0x3c8, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0x3f0, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0x410, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0x41c, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0x420, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0x424, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x470, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x1c0, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x1cc, c, *pD, t);
+    Rs_Timed4(id, dst, b, 0x1d8, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x1ec, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x1f8, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x200, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x214, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x228, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x215, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x216, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x217, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x220, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x234, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x244, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x245, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x246, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x247, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x24c, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x170, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x1a4, c, *pD, t);
+    Rs_TimedI(id, dst, b, 0x2cc, c, *pD, t);
+    Rs_TimedI(id, dst, b, 0x2d0, c, *pD, t);
+    Rs_TimedLerpI(id, dst, a, b, 0x36c, c, *pD, t);
+    Rs_TimedLerpI(id, dst, a, b, 0x38c, c, *pD, t);
+    Rs_TimedLerpI(id, dst, a, b, 0x478, c, *pD, t);
+    Rs_TimedLerpI(id, dst, a, b, 0x47c, c, *pD, t);
+    Rs_TimedLerpI(id, dst, a, b, 0x390, c, *pD, t);
+    Rs_TimedLerpI(id, dst, a, b, 0x39c, c, *pD, t);
+    Rs_Timed1(id, dst, b, 0x1000, c, *pD, t);
+
+    Unk_RsBlendRef ref;
+    ref.m_04 = 0;
+    ref.m_08 = 0;
+    sub_0bdfe50(&ref, (const Unk_RsBlendRef*)(a + 0xb40), (const Unk_RsBlendRef*)(b + 0xb40), t);
+    const int32_t frames = *pD;
+    sub_0bca760(id, dst + 0xb40, &ref, c, &frames, 1.0f);
+}
+
+// One group of sub_0bdb7d0 (inlined 36 times there).  Each call gets its own copy of the duration.
+static void Rs_SetTimedGroup(U32 id, U8* pBlock, const U8* pSrc, const Unk_RsGroupDef* pGroup,
+                             U32 groupOff, U32 priority, I32 duration, float t)
+{
+    for (U64 k = 0; k < pGroup->m_fields->m_count; ++k) {
+        const I64 off = pGroup->m_fields->m_items[k]->m_offset;
+        const int32_t d = duration;
+        sub_0bca690(id, (float*)(pBlock + groupOff + off), (const float*)(pSrc + groupOff + off), priority, &d, t);
+    }
+}
+
+// @func 0x00bdb7d0 sym=_Z11sub_0bdb7d0jjPvjPjf
+// As sub_0bd2f10 with timed settings: every field of block g_1a85e50 [index] is set from `pSrc` under
+// the name id `id` for the duration *pD, with priority `c` and blend `t`: the floats of the 36 DC
+// groups one by one, then 102 single fields (*pD is read again for each of them).  Nothing without the definitions.
+void sub_0bdb7d0(U32 index, U32 id, void* pSrc, U32 c, U32* pD, float t)
+{
+    const Unk_RsGroupDef* const* defs =
+        (const Unk_RsGroupDef* const*)sub_0bc4d50(0x45713b76, 0x9ec73b22, NULL);
+    if (defs == NULL)
+        return;
+    U8* b = g_1a85e50 + (int64_t)(I32)index * 0x1110;
+    const U8* s = (const U8*)pSrc;
+    static const struct { U8 def; U16 off; } kGroups[0x24] = {
+        {0, 0x0},    {1, 0x320},  {2, 0x480},  {3, 0x550},   {4, 0x600},   {5, 0x6a0},   {2, 0x7e0},
+        {6, 0x8b0},  {16, 0x8f0}, {16, 0x910}, {16, 0x930},  {16, 0x950},  {16, 0x970},  {16, 0x990},
+        {16, 0x9b0}, {16, 0x9d0}, {16, 0x9f0}, {16, 0xa10},  {16, 0xa30},  {16, 0xa50},  {16, 0xa70},
+        {16, 0xa90}, {16, 0xab0}, {7, 0xad0},  {8, 0xb30},   {9, 0xbe0},   {10, 0xe60},  {11, 0xf20},
+        {12, 0xfa0}, {13, 0x1000}, {14, 0x1030}, {15, 0x0},  {15, 0x50},   {15, 0xa0},   {17, 0x720},
+        {17, 0x780},
+    };
+    for (U32 g = 0; g < 0x24; ++g)
+        Rs_SetTimedGroup(id, b, s, defs[kGroups[g].def], kGroups[g].off, c, (I32)*pD, t);
+
+    Rs_Timed4(id, b, s, 0x580, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x584, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x650, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x654, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x6e4, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x514, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x530, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x70c, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x30, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x80, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0xd0, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0xad0, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0xaf4, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0xae8, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0xc8c, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0xdc8, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0xdc4, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0xdd0, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0xdec, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0xdf8, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0xdfc, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0xe10, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0xe60, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0xe6c, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0xe70, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0xe74, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0xe78, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0xe7c, c, (I32)*pD, t);
+    const int32_t frames0 = (I32)*pD;
+    sub_0bca690(id, (float*)(b + 0xe80), (const float*)(s + 0xe80), c, &frames0, t);
+    Rs_TimedI(id, b, s, 0xe84, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0xe88, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0xe94, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0xed8, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0xee0, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0xf00, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0xf20, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0xf2c, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0xf30, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0xf34, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0xf38, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0xf3c, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0xf78, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0xf80, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0xf98, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0x1030, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x1040, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x1044, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x1058, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x103c, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x10dc, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x10e0, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x10e4, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x10e8, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x10e9, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x10ea, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x10eb, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x10ec, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x10ed, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x10ee, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x10ef, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0x360, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0x364, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0x368, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0x36c, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0x38c, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0x478, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0x47c, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0x390, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0x39c, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x3c8, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x3f0, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x410, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x41c, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x420, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x424, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x470, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x1c0, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x1cc, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x1d8, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x1ec, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x1f8, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x200, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x214, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x228, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x215, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x216, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x217, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x220, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x260, c, (I32)*pD, t);
+    Rs_Timed4(id, b, s, 0x264, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x234, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x244, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x245, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x246, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x247, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x24c, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x170, c, (I32)*pD, t);
+    Rs_Timed1(id, b, s, 0x1a4, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0x2cc, c, (I32)*pD, t);
+    Rs_TimedI(id, b, s, 0x2d0, c, (I32)*pD, t);
+    const int32_t frames = (I32)*pD;
+    sub_0bca760(id, b + 0xb40, s + 0xb40, c, &frames, t);
+    Rs_Timed1(id, b, s, 0x1000, c, (I32)*pD, t);
 }
 
 // @func 0x00bdea70

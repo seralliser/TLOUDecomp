@@ -42,10 +42,21 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x000db10,PostShaderLoading,string-evidence,,,,named,none,medium,lead,"evidence: job-name record 0x1565a70 built at 0xdf00 by sub_0002570(rec,'PostShaderLoading',entry); layout +0 name,+8 entry,+0x10 next (list head 0x1aa4758); entry-point identifier assumed equal to the registered name",2026-12-08T07:20:16
 0x000db90,GameInit,string-evidence,int GameInit(void),common,src/shared/common/common-game-init.cpp,reconstructed,compiles,medium,recon-a,"Name from main's failure message (caller string). Runs job sub_000bf00 synchronously, then jobs sub_000db10 and sub_000c880 in parallel and waits; result int written by the jobs.",2026-12-08T07:28:55
 0x000ddb0,,,bool sub_000ddb0(void),common,src/shared/common/common-game-init.cpp,matched,byte-matched,high,recon-a,Returns constant true. build: MATCH (clang version 23.1.7 (https://github.com/llvm/llvm-project 6532c21545b74e8dbc62183785d397da73e2442e)),2026-12-09T00:45:27
-0x000e3c0,BuildHudContext,string-evidence,,,,named,none,medium,lead,"evidence: job-name record 0x1565b30 built at 0x10703 by sub_0002570(rec,'BuildHudContext',entry); layout +0 name,+8 entry,+0x10 next (list head 0x1aa4758); entry-point identifier assumed equal to the registered name",2026-12-08T07:20:16
-0x000e5d0,RenderFrameJob,string-evidence,,,,named,none,medium,lead,"evidence: job-name record 0x1565b48 built at 0x1071e by sub_0002570(rec,'RenderFrameJob',entry); layout +0 name,+8 entry,+0x10 next (list head 0x1aa4758); entry-point identifier assumed equal to the registered name",2026-12-08T07:20:16
-0x00102e0,KickJob,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'KickJob' passed with file 'common-drawscript.cpp' at 0x10347; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x00104d0,WaitForJob,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'WaitForJob' passed with file 'common-drawscript.cpp' at 0x1051f; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x000df10,,,"void sub_000df10(Unk_WindowContext* pWin, const Unk_HudDrawList* pList)",common,src/shared/common/common-drawscript.cpp,reconstructed,compiles,,render-104,,2026-12-12T13:15:57
+0x000dfd0,,,"void sub_000dfd0(Unk_WindowContext* pWin, const Unk_HudDrawList* pList)",common,src/shared/common/common-drawscript.cpp,reconstructed,compiles,,render-104,,2026-12-12T13:15:57
+0x000e060,,,void sub_000e060(Unk_WindowContext* pWin),common,src/shared/common/common-drawscript.cpp,reconstructed,compiles,,render-104,,2026-12-12T13:15:57
+0x000e150,,,void sub_000e150(),common,src/shared/common/common-drawscript.cpp,reconstructed,compiles,,render-104,,2026-12-12T13:15:57
+0x000e3c0,BuildHudContext,string-evidence,void BuildHudContext(uint64_t),common,src/shared/common/common-drawscript.cpp,reconstructed,compiles,medium,render-104,"evidence: job-name record 0x1565b30 built at 0x10703 by sub_0002570(rec,'BuildHudContext',entry); layout +0 name,+8 entry,+0x10 next (list head 0x1aa4758); entry-point identifier assumed equal to the registered name",2026-12-12T13:15:57
+0x000e540,,,"void sub_000e540(bool begin, uint64_t* pCounter)",common,src/shared/common/common-drawscript.cpp,reconstructed,compiles,,render-104,,2026-12-12T13:15:57
+0x000e5d0,RenderFrameJob,string-evidence,void RenderFrameJob(uint64_t arg),common,src/shared/common/common-drawscript.cpp,reconstructed,compiles,medium,render-104,"evidence: job-name record 0x1565b48 built at 0x1071e by sub_0002570(rec,'RenderFrameJob',entry); layout +0 name,+8 entry,+0x10 next (list head 0x1aa4758); entry-point identifier assumed equal to the registered name",2026-12-12T13:15:57
+0x000ef90,,,void sub_000ef90(Unk_FrameParams* pFrame),common,src/shared/common/common-drawscript.cpp,reconstructed,compiles,,render-104,,2026-12-12T13:15:57
+0x00102e0,KickJob,string-evidence,void KickJob(),common,src/shared/common/common-drawscript.cpp,reconstructed,compiles,medium,render-104,evidence: __FUNCTION__ string 'KickJob' passed with file 'common-drawscript.cpp' at 0x10347; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-12T13:15:57
+0x00104d0,WaitForJob,string-evidence,void WaitForJob(),common,src/shared/common/common-drawscript.cpp,reconstructed,compiles,medium,render-104,evidence: __FUNCTION__ string 'WaitForJob' passed with file 'common-drawscript.cpp' at 0x1051f; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-12T13:15:57
+0x0010590,,,void sub_0010590(Unk_GfxContext* pCtx),common,src/shared/common/common-drawscript.cpp,reconstructed,compiles,,render-104,,2026-12-12T13:15:57
+0x00105e0,,,void sub_00105e0(Unk_GfxContext* pCtx),common,src/shared/common/common-drawscript.cpp,reconstructed,compiles,,render-104,,2026-12-12T13:15:57
+0x0010670,,,"void sub_0010670(const uint32_t* pPacket, void* pUser)",common,src/shared/common/common-drawscript.cpp,reconstructed,compiles,,render-104,,2026-12-12T13:15:57
+0x00106a0,,,"void sub_00106a0(const uint32_t* pPacket, void* pUser)",common,src/shared/common/common-drawscript.cpp,reconstructed,compiles,,render-104,,2026-12-12T13:15:57
+0x00106e0,,,void sub_00106e0(),common,src/shared/common/common-drawscript.cpp,reconstructed,compiles,,render-104,,2026-12-12T13:15:57
 0x0010730,,,void sub_0010730(void),common,src/shared/common/common-main-ps4.cpp,reconstructed,compiles,medium,recon-a,"No callers or data refs found. Reads allocator ctx 5/6 vtbl+0x98, compares with map sizes of ids 0xc/0xe, mails 'MEM USAGE' text via sub_09af240, then RegisterAllocator(5/6, NULL). Name UNRESOLVED.",2026-12-08T07:28:55
 0x00108b0,,,void sub_00108b0(void),common,src/shared/common/common-main-ps4.cpp,matched,byte-matched,high,recon-a,Empty function; address passed to sub_0c6fc70 by SystemInit. build: MATCH (clang version 23.1.7 (https://github.com/llvm/llvm-project 6532c21545b74e8dbc62183785d397da73e2442e)),2026-12-09T00:45:27
 0x00108c0,SystemConfig,string-evidence,"int SystemConfig(int aArgc, char **aArgv)",common,src/shared/common/common-main-ps4.cpp,reconstructed,compiles,high,recon-a,"Name is the assert function-name string. Parses 'realuser <name>' (<0x20 chars -> g_1b76710) and 'redisuser <name>' (<64 -> g_16018a0), case-insensitive; exit(1) if value missing. Returns 0.",2026-12-08T07:28:55
@@ -350,7 +361,8 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0031730,,,,t1ps4/game,src/t1ps4/game/trophymanager.cpp,reconstructed,emulation-tested,,o55-gmisc-2,"role: thread entry of 'NpTrophy Thread': calls 0x31740, returns NULL; build: MATCH* (3.8.1)",2026-12-10T21:09:01
 0x0031c30,,,,t1ps4/game,src/t1ps4/game/trophymanager.cpp,reconstructed,compiles,,o55-gmisc-2,role: refresh m_unlocked from sceNpTrophyGetTrophyUnlockState; build: MISMATCH (count test order),2026-12-10T21:08:54
 0x0031cb0,,,,t1ps4/game,src/t1ps4/game/trophymanager.cpp,reconstructed,compiles,,o55-gmisc-2,role: static initialiser of g_15686f0 (inlined constructor + clear of +0xe0..+0x17f); build: MISMATCH,2026-12-10T21:08:54
-0x0031d50,AddGameRuntimeLights,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'AddGameRuntimeLights' passed with file 'runtime-lights-collector.cpp' at 0x31ed3; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0031d50,AddGameRuntimeLights,string-evidence,,game,src/t1ps4/game/runtime-lights-collector.cpp,reconstructed,compiles,medium,render-93,evidence: __FUNCTION__ string 'AddGameRuntimeLights' passed with file 'runtime-lights-collector.cpp' at 0x31ed3; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-12T12:23:01
+0x00325a0,,,,game,src/t1ps4/game/runtime-lights-collector.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:23:01
 0x00360e0,ParticleSpawnerWater::$TypeFactory,string-evidence,,t1ps4/game,src/t1ps4/game/particle-spawner-water.cpp,reconstructed,compiles,high,o55-gphy-1,"evidence: type record 0x15688c0 built at 0x366b1 (name 'ParticleSpawnerWater', parent ParticleSpawner); role: type factory (0x1c0 bytes, inline ctor: query handle -1); build: MATCH* (clang 3.8.1)",2026-12-10T15:36:09
 0x0036140,,,,t1ps4/game,src/t1ps4/game/particle-spawner-water.cpp,reconstructed,compiles,,o55-gphy-1,"role: ParticleSpawnerWater init (vf_60): ParticleSpawner init (0xcf10002 accepted), flag key 0x66cc89e3, rise/fall effects and speeds, query position; build: MISMATCH (stack layout/scheduling)",2026-12-10T15:36:09
 0x0036270,,,,t1ps4/game,src/t1ps4/game/particle-spawner-water.cpp,reconstructed,compiles,,o55-gphy-1,"role: ParticleSpawnerWater ProcessUpdate: water-surface query result, follow surface, rise/fall effect, restart query; build: MISMATCH (branch structure/stack layout)",2026-12-10T15:36:09
@@ -6802,9 +6814,11 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x060e1a0,Unk_ScreenShotSaved::Save,inferred,void Unk_ScreenShotSaved::Save(),t1ps4/game/render,src/t1ps4/game/render/screen-shot-ctrl.cpp,reconstructed,emulation-tested,,o55-ghud-1,"role: saves game-iface bytes 0x2e85/89/87, g_181a770+0x3ed and three render settings before a capture; build: MISMATCH (qword load of +0x1090 pair in the image)",2026-12-10T20:48:12
 0x060e210,Unk_ScreenShotSaved::Restore,inferred,void Unk_ScreenShotSaved::Restore(),t1ps4/game/render,src/t1ps4/game/render/screen-shot-ctrl.cpp,reconstructed,compiles,,o55-ghud-1,"role: restores the saved settings (timed settings when g_181a770+0x20b); build: MISMATCH (word load of two bytes, stack slots)",2026-12-10T20:48:10
 0x060e330,,,void Unk_ScreenShotCtrl::sub_060e330(bool withTiles),t1ps4/game/render,src/t1ps4/game/render/screen-shot-ctrl.cpp,matched,byte-matched,,o55-ghud-1,"role: appends capture stages (tile loop 6 [9 10] 11 17 start count 15, or [9 10] 12); out-of-line copy inlined by Start; build: MATCH (clang 3.8.1)",2026-12-10T20:48:10
+0x060e3f0,Unk_ScreenShotCtrl::Start,string-evidence,void Unk_ScreenShotCtrl::Start(),t1ps4/game/render,src/t1ps4/game/render/screen-shot-ctrl.cpp,reconstructed,compiles,,render-86,evidence: assert function string 'Start' with file screen-shot-ctrl.cpp at 0x60e8b1 (class name is a placeholder). role: builds the stage list of the pending capture request,2026-12-12T12:10:41
 0x060ec70,,,void Unk_ScreenShotCtrl::sub_060ec70(),t1ps4/game/render,src/t1ps4/game/render/screen-shot-ctrl.cpp,reconstructed,compiles,,o55-ghud-1,"role: stage 19 finish: camera vf_1c8(0,2)/vf_1c0, cubemap set sub_0ac6fc0, clears request flags, Restore; build: MISMATCH (scheduling)",2026-12-10T20:48:10
 0x060ed90,,,void Unk_ScreenShotCtrl::sub_060ed90(),t1ps4/game/render,src/t1ps4/game/render/screen-shot-ctrl.cpp,reconstructed,compiles,,o55-ghud-1,"role: per-shot setup by capture kind, m_14 = 0; build: MISMATCH (image passes (&g_1a7b960, m_18) to sub_0ba3ce0 declared without params; or of two flag bytes)",2026-12-10T20:48:10
 0x060ee20,,,void Unk_ScreenShotCtrl::sub_060ee20(),t1ps4/game/render,src/t1ps4/game/render/screen-shot-ctrl.cpp,reconstructed,compiles,,o55-ghud-1,"role: stage 12 take the shot of the current kind (cubemap / video / stereo / texture / plain); build: MISMATCH (image passes a cubemap entry pointer as 3rd arg to sub_0ba3d00, declared with one param)",2026-12-10T20:48:10
+0x060ef30,,,void Unk_ScreenShotCtrl::sub_060ef30(),t1ps4/game/render,src/t1ps4/game/render/screen-shot-ctrl.cpp,reconstructed,compiles,,render-86,,2026-12-12T12:10:41
 0x060f5b0,,,void Unk_ScreenShotCtrl::sub_060f5b0(),t1ps4/game/render,src/t1ps4/game/render/screen-shot-ctrl.cpp,reconstructed,compiles,,o55-ghud-1,"role: RenderFrameJob entry: sub_0aa82a0(0) when g_181a770+0x140, then the update 0x60ef30; build: MATCH* (clang 3.8.1)",2026-12-10T20:48:10
 0x060f5e0,,,,game/render,src/t1ps4/game/render/gui/hud.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:21:32
 0x060f610,,,,game/render,src/t1ps4/game/render/gui/hud.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:21:32
@@ -6815,6 +6829,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x060faf0,,,,game/render,src/t1ps4/game/render/gui/hud.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:25:41
 0x060fc40,,,,game/render,src/t1ps4/game/render/gui/hud.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:25:41
 0x060fd20,,,,game/render,src/t1ps4/game/render/gui/hud.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:21:32
+0x060fd30,,,,game/render/gui,src/t1ps4/game/render/gui/hud.cpp,reconstructed,compiles,,render-74,,2026-12-12T04:22:35
 0x06102f0,,,,game/render,src/t1ps4/game/render/gui/hud.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:29:30
 0x06105b0,,,,game/render,src/t1ps4/game/render/gui/hud.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:21:32
 0x06105d0,,,,game/render,src/t1ps4/game/render/gui/hud.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:21:32
@@ -6912,7 +6927,9 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x06147a0,,,,game/render,src/unsorted/tu_0607.cpp,reconstructed,compiles,,render-1,,2026-12-11T23:35:24
 0x0614850,,,,game/render,src/unsorted/tu_0608.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:48:18
 0x0614a50,,,,game/render,src/unsorted/tu_0608.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:48:18
+0x0614b40,,,,game/render/gui,src/unsorted/tu_0608.cpp,reconstructed,compiles,,render-74,,2026-12-12T04:15:39
 0x0614f10,,,,game/render,src/unsorted/tu_0608.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:48:18
+0x0614f30,,,void Unk_Hud14c7ac8::Draw(void* pBatch),game/render,src/unsorted/tu_0608.cpp,reconstructed,compiles,,render-82,,2026-12-12T11:13:20
 0x0615ce0,,,,game/render,src/unsorted/tu_0608.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:48:18
 0x0615cf0,,,,game/render,src/unsorted/tu_0608.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:48:18
 0x0615d00,,,,game/render,src/unsorted/tu_0608.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:48:18
@@ -6941,6 +6958,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0616fe0,,,,game/render,src/unsorted/tu_0610.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:15:32
 0x0617020,,,,game/render,src/unsorted/tu_0610.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:15:32
 0x0617150,,,,game/render,src/unsorted/tu_0610.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:15:32
+0x06172a0,,,,game/render,src/unsorted/tu_0610.cpp,reconstructed,compiles,,render-81,,2026-12-12T11:12:42
 0x06189a0,,,,game/render,src/unsorted/tu_0610.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:15:32
 0x06189b0,,,,game/render,src/unsorted/tu_0610.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:15:32
 0x06189e0,,,,game/render,src/unsorted/tu_0610.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:15:32
@@ -6949,6 +6967,11 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0618a70,,,,game/render,src/unsorted/tu_0611.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:18:05
 0x0618cf0,,,,game/render,src/unsorted/tu_0611.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:18:05
 0x0618f00,,,,game/render,src/unsorted/tu_0611.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:18:05
+0x0618f30,,,,game/render,src/unsorted/tu_0611.cpp,reconstructed,compiles,,render-81,,2026-12-12T11:12:47
+0x061a400,,,,game/render/gui,src/unsorted/tu_0611.cpp,reconstructed,compiles,,render-74,,2026-12-12T04:14:14
+0x061a980,,,,game/render/gui,src/unsorted/tu_0611.cpp,reconstructed,compiles,,render-74,,2026-12-12T04:14:14
+0x061b0d0,,,,game/render/gui,src/unsorted/tu_0611.cpp,reconstructed,compiles,,render-74,,2026-12-12T04:14:14
+0x061b440,,,,game/render/gui,src/unsorted/tu_0611.cpp,reconstructed,compiles,,render-74,,2026-12-12T04:14:14
 0x061b830,,,,game/render,src/unsorted/tu_0611.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:18:05
 0x061b840,,,,game/render,src/unsorted/tu_0611.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:18:05
 0x061b850,,,,game/render,src/unsorted/tu_0612.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:42:56
@@ -6956,8 +6979,11 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x061bc10,,,,game/render,src/unsorted/tu_0612.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:42:56
 0x061bc40,,,,game/render,src/unsorted/tu_0612.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:42:56
 0x061bc50,,,,game/render,src/unsorted/tu_0612.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:42:56
+0x061bc60,,,,game/render/gui,src/unsorted/tu_0613.cpp,reconstructed,compiles,,render-74,,2026-12-12T04:14:20
+0x061bdd0,,,,game/render/gui,src/unsorted/tu_0613.cpp,reconstructed,compiles,,render-74,,2026-12-12T04:14:20
 0x061c100,,,,game/render,src/unsorted/tu_0613.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:11:31
 0x061c200,,,,game/render,src/unsorted/tu_0613.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:11:31
+0x061c240,,,,game/render/gui,src/unsorted/tu_0613.cpp,reconstructed,compiles,,render-80,,2026-12-12T11:08:57
 0x061cc80,Unk_14c7ce0::vf_00,inferred,void Unk_14c7ce0::vf_00(Unk_14c7948* p),game/render/gui,src/unsorted/tu_0614.cpp,matched,byte-matched,medium,o55-gunk-5,"role: listener list (vt 0x14c7ce0) slot 0, appends p without bound check; build: MATCH (clang 3.8.1)",2026-12-11T01:51:09
 0x061cc90,Unk_14c7ce0::vf_08,inferred,void Unk_14c7ce0::vf_08(int32_t a),game/render/gui,src/unsorted/tu_0614.cpp,matched,byte-matched,medium,o55-gunk-5,role: calls every listener's slot 0 with a; build: MATCH (clang 3.8.1),2026-12-11T01:51:09
 0x061cce0,Unk_14c7ce0::vf_10,inferred,void Unk_14c7ce0::vf_10(int32_t a),game/render/gui,src/unsorted/tu_0614.cpp,matched,byte-matched,medium,o55-gunk-5,"role: unless g_1524a70+0x08 object's slot 0 returns true, calls every listener's slot 1 with a; build: MATCH (clang 3.8.1)",2026-12-11T01:51:09
@@ -6974,10 +7000,15 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x061d3d0,,,,game/render,src/unsorted/tu_0615.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:50:58
 0x061d450,,,,game/render,src/unsorted/tu_0615.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:50:58
 0x061d4e0,,,,game/render,src/unsorted/tu_0615.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:50:58
+0x061d580,,,"void sub_061d580(Unk_HudPrioRec* pRec, void* pBatch, const void* pLayout, Unk_HudTexRef texA, const Unk_HudVec2* pOffset, Unk_HudTexRef texB, bool last)",game/render,src/unsorted/tu_0615.cpp,reconstructed,compiles,,render-82,,2026-12-12T11:13:25
 0x061dff0,,,,game/render,src/unsorted/tu_0615.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:50:58
 0x061e000,,,,game/render,src/unsorted/tu_0615.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:50:58
-0x061e010,,,,game/render,src/unsorted/tu_0616.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:19:37
+0x061e010,,,,game/render,src/unsorted/tu_0616.cpp,reconstructed,compiles,,render-79,,2026-12-12T11:11:21
+0x061e200,,,,game/render,src/unsorted/tu_0616.cpp,reconstructed,compiles,,render-79,,2026-12-12T11:18:18
+0x061f840,,,,game/render,src/unsorted/tu_0616.cpp,reconstructed,compiles,,render-79,,2026-12-12T11:11:21
 0x061fc20,,,,game/render,src/unsorted/tu_0616.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:19:37
+0x061fcb0,,,,game/render,src/unsorted/tu_0616.cpp,reconstructed,compiles,,render-79,,2026-12-12T11:11:21
+0x06219c0,,,,game/render/gui,src/unsorted/tu_0616.cpp,reconstructed,compiles,,render-72,,2026-12-12T04:24:00
 0x0621c30,,,,game/render,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:25:10
 0x0621c80,,,,game/render,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:25:10
 0x0621ca0,,,,game/render,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:25:10
@@ -6986,14 +7017,28 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0621db0,,,,game/render,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:25:10
 0x0621f40,,,,game/render,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:25:10
 0x0621f70,,,,game/render,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:25:10
+0x0621f80,,,,game/render/gui,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-72,,2026-12-12T04:20:25
 0x06222a0,,,,game/render,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:25:10
 0x0622330,,,,game/render,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:25:10
+0x0622420,,,,game/render/gui,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-72,,2026-12-12T04:20:25
+0x0622790,,,,game/render,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-80,,2026-12-12T11:09:02
+0x0623670,,,,game/render/gui,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-72,,2026-12-12T04:20:25
+0x0623820,,,,game/render/gui,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-72,,2026-12-12T04:20:25
+0x0623d60,,,,game/render/gui,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-72,,2026-12-12T04:20:25
+0x06240c0,,,,game/render/gui,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-72,,2026-12-12T04:20:25
+0x0624340,,,,game/render/gui,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-72,,2026-12-12T04:20:25
 0x06247a0,,,,game/render,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:25:10
 0x0624850,,,,game/render,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:25:10
+0x06248f0,,,,game/render/gui,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-72,,2026-12-12T04:20:25
 0x0624b60,,,,game/render,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:25:10
+0x0624bb0,,,,game/render/gui,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-72,,2026-12-12T04:20:25
 0x0624cc0,,,,game/render,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:25:10
+0x0624ce0,,,,game/render/gui,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-72,,2026-12-12T04:20:25
+0x0625300,,,,game/render/gui,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-72,,2026-12-12T04:20:25
 0x0625460,,,,game/render,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:25:10
 0x0625510,,,,game/render,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:25:10
+0x0625530,,,,game/render/gui,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-72,,2026-12-12T04:20:25
+0x0625710,,,,game/render/gui,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-72,,2026-12-12T04:20:25
 0x06258e0,,,,game/render,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:25:10
 0x06258f0,,,,game/render,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:25:10
 0x0625900,,,,game/render,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:25:10
@@ -7008,6 +7053,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0625990,,,,game/render,src/unsorted/tu_0617.cpp,reconstructed,compiles,,render-50,,2026-12-11T23:25:10
 0x06259f0,,,,game/render,src/unsorted/tu_0618.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:45:45
 0x0625a90,,,,game/render,src/unsorted/tu_0618.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:45:45
+0x0625ad0,,,,game/render/gui,src/unsorted/tu_0618.cpp,reconstructed,compiles,,render-74,,2026-12-12T04:18:35
 0x0626180,,,,game/render,src/unsorted/tu_0618.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:45:45
 0x0626190,,,,game/render,src/unsorted/tu_0618.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:45:45
 0x06261a0,,,,game/render,src/unsorted/tu_0618.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:45:45
@@ -7017,6 +7063,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0626580,,,,game/render,src/unsorted/tu_0619.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:45:54
 0x06266c0,,,,game/render,src/unsorted/tu_0619.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:45:54
 0x06267b0,,,,game/render,src/unsorted/tu_0619.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:45:54
+0x0626820,,,,game/render/gui,src/unsorted/tu_0619.cpp,reconstructed,compiles,,render-74,,2026-12-12T04:17:05
 0x0626cf0,,,,game/render,src/unsorted/tu_0619.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:45:54
 0x0626d00,,,,game/render,src/unsorted/tu_0619.cpp,reconstructed,compiles,,render-50,,2026-12-11T18:45:54
 0x0626d10,,,,game/render,src/t1ps4/game/render/gui/hud-inventory.cpp,reconstructed,compiles,,render-47,,2026-12-11T18:13:50
@@ -7028,14 +7075,19 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0627730,,,,game/render,src/t1ps4/game/render/gui/hud-inventory.cpp,reconstructed,compiles,,render-47,,2026-12-11T18:33:46
 0x06282e0,,,,game/render,src/t1ps4/game/render/gui/hud-inventory.cpp,reconstructed,compiles,,render-47,,2026-12-11T18:25:10
 0x0628a40,,,,game/render,src/t1ps4/game/render/gui/hud-inventory.cpp,reconstructed,compiles,,render-47,,2026-12-11T18:35:57
+0x06298f0,,,,game/render/gui,src/t1ps4/game/render/gui/hud-inventory.cpp,reconstructed,compiles,,render-76,,2026-12-12T11:11:49
+0x062c2d0,,,,game/render/gui,src/t1ps4/game/render/gui/hud-inventory.cpp,reconstructed,compiles,,render-66,,2026-12-12T04:17:04
 0x062e860,DrawBuffs,string-evidence,,game/render,src/t1ps4/game/render/gui/hud-inventory.cpp,reconstructed,compiles,medium,render-47,evidence: __FUNCTION__ string 'DrawBuffs' passed with file 'hud-inventory.cpp' at 0x62e9ea; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-11T18:19:22
+0x062eb40,,,,game/render/gui,src/t1ps4/game/render/gui/hud-inventory.cpp,reconstructed,compiles,,render-66,,2026-12-12T04:24:24
 0x0631170,,,,game/render,src/t1ps4/game/render/gui/hud-inventory.cpp,reconstructed,compiles,,render-51,,2026-12-11T18:47:58
+0x06327d0,,,,game/render,src/t1ps4/game/render/gui/hud-inventory.cpp,reconstructed,compiles,,render-80,,2026-12-12T11:19:09
 0x06355d0,,,,game/render,src/t1ps4/game/render/gui/hud-inventory.cpp,reconstructed,compiles,,render-47,,2026-12-11T18:13:50
 0x0635650,,,,game/render,src/t1ps4/game/render/gui/hud-inventory.cpp,reconstructed,compiles,,render-47,,2026-12-11T18:19:22
 0x0635a70,,,,game/render,src/t1ps4/game/render/gui/hud-inventory.cpp,reconstructed,compiles,,render-47,,2026-12-11T18:29:25
 0x0636790,,,,game/render,src/t1ps4/game/render/gui/hud-inventory.cpp,reconstructed,compiles,,render-47,,2026-12-11T18:13:50
 0x06367c0,,,,game/render,src/t1ps4/game/render/gui/hud-inventory.cpp,reconstructed,compiles,,render-51,,2026-12-11T18:47:58
 0x0637930,,,,game/render,src/t1ps4/game/render/gui/hud-inventory.cpp,reconstructed,compiles,,render-47,,2026-12-11T18:13:50
+0x0637a90,,,,game/render/gui,src/t1ps4/game/render/gui/hud-inventory.cpp,reconstructed,compiles,,render-66,,2026-12-12T01:13:58
 0x0639a60,,,,game/render,src/t1ps4/game/render/gui/hud-inventory.cpp,reconstructed,compiles,,render-47,,2026-12-11T18:13:50
 0x0639a70,,,,game/render,src/t1ps4/game/render/gui/hud-inventory.cpp,reconstructed,compiles,,render-47,,2026-12-11T18:13:50
 0x0639a80,,,,game/render,src/t1ps4/game/render/gui/hud-inventory.cpp,reconstructed,compiles,,render-47,,2026-12-11T18:13:50
@@ -7072,6 +7124,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x063bf00,,,,game/render,src/t1ps4/game/render/gui/hud-misc.cpp,reconstructed,compiles,,render-46,,2026-12-11T13:55:55
 0x063bfd0,,,,game/render,src/t1ps4/game/render/gui/hud-misc.cpp,reconstructed,compiles,,render-46,,2026-12-11T13:55:55
 0x063c010,,,,game/render,src/t1ps4/game/render/gui/hud-misc.cpp,reconstructed,compiles,,render-46,,2026-12-11T13:55:55
+0x063c0d0,,,,game/render/gui,src/t1ps4/game/render/gui/hud-misc.cpp,reconstructed,compiles,,render-74,,2026-12-12T04:20:12
 0x063c710,,,,game/render,src/t1ps4/game/render/gui/hud-misc.cpp,reconstructed,compiles,,render-46,,2026-12-11T13:55:55
 0x063c770,,,,game/render,src/t1ps4/game/render/gui/hud-misc.cpp,reconstructed,compiles,,render-46,,2026-12-11T13:55:55
 0x063c7f0,,,,game/render,src/t1ps4/game/render/gui/hud-misc.cpp,reconstructed,compiles,,render-46,,2026-12-11T13:55:55
@@ -7115,20 +7168,38 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x063d620,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:13:23
 0x063d630,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:13:23
 0x063d650,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:17:36
+0x063d830,,,,game/render/gui,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-68,,2026-12-12T04:15:07
 0x063db00,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:13:23
 0x063db10,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:17:36
+0x063de70,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-78,,2026-12-12T11:13:27
 0x063f510,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:13:23
+0x063f580,,,,game/render/gui,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-68,,2026-12-12T04:16:44
+0x063f9e0,,,,game/render/gui,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-68,,2026-12-12T04:15:07
+0x063fb30,,,,game/render/gui,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-68,,2026-12-12T04:15:07
+0x063fc70,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-77,,2026-12-12T11:15:07
+0x0640210,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-77,,2026-12-12T11:15:07
+0x0640d10,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-78,,2026-12-12T11:13:27
+0x06438c0,,,,game/render/gui,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-68,,2026-12-12T04:19:22
+0x0643d00,,,,game/render/gui,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-68,,2026-12-12T04:18:08
 0x0644170,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:13:23
 0x0644180,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:13:23
 0x06441d0,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:13:23
+0x0644210,,,,game/render/gui,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-68,,2026-12-12T04:15:07
+0x0644460,,,,game/render/gui,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-68,,2026-12-12T04:15:07
+0x06448d0,,,,game/render/gui,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-68,,2026-12-12T04:15:07
 0x06449b0,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:13:23
 0x0644a10,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:20:09
 0x0644bc0,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:13:23
 0x0644bf0,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:13:23
 0x0644c50,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:13:23
 0x0644c70,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:20:09
+0x0644e10,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-77,,2026-12-12T11:15:07
+0x06454e0,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-77,,2026-12-12T11:15:07
 0x0645a20,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:13:23
+0x0645a70,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-77,,2026-12-12T11:15:07
 0x0646920,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:13:23
+0x0646930,,,,game/render/gui,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-68,,2026-12-12T04:15:07
+0x0646a10,,,,game/render/gui,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-68,,2026-12-12T04:15:07
 0x0646b70,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:13:23
 0x0646c70,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:13:23
 0x0646db0,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:13:23
@@ -7502,7 +7573,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x069f550,MultiProjectileBulletInstant::~MultiProjectileBulletInstant,string-evidence,,,,named,none,medium,lead,evidence: vtable 0x14cfb88 slot 0 is the complete-object destructor (D1): slot 1 ends in a tail call to the deallocator sub_0c81050; vtable named by: type record 0x160f8c8 name 'MultiProjectileBulletInstant' parent 'ProjectileBase'; inlined constructor in factory sub_069d240; sizeof=0x480,2026-12-08T07:20:16
 0x069f590,MultiProjectileBulletInstant::~MultiProjectileBulletInstant [deleting],string-evidence,,,,named,none,medium,lead,evidence: vtable 0x14cfb88 slot 1 is the deleting destructor (D0): slot 1 ends in a tail call to the deallocator sub_0c81050; vtable named by: type record 0x160f8c8 name 'MultiProjectileBulletInstant' parent 'ProjectileBase'; inlined constructor in factory sub_069d240; sizeof=0x480,2026-12-08T07:20:16
 0x069f840,,,,game/weapon,src/t1ps4/game/weapon/projectile-rendering.cpp,reconstructed,compiles,,render-45,,2026-12-11T18:12:15
-0x069f890,RenderGrenadeArc,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'RenderGrenadeArc' passed with file 'projectile-rendering.cpp' at 0x69f9fe; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x069f890,RenderGrenadeArc,string-evidence,"void RenderGrenadeArc(Unk_GfxContext* pCtx, const Unk_RenderViewCtx* pView)",game/weapon,src/t1ps4/game/weapon/projectile-rendering.cpp,reconstructed,compiles,medium,render-86,evidence: __FUNCTION__ string 'RenderGrenadeArc' passed with file 'projectile-rendering.cpp' at 0x69f9fe; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-12T12:10:47
 0x06a0210,,,,game/weapon,src/t1ps4/game/weapon/projectile-rendering.cpp,reconstructed,compiles,,render-45,,2026-12-11T18:12:15
 0x06a0250,ProcessWeaponBow::$TypeFactory,string-evidence,,,,named,none,high,lead,"evidence: type record 0x160fa18 built at 0x6a1f15 by sub_0beb8e0(rec,name,SID(name),factory,0x10000,SID(parent=ProcessWeapon)); record layout +0x10 sid,+0x18 parent sid,+0x60 arg4,+0x68 factory,+0x70 name",2026-12-08T07:20:16
 0x06a0470,ProcessWeaponBow::Active::$StateFactory,string-evidence,,,,named,none,high,lead,"evidence: state record 0x160faa8 built at 0x6a1f6b by sub_001b9a0(rec,'ProcessWeaponBow','Active',factory,SID,prio); layout +0 class name,+8 state name,+0x10 factory,+0x18 sid,+0x1c prio",2026-12-08T07:20:16
@@ -11700,6 +11771,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0840ef0,,,,gamelib/render/gui,src/shared/gamelib/render/gui/movie-player.cpp,matched,byte-matched,medium,o55-gmov-1,role: vtable +0x70 flag +0x2a7b1; build: MATCH(clang3.8),2026-12-09T19:45:36
 0x0840f00,,,,gamelib/render/gui,src/shared/gamelib/render/gui/movie-player.cpp,reconstructed,compiles,medium,o55-gmov-1,"role: static initialiser (MovieEmptyJob record, g_164b790 ctor + atexit); build: MISMATCH(clang3.8)",2026-12-09T19:45:35
 0x0840f50,,,,gamelib/render/gui,src/shared/gamelib/render/gui/nd-message-manager.cpp,reconstructed,compiles,,render-43,,2026-12-11T13:53:48
+0x0840f90,,,,gamelib/render/gui,src/shared/gamelib/render/gui/nd-message-manager.cpp,reconstructed,compiles,,render-84,Unk_NdMessageManager constructor; joypad member built through the Unk_PlayerJoypad C1 symbol (class file-local to TU 800),2026-12-12T11:14:54
 0x0841110,,,,gamelib/render/gui,src/shared/gamelib/render/gui/nd-message-manager.cpp,reconstructed,compiles,,render-43,,2026-12-11T18:12:55
 0x0841270,,,,gamelib/render/gui,src/shared/gamelib/render/gui/nd-message-manager.cpp,reconstructed,compiles,,render-43,,2026-12-11T18:12:55
 0x0841540,,,,gamelib/render/gui,src/shared/gamelib/render/gui/nd-message-manager.cpp,reconstructed,compiles,,render-43,,2026-12-11T13:53:48
@@ -11764,14 +11836,20 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0845390,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,emulation-tested,,render-51,,2026-12-11T20:24:47
 0x08453c0,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:28:48
 0x0845450,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:28:48
-0x0845580,InitJointInfo,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'InitJointInfo' passed with file 'splashers.cpp' at 0x845612; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0845580,InitJointInfo,string-evidence,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,medium,render-71,evidence: __FUNCTION__ string 'InitJointInfo' passed with file 'splashers.cpp' at 0x845612; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-12T04:22:32
 0x0845770,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:28:48
+0x08457e0,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-71,,2026-12-12T04:22:32
 0x0845b00,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:28:48
+0x0845b80,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-71,,2026-12-12T04:22:32
+0x08464a0,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-71,,2026-12-12T04:22:32
+0x0846660,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-71,,2026-12-12T04:22:32
 0x0846a30,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,emulation-tested,,render-51,,2026-12-11T20:24:47
+0x0846a70,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-71,,2026-12-12T04:22:32
 0x0846e30,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:28:48
 0x0846ea0,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,emulation-tested,,render-51,,2026-12-11T20:24:47
 0x0846eb0,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,emulation-tested,,render-51,,2026-12-11T20:24:47
 0x0846ec0,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,emulation-tested,,render-51,,2026-12-11T20:24:47
+0x0846f20,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-71,,2026-12-12T04:22:32
 0x0847520,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:28:48
 0x0847570,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,emulation-tested,,render-51,,2026-12-11T20:24:47
 0x0847580,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,emulation-tested,,render-51,,2026-12-11T20:24:47
@@ -11779,6 +11857,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x08475f0,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,emulation-tested,medium,o55-glib-2,role: InitJointInfo under allocator context 8; build: MATCH* (3.8.1),2026-12-11T20:24:47
 0x0847630,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,medium,o55-glib-2,"role: joint definition changed (count, ids, flag +0x61 vs entry +0xe4 bit 1); build: MATCH* (3.8.1)",2026-12-11T20:24:39
 0x0847730,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,emulation-tested,medium,o55-glib-2,"role: per game object: re-init joints when the definition changed, else 0x8457e0 (process-walk callback [I]); build: MATCH* (3.8.1)",2026-12-11T20:24:47
+0x08477a0,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-71,,2026-12-12T04:22:32
 0x08478e0,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,emulation-tested,,render-51,,2026-12-11T20:24:47
 0x0847960,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,emulation-tested,,render-51,,2026-12-11T20:24:47
 0x0847970,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,emulation-tested,,render-51,,2026-12-11T20:24:47
@@ -11786,10 +11865,16 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x08479c0,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:28:48
 0x0847a80,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:28:48
 0x0847b90,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,emulation-tested,,render-51,,2026-12-11T20:24:47
+0x0847c20,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-71,,2026-12-12T04:22:32
+0x0847cf0,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-71,,2026-12-12T04:22:32
 0x0848100,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:28:48
 0x0848170,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,medium,o55-glib-2,role: joint index by definition +0x08 id; build: MATCH* (3.8.1),2026-12-11T20:24:39
 0x08481f0,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,matched,byte-matched,medium,o55-glib-2,role: sub_0847520 on the owner's joint set; build: MATCH (clang 3.8.1),2026-12-11T20:24:39
 0x0848240,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,emulation-tested,,render-51,,2026-12-11T20:24:47
+0x0848260,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-71,,2026-12-12T04:22:32
+0x0848520,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-71,,2026-12-12T04:22:32
+0x0848e50,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-71,,2026-12-12T04:22:32
+0x0848f20,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-71,,2026-12-12T04:22:32
 0x08496c0,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,emulation-tested,,render-51,,2026-12-11T20:24:47
 0x08496d0,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:28:48
 0x0849720,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,emulation-tested,,render-51,,2026-12-11T20:24:47
@@ -11797,6 +11882,12 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x08497e0,$script::spawn-splasher-effect,string-evidence,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,compiles,high,render-51,"evidence: script native record 0x1677150 built at 0x849941 by sub_0bc3b70(rec,&fn,SID('spawn-splasher-effect')); layout +0 fn,+8 sid,+0x10 next (list head 0x1a7f6d8)",2026-12-11T23:28:48
 0x0849900,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,emulation-tested,,render-51,,2026-12-11T20:24:47
 0x0849910,,,,gamelib/fx,src/shared/gamelib/fx/splashers.cpp,reconstructed,emulation-tested,,render-51,,2026-12-11T20:24:47
+0x0849950,,,,gamelib,src/unsorted/tu_0858.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:24
+0x0849980,,,,gamelib,src/unsorted/tu_0858.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:24
+0x0849990,,,,gamelib,src/unsorted/tu_0858.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:24
+0x08499a0,,,,gamelib,src/unsorted/tu_0858.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:24
+0x0849a00,,,,gamelib,src/unsorted/tu_0858.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:24
+0x0849c30,,,,gamelib,src/unsorted/tu_0858.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:24
 0x084bbb0,,,,,src/unsorted/tu_0862.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:17:09
 0x084bc10,,,,,src/unsorted/tu_0862.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:17:09
 0x084bc40,,,,gamelib/gameplay/ai,src/shared/gamelib/gameplay/ai/search-map-influence.cpp,reconstructed,emulation-tested,medium,o55-gai-1,"role: point influence on the search map (clears other levels, records position/frame); build: MISMATCH (vmovups vs vmovaps only, compiler-only)",2026-12-09T07:21:42
@@ -12477,6 +12568,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x08b4790,$cmd::reloadshaders,string-evidence,,gamelib/render,src/shared/gamelib/render/dev/dmenu-render.cpp,reconstructed,compiles,high,render-47,"evidence: command table 0x16fe960 (0x38-byte entries: +8 name[32],+0x28 handler,+0x30 arg,+0x38 flag) filled at 0x8c0efc by sub_09ada40(_, 'reloadshaders', handler, ...)",2026-12-11T13:50:22
 0x08b47a0,,,,gamelib/render,src/shared/gamelib/render/dev/dmenu-render.cpp,reconstructed,compiles,,render-47,,2026-12-11T13:50:22
 0x08b4910,,,,gamelib/render,src/shared/gamelib/render/dev/dmenu-render.cpp,reconstructed,compiles,,render-47,,2026-12-11T13:50:22
+0x08b4ac0,,,,gamelib/render/dev,src/shared/gamelib/render/dev/dmenu-render.cpp,reconstructed,compiles,,render-67,,2026-12-12T04:20:45
 0x08bf930,,,,gamelib/render,src/shared/gamelib/render/dev/dmenu-render.cpp,reconstructed,compiles,,render-47,,2026-12-11T13:50:22
 0x08bf950,,,,gamelib/render,src/shared/gamelib/render/dev/dmenu-render.cpp,reconstructed,compiles,,render-47,,2026-12-11T13:50:22
 0x08bf960,,,,gamelib/render,src/shared/gamelib/render/dev/dmenu-render.cpp,reconstructed,compiles,,render-47,,2026-12-11T13:50:22
@@ -12514,6 +12606,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x08c1d50,,,,gamelib/render,src/shared/gamelib/render/particle/module-pool.cpp,reconstructed,compiles,medium,o55-glib-1,role: observer C constructor (key 0x5010ab11); build: MATCH* (clang 3.8.1),2026-12-11T03:29:26
 0x08c1d90,,,,gamelib/render,src/shared/gamelib/render/particle/module-pool.cpp,reconstructed,compiles,medium,o55-glib-1,role: observer D constructor (key 0); build: MATCH* (clang 3.8.1),2026-12-11T03:29:26
 0x08c1dd0,,,,gamelib/render,src/shared/gamelib/render/particle/module-pool.cpp,reconstructed,compiles,medium,o55-glib-1,"role: ModulePool constructor: clears 7 hash tables, constructs 4 observers; build: MISMATCH (compiler-level: key spill/reload, scheduling, struct-copy order)",2026-12-11T03:29:26
+0x08c1f70,,,void sub_08c1f70(ModulePool* p),gamelib/render,src/shared/gamelib/render/particle/module-pool.cpp,reconstructed,compiles,,render-86,,2026-12-12T12:10:35
 0x08c2dc0,,,,gamelib/render,src/shared/gamelib/render/particle/module-pool.cpp,reconstructed,compiles,medium,o55-glib-1,"role: reset module ref table to {0x25795a01,1}; clear +0x200; build: MISMATCH (compiler-level: key spill/reload, scheduling, struct-copy order)",2026-12-11T03:29:26
 0x08c2ed0,,,,gamelib/render,src/shared/gamelib/render/particle/module-pool.cpp,reconstructed,compiles,medium,o55-glib-1,"role: debug print of module slots; build: MISMATCH (compiler-level: key spill/reload, scheduling, struct-copy order)",2026-12-11T03:29:26
 0x08c2f90,,,,gamelib/render,src/shared/gamelib/render/particle/module-pool.cpp,matched,byte-matched,medium,o55-glib-1,"role: a slot holds the module id; build: MATCH (clang 3.8.1, and default clang for D2)",2026-12-11T03:29:26
@@ -12521,6 +12614,8 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x08c3070,,,,gamelib/render,src/shared/gamelib/render/particle/module-pool.cpp,reconstructed,compiles,medium,o55-glib-1,"role: drop module reference, erase at zero; build: MISMATCH (compiler-level: key spill/reload, scheduling, struct-copy order)",2026-12-11T03:29:26
 0x08c3120,,,,gamelib/render,src/shared/gamelib/render/particle/module-pool.cpp,reconstructed,compiles,medium,o55-glib-1,"role: module id referenced; build: MISMATCH (compiler-level: key spill/reload, scheduling, struct-copy order)",2026-12-11T03:29:26
 0x08c3190,,,,gamelib/render,src/shared/gamelib/render/particle/module-pool.cpp,reconstructed,compiles,medium,o55-glib-1,"role: choose free slot large enough for module file, bind heap 0x23 and request module; build: MATCH* (clang 3.8.1)",2026-12-11T03:29:26
+0x08c3280,,,"void sub_08c3280(ModulePool* p, Unk_ModulePoolSlot* pSlot)",gamelib/render,src/shared/gamelib/render/particle/module-pool.cpp,reconstructed,compiles,,render-86,,2026-12-12T12:10:35
+0x08c35a0,,,"bool sub_08c35a0(void* pModules, void* a, uint32_t b, Unk_JobHandle* pCounter, bool noLoad)",gamelib/render,src/shared/gamelib/render/particle/module-pool.cpp,reconstructed,compiles,,render-86,,2026-12-12T12:10:35
 0x08c3fd0,,,,gamelib/render,src/shared/gamelib/render/particle/module-pool.cpp,reconstructed,compiles,medium,o55-glib-1,"role: merge first run of adjacent free slots; build: MISMATCH (compiler-level: key spill/reload, scheduling, struct-copy order)",2026-12-11T03:29:26
 0x08c4120,,,,gamelib/render,src/shared/gamelib/render/particle/module-pool.cpp,reconstructed,compiles,medium,o55-glib-1,"role: effect desc by name unless its module is in table +0x50; build: MISMATCH (compiler-level: key spill/reload, scheduling, struct-copy order)",2026-12-11T03:29:26
 0x08c4200,,,,gamelib/render,src/shared/gamelib/render/particle/module-pool.cpp,reconstructed,compiles,medium,o55-glib-1,"role: B symbol by name unless its module is in table +0x50; build: MISMATCH (compiler-level: key spill/reload, scheduling, struct-copy order)",2026-12-11T03:29:26
@@ -12552,6 +12647,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x08c7950,,,,gamelib/render/particle,src/shared/gamelib/render/particle/particle.cpp,reconstructed,compiles,,render-41,,2026-12-11T18:29:40
 0x08c7e90,,,,gamelib/render/particle,src/shared/gamelib/render/particle/particle.cpp,reconstructed,compiles,,render-41,,2026-12-11T18:20:30
 0x08c8170,,,,gamelib/render/particle,src/shared/gamelib/render/particle/particle.cpp,reconstructed,compiles,,render-41,,2026-12-11T18:37:01
+0x08c8630,,,,gamelib/render/particle,src/shared/gamelib/render/particle/particle.cpp,reconstructed,compiles,,render-84,"UpdateEvents [assert function name 'UpdateEvents' and text 'Unhandled event type ... in Game UpdateEvents()!']; game event pass of the particle manager (types 0,1,2,4,5)",2026-12-12T11:12:26
 0x08c9b00,SpawnGroup,string-evidence,,gamelib/render/particle,src/shared/gamelib/render/particle/particle.cpp,reconstructed,compiles,medium,render-41,evidence: __FUNCTION__ string 'SpawnGroup' passed with file 'particle.cpp' at 0x8c9dee; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-11T18:28:51
 0x08ca140,,,void sub_08ca140(Unk_ParticleMgr* pMgr),gamelib/render/particle,src/shared/gamelib/render/particle/particle.cpp,reconstructed,compiles,,render-58,,2026-12-11T23:39:45
 0x08ca820,,,,gamelib/render/particle,src/shared/gamelib/render/particle/particle.cpp,reconstructed,compiles,,render-41,,2026-12-11T18:22:53
@@ -14513,6 +14609,22 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x09f1860,,,"void Unk_AnimStateInstanceTrack::sub_09f1860(const Locator& from, const Locator& to)",ndlib/anim,src/shared/ndlib/anim/anim-state-instance-track.cpp,reconstructed,compiles,medium,o55-ndanim-2,role: apply sub_09f1600 to each instance bound frame (inlined); build: MISMATCH (same as 0x9f1600),2026-12-09T07:17:44
 0x09f3910,RetargetAnimUsingBatchMgr,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'RetargetAnimUsingBatchMgr' passed with file 'retarget-util.cpp' at 0x9f3ba3; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x09f3d50,RetargetAnim,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'RetargetAnim' passed with file 'retarget-util.cpp' at 0x9f3da6; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x09f3f70,,,"static bool sub_09f3f70(char* buf, size_t size, const char* fmt, ...)",ndlib/anim,src/unsorted/tu_1109.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:25
+0x09f4030,,,"static bool sub_09f4030(const char* file, int line, bool result, const char* fmt, ...)",ndlib/anim,src/unsorted/tu_1109.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:25
+0x09f4150,,,void sub_09f4150(),ndlib/anim,src/unsorted/tu_1109.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:25
+0x09f4170,,,void sub_09f4170(Unk_MeshAoTableListener* pListener),ndlib/anim,src/unsorted/tu_1109.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:25
+0x09f41a0,,,void sub_09f41a0(Unk_MeshAoTableListener* pListener),ndlib/anim,src/unsorted/tu_1109.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:25
+0x09f41c0,,,Unk_MeshAoRecord* sub_09f41c0(uint32_t meshId),ndlib/anim,src/unsorted/tu_1109.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:25
+0x09f4220,,,Unk_MeshAoRecord* sub_09f4220(const Unk_MeshAoInfo* pInfo),ndlib/anim,src/unsorted/tu_1109.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:25
+0x09f4270,,,Unk_MeshAoInfo* sub_09f4270(uint32_t meshId),ndlib/anim,src/unsorted/tu_1109.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:25
+0x09f42d0,,,void sub_09f42d0(const Unk_MeshAoInfo* pInfo),ndlib/anim,src/unsorted/tu_1109.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:25
+0x09f4330,,,void sub_09f4330(Unk_MeshAoInfo* pInfo),ndlib/anim,src/unsorted/tu_1109.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:25
+0x09f4390,,,int32_t sub_09f4390(uint32_t packageId),ndlib/anim,src/unsorted/tu_1109.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:25
+0x09f43f0,,,"void sub_09f43f0(Unk_GfxDevice* pDevice, Unk_MeshAoInfo* pInfo, const char* pPackageName)",ndlib/anim,src/unsorted/tu_1109.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:25
+0x09f46a0,,,"void sub_09f46a0(void* pInfoArg, void* pPackageName)",ndlib/anim,src/unsorted/tu_1109.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:25
+0x09f4820,,,void Unk_MeshAoTableListener::OnLogin(Unk_MeshAoRecord* pRecord),ndlib/anim,src/unsorted/tu_1109.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:25
+0x09f4830,,,void Unk_MeshAoTableListener::OnLogout(const Unk_MeshAoRecord* pRecord),ndlib/anim,src/unsorted/tu_1109.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:25
+0x09f4840,,,void sub_09f4840(),ndlib/anim,src/unsorted/tu_1109.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:25
 0x09f4860,,,"int (char* buf, size_t size, const char* fmt, ...)",,src/shared/ndlib/anim/anim-node-library.cpp,reconstructed,compiles,,opus55-nav-1,TU-local copy of the static snprintf helper (ND_TU_STATIC_HELPERS),2026-12-09T03:40:12
 0x09f4920,,,"bool (const char* file, int line, bool result, const char* fmt, ...)",,src/shared/ndlib/anim/anim-node-library.cpp,reconstructed,compiles,,opus55-nav-1,TU-local copy of the static assert-message helper (ND_TU_STATIC_HELPERS),2026-12-09T03:40:12
 0x09f4a40,,,"void (void* pUnused, uint32_t typeId, uint32_t key, void* pData)",,src/shared/ndlib/anim/anim-node-library.cpp,reconstructed,compiles,,opus55-nav-1,registers into the global library g_172a850 (inlined Register); first argument unused; callers are node-type registrations [I],2026-12-09T03:40:12
@@ -15044,7 +15156,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0a3a340,,,void Unk_0a39a40::sub_0a3a340(),ndlib/fx,src/shared/ndlib/fx/wetfx.cpp,reconstructed,emulation-tested,medium,o55-ndfx-2,"role: collect the kicked probes, advance the slot index mod 3, clear counters; build: MATCH* (clang 3.8.1)",2026-12-10T10:50:57
 0x0a3a3f0,,,void Unk_0a39a40::sub_0a3a3f0(const U8* pFrame),ndlib/fx,src/shared/ndlib/fx/wetfx.cpp,reconstructed,compiles,medium,o55-ndfx-2,role: copy the 300 read-back values of the frame's slot; build: MATCH* (clang 3.8.1),2026-12-10T10:50:35
 0x0a3a6d0,,,bool sub_0a3a6d0(float v),ndlib/fx,src/shared/ndlib/fx/wetfx.cpp,reconstructed,emulation-tested,medium,o55-ndfx-2,role: v > 0.5; build: MATCH* (clang 3.8.1 and default),2026-12-10T10:50:39
-0x0a3a6e0,UpdateWetness,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'UpdateWetness' passed with file 'wetfx.cpp' at 0xa3a81b; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0a3a6e0,UpdateWetness,string-evidence,,ndlib/fx,src/shared/ndlib/fx/wetfx.cpp,reconstructed,compiles,medium,render-85,evidence: __FUNCTION__ string 'UpdateWetness' passed with file 'wetfx.cpp' at 0xa3a81b; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-12T11:16:12
 0x0a3c020,,,,ndlib/fx,src/unsorted/tu_1166.cpp,reconstructed,compiles,,render-42,,2026-12-11T23:14:10
 0x0a3c0e0,,,,ndlib/fx,src/unsorted/tu_1166.cpp,reconstructed,compiles,,render-42,,2026-12-11T23:14:10
 0x0a3c200,,,,ndlib/fx,src/unsorted/tu_1166.cpp,reconstructed,compiles,,render-42,,2026-12-11T23:14:10
@@ -15097,6 +15209,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0a40d40,,,,ndlib/fx,src/shared/ndlib/fx/lensflare.cpp,reconstructed,compiles,,render-42,,2026-12-11T18:41:42
 0x0a40f60,,,,ndlib/fx,src/shared/ndlib/fx/lensflare.cpp,reconstructed,compiles,,render-42,,2026-12-11T18:41:42
 0x0a41410,,,,ndlib/fx,src/shared/ndlib/fx/lensflare.cpp,reconstructed,compiles,,render-42,,2026-12-11T18:25:35
+0x0a41440,,,,ndlib/fx,src/shared/ndlib/fx/lensflare.cpp,reconstructed,compiles,,render-75,,2026-12-12T04:16:42
 0x0a421e0,,,,ndlib/fx,src/shared/ndlib/fx/lensflare.cpp,reconstructed,compiles,,render-42,,2026-12-11T18:41:42
 0x0a42560,,,,ndlib/fx,src/shared/ndlib/fx/lensflare.cpp,reconstructed,compiles,,render-42,,2026-12-11T18:25:35
 0x0a42590,,,,ndlib/fx,src/shared/ndlib/fx/lensflare.cpp,reconstructed,compiles,,render-42,,2026-12-11T18:25:35
@@ -15528,11 +15641,14 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0a5cc70,,,void sub_0a5cc70(Process* p),ndlib/lights,src/shared/ndlib/lights/process-light.cpp,reconstructed,emulation-tested,medium,o55-ndfx-2,"role: queue a process handle for a deferred kill (8 slots g_1757b70, counter g_1757bf0); build: MISMATCH (address computed before the NULL test)",2026-12-10T11:03:06
 0x0a5ccc0,,,void sub_0a5ccc0(),ndlib/lights,src/shared/ndlib/lights/process-light.cpp,reconstructed,emulation-tested,medium,o55-ndfx-2,role: kill the queued handles (at most 8) and reset the counter; called by ExecuteProcesses; build: MISMATCH (register allocation),2026-12-10T11:03:06
 0x0a5cd30,,,void ProcessDynLight::vf_70(),ndlib/lights,src/shared/ndlib/lights/process-light.cpp,matched,byte-matched,medium,o55-ndfx-2,role: initial state: Off when field_445 else On; build: MATCH (clang 3.8.1),2026-12-10T11:02:38
+0x0a5cd50,,,I32 ProcessDynLight::vf_60(Unk_ProcessSpawnInfo* pInfo),ndlib/lights,src/shared/ndlib/lights/process-light.cpp,reconstructed,compiles,,render-90,,2026-12-12T12:14:40
+0x0a5e2b0,,,void ProcessDynLight::sub_0a5e2b0(const void* pScript),ndlib/lights,src/shared/ndlib/lights/process-light.cpp,reconstructed,compiles,,render-90,,2026-12-12T12:14:40
 0x0a5e630,ProcessDynLight::ProcessDynLight,string-evidence,ProcessDynLight::ProcessDynLight(),ndlib/lights,src/shared/ndlib/lights/process-light.cpp,reconstructed,compiles,medium,o55-ndfx-2,"evidence: constructor: installs vtable 0x14ec580 (type 'ProcessDynLight' per its type record) and is called on the new object by 1 factory/subclass constructor(s); role: constructor (NdGameObject base, field init); build: MATCH* (clang 3.8.1)",2026-12-10T11:02:57
 0x0a5e6d0,ProcessDynLight::~ProcessDynLight,string-evidence,ProcessDynLight::~ProcessDynLight(),ndlib/lights,src/shared/ndlib/lights/process-light.cpp,reconstructed,compiles,medium,o55-ndfx-2,evidence: vtable 0x14ec580 slot 0 is the complete-object destructor (D1): slot 1 ends in a tail call to the deallocator sub_0c81050; vtable named by: type record 0x1757c00 name 'ProcessDynLight' parent 'NdGameObject'; inlined constructor in factory sub_0a60130; sizeof=0x5a0; role: destructor: write the light values back into the level's static light table record by type; build: MISMATCH (store order of one 12-byte copy),2026-12-10T11:02:57
 0x0a5e870,ProcessDynLight::~ProcessDynLight [deleting],string-evidence,ProcessDynLight::~ProcessDynLight() [deleting],ndlib/lights,src/shared/ndlib/lights/process-light.cpp,reconstructed,compiles,medium,o55-ndfx-2,evidence: vtable 0x14ec580 slot 1 is the deleting destructor (D0): slot 1 ends in a tail call to the deallocator sub_0c81050; vtable named by: type record 0x1757c00 name 'ProcessDynLight' parent 'NdGameObject'; inlined constructor in factory sub_0a60130; sizeof=0x5a0; role: deleting destructor; build: MATCH* (default clang),2026-12-10T11:02:57
 0x0a5e890,,,void ProcessDynLight::vf_1a8(U64 a1),ndlib/lights,src/shared/ndlib/lights/process-light.cpp,reconstructed,compiles,medium,o55-ndfx-2,"role: base vf_1a8, then remember the process owning a1 (sub_0a6c2d0) and whether its handle is valid; build: MISMATCH (branch merging)",2026-12-10T11:02:38
 0x0a5e950,,,"void ProcessDynLight::vf_10(I64 delta, uintptr_t lo, uintptr_t hi)",ndlib/lights,src/shared/ndlib/lights/process-light.cpp,reconstructed,compiles,medium,o55-ndfx-2,"role: relocate +0x588 / +0x558, then NdGameObject::vf_10; build: MATCH* (clang 3.8.1)",2026-12-10T11:02:38
+0x0a5e9a0,,,void ProcessDynLight::sub_0a5e9a0(),ndlib/lights,src/shared/ndlib/lights/process-light.cpp,reconstructed,compiles,,render-90,,2026-12-12T12:14:40
 0x0a5fd10,,,void ProcessDynLight::vf_78(Unk_Event* pEvent),ndlib/lights,src/shared/ndlib/lights/process-light.cpp,reconstructed,compiles,medium,o55-ndfx-2,"role: event handler (flags, move to a locator, run a script, apply +0x3e0 locator); build: MISMATCH",2026-12-10T11:02:38
 0x0a5fe50,,,void ProcessDynLight::vf_128(),ndlib/lights,src/shared/ndlib/lights/process-light.cpp,matched,byte-matched,medium,o55-ndfx-2,role: empty; build: MATCH (default clang and clang 3.8.1),2026-12-10T11:02:38
 0x0a5fe60,,,void ProcessDynLight::On::Enter(),ndlib/lights,src/shared/ndlib/lights/process-light.cpp,reconstructed,compiles,medium,o55-ndfx-2,"role: start the on sounds (one kept as a handle), timer = on time in mode 0xe8b3d8ff; build: MISMATCH",2026-12-10T11:02:38
@@ -15552,6 +15668,15 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0a60300,,,void ProcessDynLight::Off::Enter(),ndlib/lights,src/shared/ndlib/lights/process-light.cpp,reconstructed,compiles,medium,o55-ndfx-2,"role: start the off sound, timer = off time in mode 0xe8b3d8ff; build: MISMATCH",2026-12-10T11:02:38
 0x0a60390,,,void ProcessDynLight::Off::Update(),ndlib/lights,src/shared/ndlib/lights/process-light.cpp,reconstructed,compiles,medium,o55-ndfx-2,"role: fade out, timed switch On, light update; build: MATCH* (clang 3.8.1)",2026-12-10T11:02:38
 0x0a60430,,,,ndlib/lights,src/shared/ndlib/lights/process-light.cpp,reconstructed,compiles,medium,o55-ndfx-2,"role: static initialiser: kill list, type ProcessDynLight (parent NdGameObject, 0x10000), states On / Off (priority 6); build: MISMATCH",2026-12-10T11:02:38
+0x0a605a0,,,,ndlib/lights,src/unsorted/tu_1190.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:18:59
+0x0a60660,,,,ndlib/lights,src/unsorted/tu_1190.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:18:59
+0x0a60780,,,,ndlib/lights,src/unsorted/tu_1190.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:18:59
+0x0a607a0,,,,ndlib/lights,src/unsorted/tu_1190.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:18:59
+0x0a607c0,,,,ndlib/lights,src/unsorted/tu_1190.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:18:59
+0x0a607f0,,,,ndlib/lights,src/unsorted/tu_1190.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:18:59
+0x0a60830,,,,ndlib/lights,src/unsorted/tu_1190.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:18:59
+0x0a60990,,,,ndlib/lights,src/unsorted/tu_1190.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:18:59
+0x0a60c20,,,,ndlib/lights,src/unsorted/tu_1190.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:18:59
 0x0a60cf0,,,,ndlib/lights,src/shared/ndlib/lights/god-ray-emitter.cpp,reconstructed,compiles,,o55-ndfx-1,role: per-TU static vsnprintf helper (ND_TU_STATIC_HELPERS); build: MISMATCH (known helper pair),2026-12-09T14:46:41
 0x0a60db0,,,,ndlib/lights,src/shared/ndlib/lights/god-ray-emitter.cpp,reconstructed,emulation-tested,,o55-ndfx-1,role: per-TU static assertion printer (ND_TU_STATIC_HELPERS); build: MATCH* (clang 3.8.1),2026-12-09T14:54:50
 0x0a60ed0,RegionEntered,string-evidence,void RegionEntered(Unk_Region* pRegion),ndlib/lights,src/shared/ndlib/lights/god-ray-emitter.cpp,reconstructed,emulation-tested,medium,o55-ndfx-1,"role: send 0x3d4eeb79 to processes named by the region's 0xcbf8d2ce tags; build: MISMATCH (store scheduling, one stack slot offset)",2026-12-09T14:54:50
@@ -15580,21 +15705,45 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0a61c90,,,void GodRayEmitter::Off::Enter(),ndlib/lights,src/shared/ndlib/lights/god-ray-emitter.cpp,matched,byte-matched,,o55-ndfx-1,role: empty Enter; build: MATCH,2026-12-09T14:46:41
 0x0a61ca0,,,void GodRayEmitter::Off::Update(),ndlib/lights,src/shared/ndlib/lights/god-ray-emitter.cpp,matched,byte-matched,,o55-ndfx-1,role: empty Update; build: MATCH,2026-12-09T14:46:41
 0x0a61cb0,,,,ndlib/lights,src/shared/ndlib/lights/god-ray-emitter.cpp,reconstructed,compiles,,o55-ndfx-1,"role: static initialiser: type GodRayEmitter, states Active/Off; build: MISMATCH (body emitted through the Unk_Init1191 constructor, project idiom)",2026-12-09T14:46:41
-0x0a62370,LightFuncManagerEvaluateLightFuncs,string-evidence,,,,named,none,medium,lead,"evidence: job-name record 0x1757dc0 built at 0xa627f9 by sub_0002570(rec,'LightFuncManagerEvaluateLightFuncs',entry); layout +0 name,+8 entry,+0x10 next (list head 0x1aa4758); entry-point identifier assumed equal to the registered name",2026-12-08T07:20:16
+0x0a61da0,,,,ndlib/lights,src/unsorted/tu_1192.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:16
+0x0a61e60,,,,ndlib/lights,src/unsorted/tu_1192.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:16
+0x0a61f80,,,,ndlib/lights,src/unsorted/tu_1192.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:16
+0x0a61f90,,,,ndlib/lights,src/unsorted/tu_1192.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:16
+0x0a61fc0,,,,ndlib/lights,src/unsorted/tu_1192.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:16
+0x0a62010,,,,ndlib/lights,src/unsorted/tu_1192.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:16
+0x0a620d0,,,,ndlib/lights,src/unsorted/tu_1192.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:16
+0x0a620e0,,,,ndlib/lights,src/unsorted/tu_1192.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:16
+0x0a620f0,,,,ndlib/lights,src/unsorted/tu_1192.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:16
+0x0a62190,,,,ndlib/lights,src/unsorted/tu_1192.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:16
+0x0a62200,,,,ndlib/lights,src/unsorted/tu_1192.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:16
+0x0a62250,,,,ndlib/lights,src/unsorted/tu_1192.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:16
+0x0a622a0,,,,ndlib/lights,src/unsorted/tu_1192.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:16
+0x0a62310,,,,ndlib/lights,src/unsorted/tu_1192.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:16
+0x0a62370,LightFuncManagerEvaluateLightFuncs,string-evidence,,ndlib/lights,src/unsorted/tu_1192.cpp,reconstructed,compiles,medium,render-93,"evidence: job-name record 0x1757dc0 built at 0xa627f9 by sub_0002570(rec,'LightFuncManagerEvaluateLightFuncs',entry); layout +0 name,+8 entry,+0x10 next (list head 0x1aa4758); entry-point identifier assumed equal to the registered name",2026-12-12T12:19:16
+0x0a625e0,,,,ndlib/lights,src/unsorted/tu_1192.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:16
+0x0a62670,,,,ndlib/lights,src/unsorted/tu_1192.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:16
+0x0a627d0,,,,ndlib/lights,src/unsorted/tu_1192.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:16
 0x0a62800,,,,ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,reconstructed,compiles,medium,o55-ndfx-2,role: per-TU static vsnprintf helper (ND_TU_STATIC_HELPERS); build: MISMATCH (known helper pair),2026-12-10T10:56:54
 0x0a628c0,,,,ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,reconstructed,emulation-tested,medium,o55-ndfx-2,role: per-TU static assert-message helper (ND_TU_STATIC_HELPERS); build: MATCH* (clang 3.8.1),2026-12-10T10:57:00
 0x0a629e0,,,"Unk_LightFade sub_0a629e0(float* pFade0, float* pFade1, const float* pDist, const Unk_LightFade* pA, const Unk_LightFade* pB)",ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,reconstructed,compiles,medium,o55-ndfx-2,"role: pick the light's fade ranges (A unless (0,0), else B), scale range 1 by 0.3/1.0 (render option), write fades of the distance; build: MISMATCH",2026-12-10T10:56:54
 0x0a62c60,,,"void sub_0a62c60(const Unk_RuntimeLight* pLight, const Unk_LocalShadowInfo* pInfo, Unk_RenderCamera* pCam)",ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,reconstructed,compiles,medium,o55-ndfx-2,"role: set up a light's local-shadow camera (near/far, tanf of half angle for type 2), 'Light found with zero radius'; build: MISMATCH (original keeps near/far as splatted vectors)",2026-12-10T10:56:54
+0x0a62e10,,,void sub_0a62e10(Unk_RuntimeLight* pLight),ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,reconstructed,compiles,,render-91,,2026-12-12T12:12:41
 0x0a63100,,,"void sub_0a63100(Unk_LightCullFrustum* pFrustum, Unk_RenderCamera* pCam, float farDist)",ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,reconstructed,emulation-tested,medium,o55-ndfx-2,role: update the camera and build side/near/far culling planes at +0x540; build: MATCH* (clang 3.8.1),2026-12-10T10:57:00
 0x0a63190,,,void sub_0a63190(Unk_RuntimeLightList* pList),ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,reconstructed,emulation-tested,medium,o55-ndfx-2,role: copy each light's +0xe0 vector into the list's +0x20 array; build: MISMATCH (loop exit jb vs jne),2026-12-10T10:57:00
 0x0a631d0,,,"void sub_0a631d0(const Unk_RuntimeLightList* pList, U32* pIndex, Unk_Vec4f* pDist, U8 kind)",ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,reconstructed,compiles,medium,o55-ndfx-2,role: farthest light (m_7c) whose shadow kind differs; build: MISMATCH (light array reloaded per iteration),2026-12-10T10:56:54
+0x0a63240,,,"void sub_0a63240(Unk_RuntimeLightList* pList, uint8_t* pObj, uint8_t flag, Unk_RenderViewCtx* pView)",ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,reconstructed,compiles,,render-91,,2026-12-12T12:12:41
+0x0a638b0,,,"void sub_0a638b0(Unk_RuntimeLightList* pList, const Unk_RenderViewCtx* pView, const Unk_PointLightDesc* pDesc, U8 flag)",ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,reconstructed,compiles,,render-91,,2026-12-12T12:12:41
+0x0a63ff0,,,"void sub_0a63ff0(Unk_RuntimeLightList* pList, const Unk_RenderViewCtx* pView, const Unk_ConeLightDesc* pDesc, U8 flag)",ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,reconstructed,compiles,,render-92,,2026-12-12T12:15:43
+0x0a64e10,,,"void sub_0a64e10(Unk_RuntimeLightList* pList, const Unk_RenderViewCtx* pView, const Unk_ConeLightDesc* pDesc, U8 flag)",ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,reconstructed,compiles,,render-92,,2026-12-12T12:15:43
 0x0a65c20,ApplyForLightIndex,string-evidence,"U32 ApplyForLightIndex(Unk_RuntimeLightList* pList, const Unk_Vec4f* pDist, U32 kind)",ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,reconstructed,compiles,medium,o55-ndfx-2,"role: add a 0x260-byte light with a shadow kind; past 32 kinds the farthest gives its kind up; name: assert function name 'ApplyForLightIndex' with file runtime-lights.cpp at 0xa65d52; build: MISMATCH (loop form, register allocation)",2026-12-10T10:56:54
 0x0a65e80,,,U32 sub_0a65e80(),ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,matched,byte-matched,medium,o55-ndfx-2,role: returns 0x20 (no direct callers; return type UNRESOLVED); build: MATCH (default clang and clang 3.8.1),2026-12-10T10:56:54
 0x0a65e90,,,bool sub_0a65e90(),ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,matched,byte-matched,medium,o55-ndfx-2,role: returns true (no direct callers); build: MATCH (default clang and clang 3.8.1),2026-12-10T10:56:54
 0x0a65ea0,,,bool sub_0a65ea0(const Unk_0a65ea0Obj* p),ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,reconstructed,compiles,medium,o55-ndfx-2,role: object's +0x780 index set and equal to the frame's (+0xe8)->+0x1e8 (or that is -1); build: MATCH* (clang 3.8.1),2026-12-10T10:56:54
 0x0a65ef0,,,void sub_0a65ef0(),ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,matched,byte-matched,medium,o55-ndfx-2,role: empty (no direct callers); build: MATCH (default clang and clang 3.8.1),2026-12-10T10:56:54
 0x0a65f00,,,U32 sub_0a65f00(),ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,matched,byte-matched,medium,o55-ndfx-2,role: returns 0 (no direct callers; return type UNRESOLVED); build: MATCH (default clang and clang 3.8.1),2026-12-10T10:56:54
+0x0a65f10,,,"void sub_0a65f10(Unk_RuntimeLightList* pList, const Unk_RenderViewCtx* pView, const Unk_BoxLightDesc* pDesc, U8 flag)",ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,reconstructed,compiles,,render-91,,2026-12-12T12:12:41
 0x0a66580,,,"void sub_0a66580(Unk_Vec4f* pOut, const Unk_Vec4f* pA, const Unk_Vec4f* pB)",ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,reconstructed,compiles,medium,o55-ndfx-2,"role: eight sign-flipped (x, z) copies of two vectors, w = 0; build: MISMATCH (shuffle selection)",2026-12-10T10:56:54
+0x0a666a0,,,"void sub_0a666a0(Unk_RuntimeLightList* pList, const Unk_RenderViewCtx* pView, U32 unread, const Unk_Vec4f* pCorners, const Unk_Vec4f* pVec, bool useDistance, float depth, float intensity, float fadeInStart, float fadeInEnd, float fadeOutEnd, float fadeOutStart)",ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,reconstructed,compiles,,render-92,,2026-12-12T12:15:43
 0x0a672d0,,,bool sub_0a672d0(),ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,matched,byte-matched,medium,o55-ndfx-2,role: returns true (no direct callers); build: MATCH (default clang and clang 3.8.1),2026-12-10T10:56:54
 0x0a672e0,,,void sub_0a672e0(),ndlib/lights,src/shared/ndlib/lights/runtime-lights.cpp,matched,byte-matched,medium,o55-ndfx-2,"role: empty, called by DoLightCullingAndLocalShadowResolve; build: MATCH (default clang and clang 3.8.1)",2026-12-10T10:56:54
 0x0a672f0,,,,ndlib/lights,src/shared/ndlib/lights/dynamic-light-game-interface.cpp,reconstructed,compiles,,o55-ndfx-3,role: per-TU static vsnprintf helper (ND_TU_STATIC_HELPERS); build: MISMATCH (shared helper macro),2026-12-10T15:40:49
@@ -15630,6 +15779,12 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0a69e80,,,,ndlib/lights,src/shared/ndlib/lights/dynamic-light-game-interface.cpp,reconstructed,compiles,,o55-ndfx-3,role: set script light colour (set-dynamic-light-color); build: MATCH* (3.8.1),2026-12-10T15:40:49
 0x0a69ed0,,,,ndlib/lights,src/shared/ndlib/lights/dynamic-light-game-interface.cpp,reconstructed,compiles,,o55-ndfx-3,role: UpdateGameLights on the global manager; build: MATCH* (3.8.1),2026-12-10T15:40:49
 0x0a69ef0,,,,ndlib/lights,src/shared/ndlib/lights/dynamic-light-game-interface.cpp,reconstructed,compiles,,o55-ndfx-3,role: static initialiser of g_1758570 (manager ctor inlined); build: MATCH* (3.8.1),2026-12-10T15:40:49
+0x0a69f30,,,,ndlib,src/unsorted/tu_1195.cpp,reconstructed,compiles,,render-101,,2026-12-12T13:04:48
+0x0a69ff0,,,,ndlib,src/unsorted/tu_1195.cpp,reconstructed,compiles,,render-101,,2026-12-12T13:04:48
+0x0a6a110,,,"void sub_0a6a110(void* pList, U32 id, const Unk_Vec4* pCorners, const Unk_Vec4* pColor, float a, float b, float c, float d, float e, float f, bool flag)",ndlib,src/unsorted/tu_1195.cpp,reconstructed,compiles,,render-101,,2026-12-12T13:04:48
+0x0a6a190,,,"void sub_0a6a190(uint8_t* pGodRays, Unk_RenderViewCtx* pView, uint32_t count, void* pQuads)",ndlib,src/unsorted/tu_1195.cpp,reconstructed,compiles,,render-101,,2026-12-12T13:04:48
+0x0a6a220,,,void sub_0a6a220(U32* pCount),ndlib,src/unsorted/tu_1195.cpp,reconstructed,compiles,,render-101,,2026-12-12T13:04:48
+0x0a6a250,,,void sub_0a6a250(),ndlib,src/unsorted/tu_1195.cpp,reconstructed,compiles,,render-101,,2026-12-12T13:04:48
 0x0a6a260,,,,ndlib/ndphys,src/shared/ndlib/ndphys/wind.cpp,reconstructed,compiles,,o55-gphys-5,role: TU-local bounded vsnprintf helper (ND_TU_STATIC_HELPERS); build: MATCH* (3.8.1),2026-12-09T19:18:18
 0x0a6a320,,,,ndlib/ndphys,src/shared/ndlib/ndphys/wind.cpp,reconstructed,emulation-tested,,o55-gphys-5,role: TU-local assertion printer (ND_TU_STATIC_HELPERS); build: MATCH* (3.8.1),2026-12-09T19:18:32
 0x0a6a440,Unk_SphereWind::AddToMovedList,string-evidence,,ndlib/ndphys,src/shared/ndlib/ndphys/wind.cpp,reconstructed,emulation-tested,,o55-gphys-5,evidence: assert function string 'AddToMovedList' (0x1165941); role: append to the 16-entry moved list; build: MATCH* (3.8.1),2026-12-09T19:18:32
@@ -16432,6 +16587,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0aa5680,,,,ndlib/render,src/unsorted/tu_1238.cpp,reconstructed,compiles,,render-45,,2026-12-11T23:23:59
 0x0aa56b0,,,,ndlib/render,src/unsorted/tu_1238.cpp,reconstructed,compiles,,render-45,,2026-12-11T23:23:59
 0x0aa56e0,,,,ndlib/render,src/unsorted/tu_1238.cpp,reconstructed,compiles,,render-45,,2026-12-11T23:23:59
+0x0aa5810,,,"Unk_179ca70Entry sub_0aa5810(const Unk_179ca70* pMgr, uint32_t view)",ndlib/render,src/unsorted/tu_1238.cpp,reconstructed,compiles,,render-73,,2026-12-12T04:14:28
 0x0aa64e0,,,,ndlib/render,src/unsorted/tu_1238.cpp,reconstructed,compiles,,render-45,,2026-12-11T23:23:59
 0x0aa64f0,,,,ndlib/render,src/unsorted/tu_1238.cpp,reconstructed,compiles,,render-45,,2026-12-11T23:23:59
 0x0aa6500,,,,ndlib/render,src/unsorted/tu_1238.cpp,reconstructed,compiles,,render-45,,2026-12-11T23:23:59
@@ -16921,6 +17077,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0ad3ff0,,,"void Unk_FgListFilter::Filter(Unk_FgInstanceList* pOut, uint32_t a, uint32_t b, const Unk_Vec4f* pPos)",ndlib/render,src/unsorted/tu_1269.cpp,reconstructed,compiles,,render-44,,2026-12-11T23:28:56
 0x0ad4030,,,,ndlib/render,src/unsorted/tu_1270.cpp,reconstructed,compiles,,render-1,,2026-12-11T23:23:34
 0x0ad40f0,,,,ndlib/render,src/unsorted/tu_1270.cpp,reconstructed,compiles,,render-1,,2026-12-11T23:23:34
+0x0ad4210,,,,ndlib/render,src/unsorted/tu_1270.cpp,reconstructed,compiles,,render-69,,2026-12-12T04:16:23
 0x0adb4e0,,,,ndlib/render,src/unsorted/tu_1270.cpp,reconstructed,compiles,,render-1,,2026-12-11T23:23:34
 0x0adc0d0,,,,ndlib/render,src/shared/ndlib/render/vis-probe.cpp,reconstructed,compiles,,o55-rnd-1,per-TU vsnprintf helper; build: MISMATCH (helper copy),2026-12-09T19:16:10
 0x0adc190,,,,ndlib/render,src/shared/ndlib/render/vis-probe.cpp,reconstructed,emulation-tested,,o55-rnd-1,per-TU assert printer helper; build: MATCH* clang 3.8.1,2026-12-09T19:16:12
@@ -17549,6 +17706,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0b17660,,,,ndlib/render/lighting,src/shared/ndlib/render/lighting/light-rendering-win.cpp,reconstructed,compiles,,render-1,,2026-12-10T16:06:41
 0x0b176b0,,,,ndlib/render/lighting,src/shared/ndlib/render/lighting/light-rendering-win.cpp,reconstructed,compiles,,render-1,,2026-12-10T16:06:41
 0x0b17710,,,,ndlib/render/lighting,src/shared/ndlib/render/lighting/light-rendering-win.cpp,reconstructed,compiles,,render-1,,2026-12-10T16:06:41
+0x0b17810,,,,ndlib/render/lighting,src/shared/ndlib/render/lighting/light-rendering-win.cpp,reconstructed,compiles,,render-70,,2026-12-12T04:19:54
 0x0b1d100,,,,ndlib/render/lighting,src/unsorted/tu_1304.cpp,reconstructed,compiles,,render-43,,2026-12-11T23:23:57
 0x0b1d1c0,,,,ndlib/render/lighting,src/unsorted/tu_1304.cpp,reconstructed,compiles,,render-43,,2026-12-11T23:23:57
 0x0b1d2e0,,,,ndlib/render/lighting,src/unsorted/tu_1304.cpp,reconstructed,compiles,,render-43,,2026-12-11T23:23:57
@@ -18087,6 +18245,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0b38480,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,"role: free of an AllocateOrbisObject / AllocateOrbisMemoryBuffer object (operator delete under context 0x2e, only when the flag is set)",2026-12-11T00:36:51
 0x0b384d0,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,"role: AllocateOrbisObject<T> instantiation (inlined assert function 'AllocateOrbisObject', line 0x111); pool argument unread",2026-12-11T00:36:51
 0x0b38550,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,"role: free of an AllocateOrbisObject / AllocateOrbisMemoryBuffer object (operator delete under context 0x2e, only when the flag is set)",2026-12-11T00:36:51
+0x0b385a0,,,"void* (void* pPool, uint32_t a)",ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-87,,2026-12-12T12:09:46
 0x0b38620,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,"role: AllocateOrbisObject<T> instantiation (inlined assert function 'AllocateOrbisObject', line 0x111); pool argument unread",2026-12-11T00:36:51
 0x0b38690,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,"role: free of an AllocateOrbisObject / AllocateOrbisMemoryBuffer object (operator delete under context 0x2e, only when the flag is set)",2026-12-11T00:36:51
 0x0b386e0,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,"role: AllocateOrbisObject<T> instantiation (inlined assert function 'AllocateOrbisObject', line 0x111); pool argument unread",2026-12-11T00:36:51
@@ -18101,9 +18260,13 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0b38a80,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,role: pool Allocate for Resource Views,2026-12-11T00:36:51
 0x0b38c40,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,role: free a pooled resource view,2026-12-11T00:36:51
 0x0b38c70,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,role: pool Free for Resource Views,2026-12-11T00:36:51
+0x0b38dd0,,,"const char* (Unk_NdgiDevicePools* pPools, const char* pString, const Unk_AllocContext* pCtx)",ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-87,,2026-12-12T12:09:46
 0x0b38fe0,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,role: pool Add for Strings (line 0x169),2026-12-11T00:36:51
+0x0b391b0,,,"bool (Unk_NdgiSplashTable* t, uint32_t key, uint32_t payload)",ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-87,,2026-12-12T12:09:46
+0x0b39480,,,"void (Unk_NdgiDevicePools* pPools, const char* pString)",ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-87,,2026-12-12T12:09:46
 0x0b39720,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,role: pool Free for Strings,2026-12-11T00:36:51
 0x0b39880,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,,2026-12-11T00:36:51
+0x0b398a0,,,"void (void* p0, void* p1, void* p2)",ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-87,,2026-12-12T12:09:46
 0x0b3a3d0,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,"role: writes <dir>/vram-bufs.csv from the Buffer pool (strings '%s/vram-bufs.csv', 'Name,Size'); keeps the pool locked when fopen fails (original bug)",2026-12-11T00:36:51
 0x0b3a530,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,,2026-12-11T00:36:51
 0x0b3a590,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,,2026-12-11T00:36:51
@@ -18131,16 +18294,26 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0b3aa40,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,,2026-12-11T00:36:51
 0x0b3aa50,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,,2026-12-11T00:38:24
 0x0b3aa60,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,,2026-12-11T00:38:24
+0x0b3aa70,,,void (void),ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-87,,2026-12-12T12:09:46
+0x0b3ac80,,,void (Unk_GfxContext* pGfx),ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-87,,2026-12-12T12:09:46
 0x0b3ae10,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,role: creates the 8-byte holder g_1a38da0 (points at g_1961d20) on first use,2026-12-11T00:38:24
 0x0b3ae70,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,,2026-12-11T00:38:24
+0x0b3ae90,,,"bool (uint8_t flag, void* p)",ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-87,,2026-12-12T12:09:46
+0x0b3b3e0,,,"void (Unk_NdgiMemAllocator<0x4000>* this, void* pMemory, uint64_t size)",ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-87,,2026-12-12T12:09:46
+0x0b3bd00,,,"void (Unk_NdgiMemAllocator<0x100>* this, void* pMemory, uint64_t size)",ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-87,,2026-12-12T12:09:46
 0x0b3c620,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,role: opens the video-out port (sceVideoOutOpen) into g_1a38db0,2026-12-11T00:41:33
+0x0b3c650,,,void* (void* arg),ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-87,,2026-12-12T12:09:46
+0x0b3ca90,,,void (void),ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-87,,2026-12-12T12:09:46
 0x0b3cba0,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,"role: sceVideoOutSetFlipRate from a game setting (+0x2f64), prints failures",2026-12-11T00:41:33
 0x0b3cc00,DoesTvSupportHdr,string-evidence,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,medium,render-2,assert function string 'DoesTvSupportHdr' (line 0x6e6),2026-12-11T00:41:33
 0x0b3cc90,DoesTvSupport4K,string-evidence,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,medium,render-2,assert function string 'DoesTvSupport4K' (line 0x6f1); true when the output is larger than 1920x1080,2026-12-11T00:41:33
-0x0b3cd30,InitSwapChain,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'InitSwapChain' passed with file 'ndgi-orbis-device.cpp' at 0xb3d16d; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0b3cd30,InitSwapChain,string-evidence,"bool (uint32_t a, uint32_t width, uint32_t height, uint32_t format, uint64_t h)",ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,medium,render-87,evidence: __FUNCTION__ string 'InitSwapChain' passed with file 'ndgi-orbis-device.cpp' at 0xb3d16d; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-12T12:09:46
+0x0b3d300,,,"void (uint32_t* pPacket, Unk_NdgiCtxRegCache* pCache)",ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-87,,2026-12-12T12:09:46
+0x0b3d630,,,"void (void** ppCompute, void** ppArg)",ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-87,,2026-12-12T12:09:46
 0x0b3d6a0,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,,2026-12-11T00:41:33
 0x0b3d6d0,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,,2026-12-11T00:41:33
 0x0b3d700,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,,2026-12-11T00:41:33
+0x0b3d750,WaitOnContextDone,string-evidence,"void (int64_t frame, double* pGpuClock)",ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-87,assert function string 'WaitOnContextDone' (line 0x8e5) with file ndgi-orbis-device.cpp at 0xb3d96b,2026-12-12T12:09:46
 0x0b3d9b0,,,,ndlib/render,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-1,,2026-12-11T01:32:28
 0x0b3d9e0,,,,ndlib/render,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-1,,2026-12-11T01:32:28
 0x0b3da10,,,,ndlib/render,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-1,,2026-12-11T01:32:28
@@ -18149,13 +18322,18 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0b3dab0,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,,2026-12-11T00:41:33
 0x0b3daf0,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,,2026-12-11T00:41:33
 0x0b3db30,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,,2026-12-11T00:38:24
+0x0b3db40,,,uint64_t (const uint64_t* pDesc),ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-87,,2026-12-12T12:09:46
+0x0b3de10,,,uint64_t (const uint64_t* pDesc),ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-87,,2026-12-12T12:09:46
 0x0b3df30,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,,2026-12-11T00:38:24
 0x0b3df40,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,role: GPU address of a texture handle (sub_0e08a60 << 8),2026-12-11T00:38:24
 0x0b3df60,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,,2026-12-11T00:38:24
-0x0b3df70,ComputeAlignemt,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'ComputeAlignemt' passed with file 'ndgi-orbis-device.cpp' at 0xb3dfe5; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0b3df70,ComputeAlignemt,string-evidence,uint64_t (const uint64_t* pDesc),ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,medium,render-87,evidence: __FUNCTION__ string 'ComputeAlignemt' passed with file 'ndgi-orbis-device.cpp' at 0xb3dfe5; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-12T12:09:46
 0x0b3e2d0,CreateTextureMap2d,string-evidence,,ndlib/render,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'CreateTextureMap2d' passed with file 'ndgi-orbis-device.cpp' at 0xb3e346; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-11T01:34:12
+0x0b3e360,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-88,,2026-12-12T12:09:13
 0x0b3f400,,,,ndlib/render,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-1,,2026-12-11T01:32:28
+0x0b3f430,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-88,,2026-12-12T12:09:13
 0x0b3f920,,,,ndlib/render,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-1,,2026-12-11T01:32:28
+0x0b3f960,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-88,,2026-12-12T12:09:13
 0x0b3fa80,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,"role: texture handle GetDesc (assert function 'GetDesc', 'm_pNdgiObject', line 0xbf8); kept sub_ name because other TUs call it by placeholder",2026-12-11T00:38:24
 0x0b3fae0,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,"role: texture handle Create (assert function 'Create', line 0xbde 'pSecondTexture') via sub_0b3e360",2026-12-11T00:43:29
 0x0b3fb90,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,"role: texture handle SetDesc (assert function 'SetDesc', 'm_pNdgiObject', line 0xbf2)",2026-12-11T00:38:24
@@ -18163,6 +18341,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0b3fdf0,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,,2026-12-11T00:38:24
 0x0b3fe30,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,,2026-12-11T00:38:24
 0x0b3fe40,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,,2026-12-11T00:43:29
+0x0b3fe70,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-88,,2026-12-12T12:09:13
 0x0b402d0,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,"role: 3D texture handle Create (assert function 'Create', line 0xcab) via sub_0b3fe70",2026-12-11T00:43:29
 0x0b40360,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,role: 3D texture handle SetDesc (line 0xcbd),2026-12-11T00:43:29
 0x0b403c0,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,role: 3D texture handle GetDesc (line 0xcc3),2026-12-11T00:43:29
@@ -18171,15 +18350,19 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0b40550,CreateFeedbackTexture,string-evidence,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,medium,render-2,"assert function string 'CreateFeedbackTexture' (line 0xcea, '!m_pNdgiObject')",2026-12-11T00:43:29
 0x0b40620,FinalizeReadBack,string-evidence,,ndlib/render,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'FinalizeReadBack' passed with file 'ndgi-orbis-device.cpp' at 0xb40691; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-11T01:34:12
 0x0b406c0,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,,2026-12-11T00:45:03
+0x0b406d0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-88,,2026-12-12T12:09:13
 0x0b40af0,,,,ndlib/render,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-1,,2026-12-11T01:34:12
 0x0b40bb0,UpdateMap,string-evidence,,ndlib/render,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'UpdateMap' passed with file 'ndgi-orbis-device.cpp' at 0xb40bfb; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-11T01:34:12
+0x0b40c20,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-88,,2026-12-12T12:09:13
 0x0b41010,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,o55-ndgi-1,"role: texture view (type 3) of a 0xcc3-class texture (inlined AllocateShaderResource); build: MISMATCH (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:29:49
 0x0b410f0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,o55-ndgi-1,"role: Create (lines 0xdcb/0xdcc): texture view into an empty handle; build: MISMATCH (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:29:49
+0x0b41260,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-88,,2026-12-12T12:09:13
 0x0b41620,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,o55-ndgi-1,"role: release a view (types 6/0xa/7 release their pooled texture) and its pool slot; build: MISMATCH (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:29:49
 0x0b41740,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,,2026-12-11T00:45:03
 0x0b41750,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,o55-ndgi-1,"role: NdgiCreateRwBuffer (assert function, lines 0xe0d/0xe11): RW view (type 2) of a 2D texture; build: MISMATCH (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:29:49
 0x0b418c0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,o55-ndgi-1,"role: same code as sub_0b41010 (post-lut UAV); build: MISMATCH (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:29:49
 0x0b419a0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,emulation-tested,,o55-ndgi-1,"role: Create (lines 0xe57/0xe58): RW 2D view into an empty handle via sub_0b41750; build: MISMATCH (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:31:37
+0x0b41a50,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-88,,2026-12-12T12:09:13
 0x0b41e70,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,o55-ndgi-1,"role: Create (lines 0xe77/0xe78): texture view of textureMap3d into an empty handle; build: MISMATCH (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:29:49
 0x0b41fe0,GetVSharp,string-evidence,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,medium,o55-ndgi-1,"role: GetVSharp: V# of a buffer view, Gnm memory type 0x6d; build: MISMATCH (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:29:49
 0x0b420e0,GetVSharpAsReadOnly,string-evidence,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,medium,o55-ndgi-1,"role: GetVSharpAsReadOnly: V# of a buffer view, memory type 0x10 (kResourceMemoryTypeRO); build: MISMATCH (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:29:49
@@ -18187,13 +18370,16 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0b422b0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,o55-ndgi-1,"role: NdgiCreateRwBuffer (assert function, line 0xec4) for buffers, counter index from g_1a38d90; build: MISMATCH (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:29:49
 0x0b423c0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,o55-ndgi-1,"role: Create (line 0xed2): RW buffer view into an empty handle (NdgiCreateRwBuffer inlined); build: MISMATCH (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:29:49
 0x0b42530,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,emulation-tested,,o55-ndgi-1,"role: heap handle holding the mip-0 colour surface of a 2D texture (sub_0b425f0); build: MISMATCH (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:30:06
+0x0b425f0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-88,,2026-12-12T12:09:13
 0x0b42a20,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,emulation-tested,,o55-ndgi-1,"role: mip-0 colour surface into an empty handle; build: MATCH* (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:30:06
 0x0b42ab0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,emulation-tested,,o55-ndgi-1,"role: heap handle holding a colour surface with explicit format/mip/slices; build: MISMATCH (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:30:06
 0x0b42b60,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,emulation-tested,,o55-ndgi-1,"role: colour surface into an empty handle (render-target-mgr); build: MISMATCH (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:31:37
 0x0b42bb0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,o55-ndgi-1,"role: release a colour surface (heap, context 0x2e); build: MATCH* (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:29:49
 0x0b42c00,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,emulation-tested,,o55-ndgi-1,"role: CreateDepthSurface (assert function, line 0x101e): not implemented on Orbis, returns false; build: MATCH* (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:30:06
+0x0b42c70,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-88,,2026-12-12T12:09:13
 0x0b43050,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,o55-ndgi-1,"role: release a depth surface (owned GPU memory first, then the object); build: MISMATCH (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:29:49
 0x0b430f0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,emulation-tested,,o55-ndgi-1,"role: buffer creation through 0xb43120 with a context copy; build: MATCH* (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:30:06
+0x0b43120,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-88,,2026-12-12T12:09:13
 0x0b43500,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,emulation-tested,,o55-ndgi-1,"role: buffer creation into a handle, true on success; build: MATCH* (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:30:06
 0x0b43540,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,,2026-12-11T00:45:03
 0x0b43550,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-2,,2026-12-11T00:45:03
@@ -18240,16 +18426,21 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0b44070,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,matched,byte-matched,,o55-ndgi-1,"role: Unk_NdgiMemAllocatorBase::vf_40, empty (shared by vt_14f07f0 and vt_14f08e0); build: MATCH (clang 3.8.1), MATCH (default clang)",2026-12-11T02:29:54
 0x0b44080,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,o55-ndgi-1,"role: Unk_NdgiMemAllocator<0x4000>::vf_48 allocate -> Allocate(...,false) 0xb444e0; build: MATCH* (clang 3.8.1), MATCH* (default clang)",2026-12-11T02:29:49
 0x0b440a0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,o55-ndgi-1,"role: Unk_NdgiMemAllocator<0x4000> slot +0x50 -> Allocate(...,true); base slot declared void vf_50() (UNRESOLVED); build: MATCH* (clang 3.8.1), MATCH* (default clang)",2026-12-11T02:29:49
+0x0b440c0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-89,,2026-12-12T12:10:42
 0x0b44460,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,matched,byte-matched,,o55-ndgi-1,"role: Unk_NdgiMemAllocator<0x4000>::vf_60 m_numPages != 0; build: MATCH (clang 3.8.1), MATCH (default clang)",2026-12-11T02:29:54
 0x0b44470,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,matched,byte-matched,,o55-ndgi-1,"role: Unk_NdgiMemAllocatorBase::vf_70 -> vf_68 (shared by both vtables); build: MATCH (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:29:54
 0x0b44480,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,matched,byte-matched,,o55-ndgi-1,"role: Unk_NdgiMemAllocator<0x4000>::vf_88 m_start; build: MATCH (clang 3.8.1), MATCH (default clang)",2026-12-11T02:29:54
 0x0b44490,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,matched,byte-matched,,o55-ndgi-1,"role: Unk_NdgiMemAllocator<0x4000>::vf_90 total bytes; build: MATCH (clang 3.8.1), MATCH (default clang)",2026-12-11T02:29:54
 0x0b444a0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,matched,byte-matched,,o55-ndgi-1,"role: Unk_NdgiMemAllocator<0x4000>::vf_a0 m_68 pages in bytes; build: MATCH (clang 3.8.1), MATCH (default clang)",2026-12-11T02:29:54
 0x0b444b0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,matched,byte-matched,,o55-ndgi-1,"role: Unk_NdgiMemAllocator<0x4000>::vf_d0 (tracker vf_48 when field_08); build: MATCH (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:29:54
+0x0b444e0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-89,,2026-12-12T12:10:42
+0x0b44a40,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-89,,2026-12-12T12:10:42
+0x0b45740,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-89,,2026-12-12T12:10:42
 0x0b46660,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,o55-ndgi-1,"role: Unk_NdgiMemAllocator<0x100> deleting destructor (vt_14f08e0 +0x08); build: MATCH* (clang 3.8.1), MATCH* (default clang)",2026-12-11T02:29:49
 0x0b46680,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,matched,byte-matched,,o55-ndgi-1,"role: Unk_NdgiMemAllocator<0x100>::vf_38, empty; build: MATCH (clang 3.8.1), MATCH (default clang)",2026-12-11T02:29:54
 0x0b46690,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,o55-ndgi-1,"role: Unk_NdgiMemAllocator<0x100>::vf_48 allocate -> Allocate(...,false) 0xb46a30; build: MATCH* (clang 3.8.1), MATCH* (default clang)",2026-12-11T02:29:49
 0x0b466b0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,o55-ndgi-1,"role: Unk_NdgiMemAllocator<0x100> slot +0x50 -> Allocate(...,true); base slot declared void vf_50() (UNRESOLVED); build: MATCH* (clang 3.8.1), MATCH* (default clang)",2026-12-11T02:29:49
+0x0b466d0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-89,,2026-12-12T12:10:42
 0x0b46970,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,matched,byte-matched,,o55-ndgi-1,"role: Unk_NdgiMemAllocator<0x100>::vf_60 m_numPages != 0; build: MATCH (clang 3.8.1), MATCH (default clang)",2026-12-11T02:29:54
 0x0b46980,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,matched,byte-matched,,o55-ndgi-1,"role: Unk_NdgiMemAllocator<0x100>::vf_68 pointer range test; build: MATCH (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:29:54
 0x0b469a0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,matched,byte-matched,,o55-ndgi-1,"role: Unk_NdgiMemAllocator<0x100>::vf_88 m_start; build: MATCH (clang 3.8.1), MATCH (default clang)",2026-12-11T02:29:54
@@ -18257,7 +18448,12 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0b469c0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,emulation-tested,,o55-ndgi-1,"role: Unk_NdgiMemAllocator<0x100>::vf_98 m_60 pages in bytes under the lock; build: MATCH* (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:30:06
 0x0b469f0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,matched,byte-matched,,o55-ndgi-1,"role: Unk_NdgiMemAllocator<0x100>::vf_a0 m_68 pages in bytes; build: MATCH (clang 3.8.1), MATCH (default clang)",2026-12-11T02:29:54
 0x0b46a00,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,matched,byte-matched,,o55-ndgi-1,"role: Unk_NdgiMemAllocator<0x100>::vf_d0 (tracker vf_48 when field_08); build: MATCH (clang 3.8.1), MISMATCH (default clang)",2026-12-11T02:29:54
-0x0b48dc0,DelayedClearPages,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'DelayedClearPages' passed with file 'ndgi-orbis-mem-allocator.h' at 0xb48e14; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0b46a30,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-89,,2026-12-12T12:10:42
+0x0b46fe0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-89,,2026-12-12T12:10:42
+0x0b47ce0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-89,,2026-12-12T12:10:42
+0x0b48c00,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-89,,2026-12-12T12:10:42
+0x0b48dc0,DelayedClearPages,string-evidence,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,medium,render-89,evidence: __FUNCTION__ string 'DelayedClearPages' passed with file 'ndgi-orbis-mem-allocator.h' at 0xb48e14; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-12T12:10:42
+0x0b48ed0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,compiles,,render-89,,2026-12-12T12:10:42
 0x0b49040,,,,ndlib/render/ndgi,src/unsorted/tu_1314.cpp,reconstructed,compiles,,render-56,,2026-12-11T23:29:33
 0x0b49100,,,,ndlib/render/ndgi,src/unsorted/tu_1314.cpp,reconstructed,compiles,,render-56,,2026-12-11T23:29:33
 0x0b49220,,,,ndlib/render/ndgi,src/unsorted/tu_1314.cpp,reconstructed,compiles,,render-56,,2026-12-11T23:29:33
@@ -18306,12 +18502,14 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0b4c5f0,,,,ndlib/render/ndgi,src/unsorted/tu_1317.cpp,reconstructed,compiles,,render-56,,2026-12-11T23:34:06
 0x0b4c6b0,,,,ndlib/render/ndgi,src/unsorted/tu_1317.cpp,reconstructed,compiles,,render-56,,2026-12-11T23:34:06
 0x0b4c7d0,,,,ndlib/render/ndgi,src/unsorted/tu_1317.cpp,reconstructed,compiles,,render-56,,2026-12-11T23:34:06
+0x0b4c800,,,const char* sub_0b4c800(int32_t regAddr),ndlib/render/ndgi,src/unsorted/tu_1317.cpp,reconstructed,compiles,,render-73,,2026-12-12T04:14:23
 0x0b4ec60,,,,ndlib/render/ndgi,src/unsorted/tu_1317.cpp,reconstructed,compiles,,render-56,,2026-12-11T23:34:06
 0x0b4eea0,,,,ndlib/render/ndgi,src/unsorted/tu_1317.cpp,reconstructed,compiles,,render-56,,2026-12-11T23:34:06
 0x0b4ef30,,,,ndlib/render/ndgi,src/unsorted/tu_1317.cpp,reconstructed,compiles,,render-56,,2026-12-11T23:34:06
 0x0b4f020,,,,ndlib/render/ndgi,src/unsorted/tu_1317.cpp,reconstructed,compiles,,render-56,,2026-12-11T23:34:06
 0x0b4f300,,,,ndlib/render/ndgi,src/unsorted/tu_1317.cpp,reconstructed,compiles,,render-56,,2026-12-11T23:34:06
 0x0b4f4c0,,,,ndlib/render/ndgi,src/unsorted/tu_1317.cpp,reconstructed,compiles,,render-56,,2026-12-11T23:34:06
+0x0b4f4d0,,,void sub_0b4f4d0(Unk_DrawReplayState* pState),ndlib/render/ndgi,src/unsorted/tu_1317.cpp,reconstructed,compiles,,render-73,,2026-12-12T04:14:23
 0x0b4fb30,,,,ndlib/render/ndgi,src/unsorted/tu_1317.cpp,reconstructed,compiles,,render-56,,2026-12-11T23:34:06
 0x0b4fbc0,,,,ndlib/render/ndgi,src/unsorted/tu_1317.cpp,reconstructed,compiles,,render-56,,2026-12-11T23:34:06
 0x0b4fc50,,,,ndlib/render/ndgi,src/unsorted/tu_1317.cpp,reconstructed,compiles,,render-56,,2026-12-11T23:34:06
@@ -18891,6 +19089,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0b8b920,,,,ndlib/render/post,src/unsorted/tu_1337.cpp,reconstructed,compiles,,render-59,,2026-12-11T23:34:43
 0x0b8ba60,,,,ndlib/render/post,src/unsorted/tu_1337.cpp,reconstructed,compiles,,render-59,,2026-12-11T23:34:43
 0x0b8bbd0,,,,ndlib/render/post,src/unsorted/tu_1337.cpp,reconstructed,compiles,,render-59,,2026-12-11T23:34:43
+0x0b8c520,,,"void sub_0b8c520(Unk_WindowContext* pWin, Unk_GfxContext* pCtx, Unk_RenderViewCtx* pView, const uint8_t* pFrame)",ndlib/render/post,src/unsorted/tu_1337.cpp,reconstructed,compiles,,render-83,,2026-12-12T11:15:49
 0x0b8f210,,,,ndlib/render/post,src/unsorted/tu_1338.cpp,reconstructed,compiles,,render-46,,2026-12-11T18:31:05
 0x0b8f2d0,,,,ndlib/render/post,src/unsorted/tu_1338.cpp,reconstructed,compiles,,render-46,,2026-12-11T18:31:05
 0x0b8f3f0,,,,ndlib/render/post,src/unsorted/tu_1338.cpp,reconstructed,compiles,,render-46,,2026-12-11T18:31:05
@@ -19328,6 +19527,14 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0bb8b60,DumpFrameJpegToTasker,string-evidence,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot-jpeg.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'DumpFrameJpegToTasker' passed with file 'screen-shot-jpeg.cpp' at 0xbb8bba; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T11:52:48
 0x0bb8cd0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot-jpeg.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:52:48
 0x0bb8cf0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot-jpeg.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:52:48
+0x0bb8d10,,,,ndlib,src/unsorted/tu_1369.cpp,reconstructed,compiles,,render-105,,2026-12-12T13:06:54
+0x0bb8dd0,,,,ndlib,src/unsorted/tu_1369.cpp,reconstructed,compiles,,render-105,,2026-12-12T13:06:54
+0x0bb8ef0,,,"void* sub_0bb8ef0(Unk_1a7c208* pLib, uint32_t index)",ndlib,src/unsorted/tu_1369.cpp,reconstructed,compiles,,render-105,,2026-12-12T13:06:54
+0x0bb8f10,,,"Unk_LoadedTexture* sub_0bb8f10(Unk_1a7c208* pLib, Unk_GfxDevice* pDevice, const Unk_T1369TextureList* pList, const char* name)",ndlib,src/unsorted/tu_1369.cpp,reconstructed,compiles,,render-105,,2026-12-12T13:06:54
+0x0bb9090,,,"void sub_0bb9090(Unk_1a7c208* p, Unk_GfxDevice* pDevice)",ndlib,src/unsorted/tu_1369.cpp,reconstructed,compiles,,render-105,,2026-12-12T13:06:54
+0x0bb95b0,,,void sub_0bb95b0(Unk_1a7c208* p),ndlib,src/unsorted/tu_1369.cpp,reconstructed,compiles,,render-105,,2026-12-12T13:06:54
+0x0bb9620,,,void* sub_0bb9620(uint32_t index),ndlib,src/unsorted/tu_1369.cpp,reconstructed,compiles,,render-105,,2026-12-12T13:06:54
+0x0bb9640,,,,ndlib,src/unsorted/tu_1369.cpp,reconstructed,compiles,,render-105,,2026-12-12T13:06:54
 0x0bb9790,,,,,src/unsorted/tu_1370.cpp,reconstructed,compiles,high,recon-script,per-object copy of a header helper (see unk/nd-tu-statics.h); 492 byte-identical copies; build: MISMATCH (codegen only),2026-12-08T12:12:05
 0x0bb9850,,,,,src/unsorted/tu_1370.cpp,reconstructed,compiles,high,recon-script,per-object copy of a header helper (see unk/nd-tu-statics.h); 492 byte-identical copies; build: MISMATCH (codegen only),2026-12-08T12:12:05
 0x0bb9970,$script::scaleform-start-movie-internal,string-evidence,"Unk_ScriptValue fn(int argc, Unk_ScriptValue *argv, const void *self)",,src/unsorted/tu_1370.cpp,matched,byte-matched,high,recon-script,compiled-out Scaleform native stub (returns constant); name from registration string; build: MATCH build: MATCH (clang version 23.1.7 (https://github.com/llvm/llvm-project 6532c21545b74e8dbc62183785d397da73e2442e)),2026-12-09T00:45:27
@@ -19551,6 +19758,9 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0bd09e0,,,,ndlib/settings,src/shared/ndlib/settings/render-settings.cpp,reconstructed,compiles,,render-49,,2026-12-11T18:35:11
 0x0bd1af0,,,,ndlib/settings,src/shared/ndlib/settings/render-settings.cpp,reconstructed,compiles,,render-49,,2026-12-11T18:41:56
 0x0bd2f10,,,,ndlib/settings,src/shared/ndlib/settings/render-settings.cpp,reconstructed,compiles,,render-49,,2026-12-11T18:42:48
+0x0bd4360,,,,ndlib/settings,src/shared/ndlib/settings/render-settings.cpp,reconstructed,compiles,,render-94,,2026-12-12T12:10:04
+0x0bd7420,,,"void sub_0bd7420(U32 index, U32 id, const void* pA, const void* pB, U32 c, const int32_t* pD, float t)",ndlib/settings,src/shared/ndlib/settings/render-settings.cpp,reconstructed,compiles,,render-95,,2026-12-12T12:08:15
+0x0bdb7d0,,,,ndlib/settings,src/shared/ndlib/settings/render-settings.cpp,reconstructed,compiles,,render-94,,2026-12-12T12:10:04
 0x0bdea70,,,,ndlib/settings,src/shared/ndlib/settings/render-settings.cpp,reconstructed,compiles,,render-45,,2026-12-11T13:50:37
 0x0bdeb60,,,,ndlib/settings,src/shared/ndlib/settings/render-settings.cpp,reconstructed,compiles,,render-45,,2026-12-11T13:50:37
 0x0bdec70,,,,ndlib/settings,src/shared/ndlib/settings/render-settings.cpp,reconstructed,compiles,,render-49,,2026-12-11T18:37:08
@@ -20227,6 +20437,29 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0c10ad0,,,,ndlib/water,src/unsorted/tu_1414.cpp,matched,byte-matched,medium,o55-ndanim-15,"role: returns 0, no caller; build: MATCH (clang 3.8.1)",2026-12-11T20:40:44
 0x0c10ae0,,,,ndlib/water,src/unsorted/tu_1414.cpp,matched,byte-matched,medium,o55-ndanim-15,"role: returns 0, no caller; build: MATCH (clang 3.8.1)",2026-12-11T20:40:44
 0x0c10af0,,,,ndlib/water,src/unsorted/tu_1414.cpp,matched,byte-matched,medium,o55-ndanim-15,"role: empty, called by Unk_WaterMgr::sub_0c18da0 (this,false); build: MATCH (clang 3.8.1)",2026-12-11T20:40:44
+0x0c10b00,,,"static bool sub_0c10b00(char* buf, size_t size, const char* fmt, ...)",ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
+0x0c10bc0,,,"static bool sub_0c10bc0(const char* file, int line, bool result, const char* fmt, ...)",ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
+0x0c10ce0,,,void sub_0c10ce0(Unk_RippleMgr* pMgr),ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
+0x0c10d70,,,void sub_0c10d70(Unk_RippleMgr* pMgr),ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
+0x0c10d90,,,void sub_0c10d90(Unk_RippleMgr* pMgr),ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
+0x0c10da0,,,"void sub_0c10da0(Unk_RippleMgr* pMgr, const Unk_Vec4f* pPos, const Unk_Vec4f* pVel, int32_t kind, uint32_t frames, uint32_t unread5, uint32_t unread6, float value)",ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
+0x0c10df0,,,"void sub_0c10df0(Unk_RippleMgr* pMgr, const float* pPos, const float* pVel, int32_t kind, uint32_t frames, uint32_t unread5, uint32_t unread6, float value)",ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
+0x0c115d0,,,"void sub_0c115d0(Unk_RippleMgr* pMgr, uint32_t index, const Unk_Vec4f* pPos, float value)",ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
+0x0c119a0,,,"void sub_0c119a0(void* pRipples, const Unk_Vec3f* pPos, int unread, int skip, float weight, float value)",ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
+0x0c11ac0,,,void sub_0c11ac0(Unk_RippleMgr* pMgr),ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
+0x0c12010,,,"void sub_0c12010(Unk_RippleMgr* pMgr, uint32_t count)",ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
+0x0c12110,,,"Unk_RippleFrame* sub_0c12110(Unk_RippleMgr* pMgr, bool create)",ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
+0x0c12200,,,void sub_0c12200(Unk_RippleMgr* pMgr),ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
+0x0c12240,,,void sub_0c12240(Unk_RippleMgr* pMgr),ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
+0x0c122a0,,,void sub_0c122a0(Unk_RippleMgr* pMgr),ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
+0x0c122b0,,,void sub_0c122b0(Unk_RippleMgr* pMgr),ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
+0x0c122c0,,,void sub_0c122c0(Unk_RippleMgr* pMgr),ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
+0x0c122d0,,,"void sub_0c122d0(void* pRipples, const Unk_RippleValues* pValues)",ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
+0x0c12300,,,"void sub_0c12300(void* pRipples, const Unk_Vec3f* pCenter)",ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
+0x0c12330,,,"void sub_0c12330(Unk_Vec4f* pOut, uint8_t* pRipples)",ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
+0x0c12370,,,void* sub_0c12370(uint8_t* pRipples),ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
+0x0c12380,,,"void sub_0c12380(void* pRipples, const Unk_Vec3f* pA, const Unk_Vec3f* pB, float value)",ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
+0x0c12480,,,void sub_0c12480(),ndlib,src/unsorted/tu_1415.cpp,reconstructed,compiles,,render-103,,2026-12-12T13:11:40
 0x0c12510,,,,ndlib/water,src/unsorted/tu_1416.cpp,reconstructed,compiles,medium,o55-ndanim-15,role: per-TU helper pair (ND_TU_STATIC_HELPERS) bounded vsnprintf; build: MISMATCH (compiler),2026-12-11T20:40:39
 0x0c125d0,,,,ndlib/water,src/unsorted/tu_1416.cpp,reconstructed,emulation-tested,medium,o55-ndanim-15,role: per-TU helper pair (ND_TU_STATIC_HELPERS) assert printer; build: MATCH* (3.8.1),2026-12-11T20:40:54
 0x0c126f0,,,,ndlib/water,src/unsorted/tu_1416.cpp,matched,byte-matched,medium,o55-ndanim-15,role: water query set reset; build: MATCH (clang 3.8.1),2026-12-11T20:40:44
@@ -20277,13 +20510,34 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0c145a0,,,,ndlib/water,src/shared/ndlib/water/rain-mgr.cpp,matched,byte-matched,medium,o55-ndanim-13,"role: clear view flags (RunCameras); build: MATCH (clang 3.8.1), MATCH (modern clang)",2026-12-11T03:30:38
 0x0c145b0,,,,ndlib/water,src/shared/ndlib/water/rain-mgr.cpp,matched,byte-matched,medium,o55-ndanim-13,"role: empty; build: MATCH (clang 3.8.1), MATCH (modern clang)",2026-12-11T03:30:38
 0x0c145c0,,,,ndlib/water,src/shared/ndlib/water/rain-mgr.cpp,reconstructed,compiles,medium,o55-ndanim-13,"role: add unit draw objects to draw list (pass 0x1a); build: MISMATCH (clang 3.8.1), MISMATCH (modern clang)",2026-12-11T03:30:35
+0x0c147d0,,,"void sub_0c147d0(Unk_RainUnit* pUnit, Unk_GfxContext* pCtx)",ndlib/water,src/shared/ndlib/water/rain-mgr.cpp,reconstructed,compiles,,render-97,,2026-12-12T13:08:35
 0x0c14e30,,,,ndlib/water,src/shared/ndlib/water/rain-mgr.cpp,matched,byte-matched,medium,o55-ndanim-13,"role: drawable set material; build: MATCH (clang 3.8.1), MATCH (modern clang)",2026-12-11T03:30:38
+0x0c14e40,,,"void Unk_RainDrawable::vf_00(Unk_GfxContext* pCtx, int32_t pass, int32_t techId, Unk_NgenCbView* views, void* const* texA)",ndlib/water,src/shared/ndlib/water/rain-mgr.cpp,reconstructed,compiles,,render-97,,2026-12-12T13:08:35
 0x0c15180,,,,ndlib/water,src/shared/ndlib/water/rain-mgr.cpp,reconstructed,compiles,medium,o55-ndanim-13,"role: static initialiser: sizes, manager, RainJob record; build: MISMATCH (clang 3.8.1), MISMATCH (modern clang)",2026-12-11T03:30:35
 0x0c15200,,,,ndlib/water,src/unsorted/tu_1418.cpp,reconstructed,compiles,medium,o55-ndanim-16,role: per-TU vsnprintf helper copy; build: MISMATCH with clang 3.8.1 (known helper difference),2026-12-11T20:52:02
 0x0c152c0,,,,ndlib/water,src/unsorted/tu_1418.cpp,reconstructed,emulation-tested,medium,o55-ndanim-16,role: per-TU assert printer copy; build: MATCH* with clang 3.8.1,2026-12-11T20:57:38
 0x0c153e0,,,,ndlib/water,src/unsorted/tu_1418.cpp,reconstructed,emulation-tested,medium,o55-ndanim-16,"role: select a unit's rain material by index, clamped to the name count [I]; build: MISMATCH with clang 3.8.1 (original stores the index in each branch, clang merges into cmova; same logic)",2026-12-11T20:57:38
+0x0c15430,,,"void sub_0c15430(uint8_t* pRainMgr, Unk_RainParams* pParams, const Unk_RainSettings0* pSettings, const Unk_RenderCamera* pCam, const Unk_RenderViewCtx* pView, Unk_RainViewState* pState)",ndlib/water,src/unsorted/tu_1418.cpp,reconstructed,compiles,,render-98,,2026-12-12T12:48:02
+0x0c15fe0,,,"void sub_0c15fe0(uint8_t* pRainMgr, Unk_RainParams* pParams, const Unk_RainSettings1* pSettings, const Unk_RenderCamera* pCam, const Unk_RenderViewCtx* pView, Unk_RainViewState* pState)",ndlib/water,src/unsorted/tu_1418.cpp,reconstructed,compiles,,render-98,,2026-12-12T12:48:02
+0x0c16590,,,"void sub_0c16590(uint8_t* pRainMgr, Unk_GfxContext* pCtx, Unk_GfxContext* pCtx2, Unk_DrawItemTable* pItems, Unk_MeshInstJobTable* pJobs, void* a5, void* a6, void* a7, void* a8, uint32_t view, uint32_t pass, void* a11, Unk_NgenDrawState* pState)",ndlib/water,src/unsorted/tu_1418.cpp,reconstructed,compiles,,render-98,,2026-12-12T12:48:02
+0x0c169a0,,,,ndlib/water,src/unsorted/tu_1419.cpp,reconstructed,compiles,,render-96,,2026-12-12T12:48:29
+0x0c16a60,,,,ndlib/water,src/unsorted/tu_1419.cpp,reconstructed,compiles,,render-96,,2026-12-12T12:48:29
+0x0c16b80,,,void sub_0c16b80(Unk_WaterUnit* pUnit),ndlib/water,src/unsorted/tu_1419.cpp,reconstructed,compiles,,render-96,,2026-12-12T12:48:29
+0x0c16c20,,,void sub_0c16c20(Unk_WaterUnit* pUnit),ndlib/water,src/unsorted/tu_1419.cpp,reconstructed,compiles,,render-96,,2026-12-12T12:48:29
+0x0c16cd0,,,"bool sub_0c16cd0(const Unk_WaterUnit* pUnit, Unk_Vec4* pPlane, Unk_Vec4* pOutA, Unk_Vec4* pOutB)",ndlib/water,src/unsorted/tu_1419.cpp,reconstructed,compiles,,render-96,,2026-12-12T12:48:29
+0x0c16e00,,,void sub_0c16e00(Unk_WaterUnit* pUnit),ndlib/water,src/unsorted/tu_1419.cpp,reconstructed,compiles,,render-96,,2026-12-12T12:48:29
+0x0c16e50,,,"bool sub_0c16e50(const Unk_WaterUnit* pUnit, uint32_t a1)",ndlib/water,src/unsorted/tu_1419.cpp,reconstructed,compiles,,render-96,,2026-12-12T12:48:29
+0x0c16e90,,,"bool sub_0c16e90(void* pUnit, StringId32 id)",ndlib/water,src/unsorted/tu_1419.cpp,reconstructed,compiles,,render-96,,2026-12-12T12:48:29
+0x0c16f50,,,"void sub_0c16f50(void* pUnit, StringId32 id)",ndlib/water,src/unsorted/tu_1419.cpp,reconstructed,compiles,,render-96,,2026-12-12T12:48:29
+0x0c17020,,,"bool sub_0c17020(void* pUnit, StringId32 id)",ndlib/water,src/unsorted/tu_1419.cpp,reconstructed,compiles,,render-96,,2026-12-12T12:48:29
+0x0c170e0,,,"void sub_0c170e0(void* pUnit, StringId32 id)",ndlib/water,src/unsorted/tu_1419.cpp,reconstructed,compiles,,render-96,,2026-12-12T12:48:29
+0x0c171b0,,,void sub_0c171b0(Unk_WaterUnit* pUnit),ndlib/water,src/unsorted/tu_1419.cpp,reconstructed,compiles,,render-96,,2026-12-12T12:48:29
+0x0c17250,,,void sub_0c17250(Unk_WaterUnit* pUnit),ndlib/water,src/unsorted/tu_1419.cpp,reconstructed,compiles,,render-96,,2026-12-12T12:48:29
+0x0c17270,,,void sub_0c17270(Unk_WaterUnit* pUnit),ndlib/water,src/unsorted/tu_1419.cpp,reconstructed,compiles,,render-96,,2026-12-12T12:48:29
+0x0c17310,,,void sub_0c17310(Unk_WaterUnit* pUnit),ndlib/water,src/unsorted/tu_1419.cpp,reconstructed,compiles,,render-96,,2026-12-12T12:48:29
 0x0c17330,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,reconstructed,compiles,medium,o55-ndanim-14,"role: per-TU bounded vsnprintf helper; build: MISMATCH (clang 3.8.1), MISMATCH (modern clang)",2026-12-11T20:28:35
 0x0c173f0,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,reconstructed,emulation-tested,medium,o55-ndanim-14,"role: per-TU assertion printer helper; build: MATCH* (clang 3.8.1), MISMATCH (modern clang)",2026-12-11T20:28:58
+0x0c17510,,,void sub_0c17510(Unk_WaterMgr* pMgr),ndlib/water,src/shared/ndlib/water/water-mgr.cpp,reconstructed,compiles,,render-99,,2026-12-12T12:58:41
 0x0c17720,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,reconstructed,compiles,medium,o55-ndanim-14,"role: Unk_WaterMgr destructor: frees the body pool; build: MATCH* (clang 3.8.1), MISMATCH (modern clang)",2026-12-11T20:28:35
 0x0c17750,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,reconstructed,compiles,medium,o55-ndanim-14,"role: remove the bodies a level added; build: MISMATCH (list unlink scheduling) (clang 3.8.1), MISMATCH (modern clang)",2026-12-11T20:28:35
 0x0c17860,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,reconstructed,compiles,medium,o55-ndanim-14,"role: release a body buffers and the level memory; build: MISMATCH (register/branch layout) (clang 3.8.1), MISMATCH (modern clang)",2026-12-11T20:28:35
@@ -20298,18 +20552,27 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0c184d0,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,reconstructed,compiles,medium,o55-ndanim-14,"role: add a body per mesh of a water .pack; build: MISMATCH (register allocation) (clang 3.8.1), MISMATCH (modern clang)",2026-12-11T20:28:36
 0x0c18770,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,matched,byte-matched,medium,o55-ndanim-14,"role: store pointer at +0x600/+0x608; build: MATCH (clang 3.8.1), MISMATCH (modern clang)",2026-12-11T20:28:43
 0x0c18790,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,reconstructed,compiles,medium,o55-ndanim-14,"role: reload material block by string id (observer); build: MATCH* (clang 3.8.1), MISMATCH (modern clang)",2026-12-11T20:28:37
+0x0c187e0,,,void sub_0c187e0(Unk_WaterMgr* pMgr),ndlib/water,src/shared/ndlib/water/water-mgr.cpp,reconstructed,compiles,,render-99,,2026-12-12T12:58:41
+0x0c18af0,,,void sub_0c18af0(Unk_WaterMgr* pMgr),ndlib/water,src/shared/ndlib/water/water-mgr.cpp,reconstructed,compiles,,render-99,,2026-12-12T12:58:41
 0x0c18cf0,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,reconstructed,compiles,medium,o55-ndanim-14,"role: clear per-screen flags, reapply unit/material; build: MATCH* (clang 3.8.1), MISMATCH (modern clang)",2026-12-11T20:28:37
 0x0c18d70,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,matched,byte-matched,medium,o55-ndanim-14,"role: empty; build: MATCH (clang 3.8.1), MATCH (modern clang)",2026-12-11T20:28:43
 0x0c18d80,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,matched,byte-matched,medium,o55-ndanim-14,"role: empty; build: MATCH (clang 3.8.1), MATCH (modern clang)",2026-12-11T20:28:44
 0x0c18d90,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,matched,byte-matched,medium,o55-ndanim-14,"role: empty; build: MATCH (clang 3.8.1), MATCH (modern clang)",2026-12-11T20:28:44
 0x0c18da0,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,reconstructed,compiles,medium,o55-ndanim-14,"role: per-frame update: requests and water time; build: MATCH* (clang 3.8.1), MISMATCH (modern clang)",2026-12-11T20:28:37
+0x0c18eb0,,,"void sub_0c18eb0(const Unk_WaterMgr* pMgr, Unk_Vec4* pPlane)",ndlib/water,src/shared/ndlib/water/water-mgr.cpp,reconstructed,compiles,,render-99,,2026-12-12T12:58:41
+0x0c18fc0,,,void sub_0c18fc0(Unk_WaterMgr* pMgr),ndlib/water,src/shared/ndlib/water/water-mgr.cpp,reconstructed,compiles,,render-99,,2026-12-12T12:58:41
 0x0c19220,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,matched,byte-matched,medium,o55-ndanim-14,"role: clear first flag of both screen blocks; build: MATCH (clang 3.8.1), MATCH (modern clang)",2026-12-11T20:28:44
 0x0c19230,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,reconstructed,compiles,medium,o55-ndanim-14,"role: set relative water time (script); build: MISMATCH (store scheduling) (clang 3.8.1), MISMATCH (modern clang)",2026-12-11T20:28:37
 0x0c192b0,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,matched,byte-matched,medium,o55-ndanim-14,"role: empty; build: MATCH (clang 3.8.1), MATCH (modern clang)",2026-12-11T20:28:44
 0x0c192c0,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,reconstructed,compiles,medium,o55-ndanim-14,"role: flip buffer set; build: MISMATCH (loop unswitching) (clang 3.8.1), MISMATCH (modern clang)",2026-12-11T20:28:38
 0x0c19370,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,reconstructed,compiles,medium,o55-ndanim-14,"role: default water-surface sample; build: MISMATCH (stores merged to ymm) (clang 3.8.1), MISMATCH (modern clang)",2026-12-11T20:28:38
+0x0c193e0,,,"bool sub_0c193e0(Unk_WaterMgr* pMgr, const Unk_Float3* pPos, Unk_FloatBlock15* pOut)",ndlib/water,src/shared/ndlib/water/water-mgr.cpp,reconstructed,compiles,,render-99,,2026-12-12T12:58:41
 0x0c19650,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,reconstructed,emulation-tested,medium,o55-ndanim-14,"role: water time fmodf 30000; build: MATCH* (clang 3.8.1), MATCH* (modern clang)",2026-12-11T20:28:58
 0x0c19670,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,matched,byte-matched,medium,o55-ndanim-14,"role: set +0x3601 (script joint-grid state); build: MATCH (clang 3.8.1), MATCH (modern clang)",2026-12-11T20:28:44
+0x0c19680,,,void sub_0c19680(),ndlib/water,src/shared/ndlib/water/water-mgr.cpp,reconstructed,compiles,,render-99,,2026-12-12T12:58:41
+0x0c196c0,,,"static bool sub_0c196c0(char* buf, size_t size, const char* fmt, ...)",ndlib,src/unsorted/tu_1421.cpp,reconstructed,compiles,,render-100,,2026-12-12T12:52:12
+0x0c19780,,,"static bool sub_0c19780(const char* file, int line, bool result, const char* fmt, ...)",ndlib,src/unsorted/tu_1421.cpp,reconstructed,compiles,,render-100,,2026-12-12T12:52:12
+0x0c198a0,,,void sub_0c198a0(Unk_WaterSettings* p),ndlib,src/unsorted/tu_1421.cpp,reconstructed,compiles,,render-100,,2026-12-12T12:52:12
 0x0c19b60,,,,ndlib/water,src/unsorted/tu_1422.cpp,reconstructed,compiles,medium,o55-ndanim-16,role: per-TU vsnprintf helper copy [I]; build: MISMATCH (vmovaps vs vmovups / register or block order; compiler-only) with clang 3.8.1,2026-12-11T20:50:30
 0x0c19c20,,,,ndlib/water,src/unsorted/tu_1422.cpp,reconstructed,emulation-tested,medium,o55-ndanim-16,role: per-TU assert printer copy [I]; build: MATCH* with clang 3.8.1,2026-12-11T20:57:37
 0x0c19d40,,,,ndlib/water,src/unsorted/tu_1422.cpp,reconstructed,compiles,medium,o55-ndanim-16,role: water body lookup by id [I]; build: MISMATCH with clang 3.8.1 (loop rotated differently: original tests the empty list first; same logic),2026-12-11T20:50:30
@@ -20328,6 +20591,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0c1a190,,,,ndlib/water,src/unsorted/tu_1422.cpp,reconstructed,emulation-tested,medium,o55-ndanim-16,role: get body offset [I]; build: MISMATCH (vmovaps vs vmovups / register or block order; compiler-only) with clang 3.8.1,2026-12-11T20:57:37
 0x0c1a1b0,,,,ndlib/water,src/unsorted/tu_1422.cpp,reconstructed,compiles,medium,o55-ndanim-16,role: set water body offset (+0xf0) [I]; build: MISMATCH with clang 3.8.1 (12-byte copy store order; same data),2026-12-11T20:50:30
 0x0c1a1f0,,,,ndlib/water,src/unsorted/tu_1422.cpp,reconstructed,emulation-tested,medium,o55-ndanim-16,role: get body offset by m_20 id [I]; build: MISMATCH (vmovaps vs vmovups / register or block order; compiler-only) with clang 3.8.1,2026-12-11T20:57:37
+0x0c1a240,,,"void sub_0c1a240(void* pMgr, int32_t index, const Locator* pLoc)",ndlib/water,src/unsorted/tu_1422.cpp,reconstructed,compiles,,render-100,,2026-12-12T12:52:32
 0x0c1a3d0,,,,ndlib/water,src/unsorted/tu_1422.cpp,matched,byte-matched,medium,o55-ndanim-16,role: always false [I]; build: MATCH with clang 3.8.1,2026-12-11T20:50:31
 0x0c1a3e0,,,,ndlib/water,src/unsorted/tu_1422.cpp,reconstructed,compiles,medium,o55-ndanim-16,role: per-body override id (use-material-from-water-unit / override-settings-for-water-unit) [I]; build: MISMATCH with clang 3.8.1 (null tests of the two bodies in the other order; register allocation),2026-12-11T20:50:30
 0x0c1a450,,,,ndlib/water,src/unsorted/tu_1422.cpp,reconstructed,compiles,medium,o55-ndanim-16,role: per-body override id (use-material-from-water-unit / override-settings-for-water-unit) [I]; build: MISMATCH with clang 3.8.1 (null tests of the two bodies in the other order; register allocation),2026-12-11T20:50:30
@@ -20344,6 +20608,10 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0c1a790,,,,ndlib/water,src/unsorted/tu_1422.cpp,reconstructed,compiles,medium,o55-ndanim-16,role: set-water-clipmap-parameters [I]; build: MATCH* with clang 3.8.1,2026-12-11T20:50:30
 0x0c1a910,,,,ndlib/water,src/unsorted/tu_1422.cpp,matched,byte-matched,medium,o55-ndanim-16,role: set-water-clipmap-direction-distances [I]; build: MATCH with clang 3.8.1,2026-12-11T20:50:31
 0x0c1a930,,,,ndlib/water,src/unsorted/tu_1422.cpp,matched,byte-matched,medium,o55-ndanim-16,role: set-water-flow-direction [I]; build: MATCH with clang 3.8.1,2026-12-11T20:50:31
+0x0c1a950,,,"static bool sub_0c1a950(char* buf, size_t size, const char* fmt, ...)",ndlib/water,src/unsorted/tu_1423.cpp,reconstructed,compiles,,render-100,,2026-12-12T12:52:37
+0x0c1aa10,,,"static bool sub_0c1aa10(const char* file, int line, bool result, const char* fmt, ...)",ndlib/water,src/unsorted/tu_1423.cpp,reconstructed,compiles,,render-100,,2026-12-12T12:52:37
+0x0c1ab30,,,"void sub_0c1ab30(Unk_FloatBlock15* pOut, const uint64_t* pIn)",ndlib/water,src/unsorted/tu_1423.cpp,reconstructed,compiles,,render-100,,2026-12-12T12:52:37
+0x0c1abb0,,,"void sub_0c1abb0(Unk_FloatBlock15* pOut, const Unk_PackedWaterVertex* pIn)",ndlib/water,src/unsorted/tu_1423.cpp,reconstructed,compiles,,render-100,,2026-12-12T12:52:37
 0x0c1acf0,,,,ndlib/water,src/unsorted/tu_1424.cpp,reconstructed,compiles,medium,o55-ndanim-15,role: per-TU helper pair (ND_TU_STATIC_HELPERS) bounded vsnprintf; build: MISMATCH (compiler),2026-12-11T20:40:42
 0x0c1adb0,,,,ndlib/water,src/unsorted/tu_1424.cpp,reconstructed,emulation-tested,medium,o55-ndanim-15,role: per-TU helper pair (ND_TU_STATIC_HELPERS) assert printer; build: MATCH* (3.8.1),2026-12-11T20:40:55
 0x0c1aed0,,,,ndlib/water,src/unsorted/tu_1424.cpp,reconstructed,emulation-tested,medium,o55-ndanim-15,"role: rain sim setup, binds m_b88 buffer; build: MATCH* (3.8.1)",2026-12-11T20:40:55
@@ -20358,6 +20626,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0c1b1f0,,,,ndlib/water,src/unsorted/tu_1425.cpp,matched,byte-matched,medium,o55-ndanim-15,role: Unk_RainBuf clears m_2c or m_28; no caller; build: MATCH (clang 3.8.1),2026-12-11T20:40:46
 0x0c1b210,,,,ndlib/water,src/unsorted/tu_1426.cpp,reconstructed,compiles,medium,o55-ndanim-16,role: per-TU vsnprintf helper copy; build: MISMATCH with clang 3.8.1 (known helper difference),2026-12-11T20:52:02
 0x0c1b2d0,,,,ndlib/water,src/unsorted/tu_1426.cpp,reconstructed,emulation-tested,medium,o55-ndanim-16,role: per-TU assert printer copy; build: MATCH* with clang 3.8.1,2026-12-11T20:57:39
+0x0c1b3f0,,,void sub_0c1b3f0(Unk_RainJob* p),ndlib,src/unsorted/tu_1426.cpp,reconstructed,compiles,,render-105,,2026-12-12T13:07:01
 0x0c1ba40,,,,ndlib/water,src/unsorted/tu_1426.cpp,matched,byte-matched,medium,o55-ndanim-16,role: store Unk_RainSim m_018 (no caller) [I this type]; build: MATCH (both compilers),2026-12-11T20:52:03
 0x0c1ba50,,,,ndlib/water,src/unsorted/tu_1426.cpp,matched,byte-matched,medium,o55-ndanim-16,"role: empty, no caller, arguments UNRESOLVED; build: MATCH (both compilers)",2026-12-11T20:52:03
 0x0c1ba60,,,,ndlib/water,src/unsorted/tu_1426.cpp,matched,byte-matched,medium,o55-ndanim-16,"role: empty, called by the rain job body sub_0c1af10; build: MATCH (both compilers)",2026-12-11T20:52:03
@@ -20395,7 +20664,21 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0c1e6a0,,,"void AnimSnapshotLayer::Setup(uint32_t a, uint32_t b, void* pSnapshot)",,src/shared/ndlib/anim/anim-snapshot-layer.cpp,reconstructed,compiles,,opus55-nav-1,"vt slot 9: base 0x9c6df0, then snapshot = arg [I overload]",2026-12-09T03:02:43
 0x0c1e6c0,,,void (),,src/shared/ndlib/anim/anim-snapshot-layer.cpp,matched,byte-matched,,opus55-nav-1,empty; params UNRESOLVED,2026-12-09T03:02:43
 0x0c1e6d0,,,"void (AnimSnapshotLayer* self, Unk_AnimCmdList* pList, const Unk_AnimCmdContext* pCtx)",,src/shared/ndlib/anim/anim-snapshot-layer.cpp,reconstructed,compiles,,opus55-nav-1,"emits anim command 0xe (8 words: instance 0, snapshot words) when ctx->+0x28 word[1] equals snapshot id (+0x18), calling sub_09d1510(id) once to refresh first [I]",2026-12-09T03:02:44
+0x0c1e760,,,,ndlib,src/unsorted/tu_1432.cpp,reconstructed,compiles,,render-105,,2026-12-12T13:07:05
+0x0c1e820,,,,ndlib,src/unsorted/tu_1432.cpp,reconstructed,compiles,,render-105,,2026-12-12T13:07:05
 0x0c1e940,,,,ndlib,src/unsorted/tu_1432.cpp,reconstructed,compiles,,render-65,,2026-12-11T23:41:23
+0x0c1e9a0,,,void sub_0c1e9a0(const void* pObj),ndlib,src/unsorted/tu_1432.cpp,reconstructed,compiles,,render-105,,2026-12-12T13:07:05
+0x0c1ea30,,,,ndlib,src/unsorted/tu_1433.cpp,reconstructed,compiles,,render-105,,2026-12-12T13:07:12
+0x0c1eaf0,,,,ndlib,src/unsorted/tu_1433.cpp,reconstructed,compiles,,render-105,,2026-12-12T13:07:12
+0x0c1ec10,,,uint32_t sub_0c1ec10(const char* path),ndlib,src/unsorted/tu_1433.cpp,reconstructed,compiles,,render-105,,2026-12-12T13:07:12
+0x0c1ec80,,,"bool sub_0c1ec80(const Unk_FileData* pData, const char* path)",ndlib,src/unsorted/tu_1433.cpp,reconstructed,compiles,,render-105,,2026-12-12T13:07:12
+0x0c1ecf0,,,void sub_0c1ecf0(Unk_FileData* pData),ndlib,src/unsorted/tu_1433.cpp,reconstructed,compiles,,render-105,,2026-12-12T13:07:12
+0x0c1ed20,,,"bool sub_0c1ed20(Unk_FileData* pOut, const char* path)",ndlib,src/unsorted/tu_1433.cpp,reconstructed,compiles,,render-105,,2026-12-12T13:07:12
+0x0c1ee00,,,,ndlib,src/unsorted/tu_1434.cpp,reconstructed,compiles,,render-101,,2026-12-12T13:04:53
+0x0c1eec0,,,,ndlib,src/unsorted/tu_1434.cpp,reconstructed,compiles,,render-101,,2026-12-12T13:04:53
+0x0c1efe0,,,"void sub_0c1efe0(const I32* pTick, float* pOut0, float* pOut1, float rate0, float rate1)",ndlib,src/unsorted/tu_1434.cpp,reconstructed,compiles,,render-101,,2026-12-12T13:04:53
+0x0c1f080,,,"void sub_0c1f080(uint8_t* pList, Unk_RenderViewCtx* pView, uint8_t* p, uint8_t flag)",ndlib,src/unsorted/tu_1434.cpp,reconstructed,compiles,,render-101,,2026-12-12T13:04:53
+0x0c1f220,,,"void sub_0c1f220(Unk_RuntimeLightList* pList, const Unk_RenderViewCtx* pView, const Unk_LightSetSlot* pSlot, U8 flag)",ndlib,src/unsorted/tu_1434.cpp,reconstructed,compiles,,render-101,,2026-12-12T13:04:53
 0x0c22b40,,,,ndlib/render,src/unsorted/tu_1437.cpp,reconstructed,compiles,,render-44,,2026-12-11T18:30:50
 0x0c22c00,,,,ndlib/render,src/unsorted/tu_1437.cpp,reconstructed,compiles,,render-44,,2026-12-11T18:30:50
 0x0c22d20,,,void sub_0c22d20(Unk_Obj1aa0110* p),ndlib/render,src/unsorted/tu_1437.cpp,reconstructed,compiles,,render-44,,2026-12-11T18:30:50
@@ -20886,16 +21169,30 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0c51160,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:36:36
 0x0c511c0,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:36:36
 0x0c511d0,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:36:36
+0x0c51210,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-75,,2026-12-12T01:13:46
 0x0c51390,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:36:36
 0x0c514a0,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:36:36
+0x0c514e0,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-75,,2026-12-12T01:13:46
 0x0c51760,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:36:36
 0x0c51800,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:36:36
 0x0c51810,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:36:36
 0x0c51850,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:36:36
 0x0c518b0,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:36:36
+0x0c51900,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-75,,2026-12-12T01:13:46
 0x0c51a60,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:36:36
 0x0c51a70,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:36:36
+0x0c51ab0,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-75,,2026-12-12T01:13:46
+0x0c51b40,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-75,,2026-12-12T01:13:46
+0x0c51d30,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-75,,2026-12-12T01:13:46
+0x0c51f00,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-75,,2026-12-12T01:13:46
+0x0c51fd0,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-75,,2026-12-12T01:13:46
+0x0c520b0,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-75,,2026-12-12T01:13:46
+0x0c521e0,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-75,,2026-12-12T01:13:46
+0x0c522b0,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-75,,2026-12-12T01:13:46
+0x0c523c0,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-75,,2026-12-12T01:13:46
+0x0c52690,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-75,,2026-12-12T01:13:46
 0x0c52a30,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:36:36
+0x0c52af0,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-75,,2026-12-12T01:13:46
 0x0c52ba0,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:36:36
 0x0c52bc0,,,,ndlib/render/particle,src/unsorted/tu_1459.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:36:36
 0x0c52c40,,,,ndlib/render,src/unsorted/tu_1460.cpp,reconstructed,compiles,,render-44,,2026-12-11T18:39:45
@@ -20957,6 +21254,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0c59390,,,,ndlib/render,src/shared/ndlib/render/particle/particle-node-state.cpp,reconstructed,compiles,medium,render-32,role: inverse of the field-state affine matrix (state +0xa0) of a node,2026-12-11T08:51:22
 0x0c59530,,,,ndlib/render/particle,src/unsorted/tu_1465.cpp,reconstructed,compiles,,render-60,,2026-12-11T23:35:11
 0x0c595f0,,,,ndlib/render/particle,src/unsorted/tu_1465.cpp,reconstructed,compiles,,render-60,,2026-12-11T23:35:11
+0x0c59710,,,,ndlib/render/particle,src/unsorted/tu_1465.cpp,reconstructed,compiles,,render-85,,2026-12-12T11:16:06
 0x0c5a500,,,,ndlib/render/particle,src/unsorted/tu_1465.cpp,reconstructed,compiles,,render-60,,2026-12-11T23:35:11
 0x0c5a590,,,,ndlib/render/particle,src/unsorted/tu_1465.cpp,reconstructed,compiles,,render-60,,2026-12-11T23:35:11
 0x0c5a750,,,,ndlib/render/particle,src/unsorted/tu_1465.cpp,reconstructed,compiles,,render-60,,2026-12-11T23:35:11
@@ -21001,6 +21299,44 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0c61660,,,,ndlib/render,src/shared/ndlib/render/particle/ngen/particle-make-quad.cpp,reconstructed,compiles,medium,o55-rpart-4,role: optional vertex attributes copied to every vertex (quad counterpart of sub_0c5eaa0); build: MISMATCH (register allocation),2026-12-09T15:02:42
 0x0c61960,,,,ndlib/render,src/shared/ndlib/render/particle/ngen/particle-make-quad.cpp,reconstructed,compiles,medium,o55-rpart-4,"role: quad frame: scaled rotated x/y axes through the orientation matrix (sub_0c4d490), normal, position; build: MISMATCH (scheduling)",2026-12-09T15:02:42
 0x0c61d10,,,,ndlib/render,src/shared/ndlib/render/particle/ngen/particle-make-quad.cpp,reconstructed,compiles,medium,o55-rpart-4,role: normal and normalised x axis halves to every vertex; build: MISMATCH (register allocation),2026-12-09T15:02:42
+0x0c62080,,,,ndlib,src/unsorted/tu_1469.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:58
+0x0c62140,,,,ndlib,src/unsorted/tu_1469.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:58
+0x0c62260,,,"uint32_t sub_0c62260(CullJob* pJob, Unk_PartBlock* pBlock)",ndlib,src/unsorted/tu_1469.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:58
+0x0c62480,,,"bool sub_0c62480(CullJob* pJob, Unk_Particle* pPart)",ndlib,src/unsorted/tu_1469.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:58
+0x0c62630,,,"void sub_0c62630(CullJob* pJob, Unk_Particle* pPart, Unk_PartQuadTemp* pTemp, Unk_T1469Rec* pRec)",ndlib,src/unsorted/tu_1469.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:58
+0x0c62a20,,,,ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c62ae0,,,,ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c62c00,,,"int32_t sub_0c62c00(const Unk_T1470PlaneSet* pSet, const float* pMin, const float* pMax)",ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c62e10,,,"int32_t sub_0c62e10(const Unk_T1470PlaneSet* pSet, const float* pPoint)",ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c62e80,,,"bool sub_0c62e80(const Unk_T1470PlaneSets* pSets, const float* pMin, const float* pMax)",ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c63090,,,"void sub_0c63090(const GerstnerParams* pParams, Unk_T1470WaveConsts* pOut, float time)",ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c63400,,,"void sub_0c63400(const Unk_T1470WaveConsts* pConsts, const GerstnerParams* pParams, Unk_T1470Float3* pDisp, Unk_T1470Float3* pNormal, Unk_T1470Float3* pTangentU, Unk_T1470Float3* pTangentV, float* pWeight, float u, float v, float scale)",ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c638e0,,,void sub_0c638e0(),ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c638f0,,,void sub_0c638f0(),ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c63900,,,void sub_0c63900(),ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c63910,,,void sub_0c63910(),ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c63920,,,"void sub_0c63920(uint32_t packed, float* pX, float* pY, float* pZ)",ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c63970,,,uint8_t sub_0c63970(float x),ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c63990,,,uint16_t sub_0c63990(uint32_t bits),ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c639e0,,,"void sub_0c639e0(const uint32_t* pBits, uint16_t* pOut)",ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c63ac0,,,"void sub_0c63ac0(const Unk_Vec4f* pV, uint16_t* pOut)",ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c63ba0,,,"uint32_t sub_0c63ba0(float x, float y, float z)",ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c63c30,,,uint32_t sub_0c63c30(Unk_T1470Float3 v),ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c63cd0,,,"void sub_0c63cd0(uint32_t packed, float* pX, float* pY, float* pZ)",ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c63d10,,,Unk_Vec4 sub_0c63d10(uint32_t packed),ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c63d90,,,uint8_t sub_0c63d90(const float* pV),ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c63dc0,,,float sub_0c63dc0(int32_t v),ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c63dd0,,,"void sub_0c63dd0(const uint32_t* pPos, const Unk_T1470Float3* pNormal, const void*, const void*, const float* pColor, const uint32_t* pTexCoord, const void*, Unk_T1470Vertex* pOut)",ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c64060,,,"void sub_0c64060(const uint32_t* pPos, const Unk_T1470Float3* pNormal, const float* pColor, Unk_T1470Vertex* pOut)",ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c64200,,,"void sub_0c64200(const Unk_T1470Vertex* pVertex, uint32_t* pPos, Unk_T1470Float3* pNormal, float* pColor)",ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c642a0,,,void sub_0c642a0(),ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c642b0,,,void sub_0c642b0(),ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c642c0,,,void sub_0c642c0(),ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c642d0,,,void sub_0c642d0(),ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c642e0,,,"void sub_0c642e0(const GridParams* p, int32_t index)",ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c64490,,,void sub_0c64490(const GerstnerParams* p),ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c64610,,,int32_t sub_0c64610(),ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c64620,,,void sub_0c64620(),ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
 0x0c648a0,,,bool sub_0c648a0(),corelib,src/unsorted/tu_1472.cpp,matched,byte-matched,high,recon-f,"role: constant-false predicate, sole TU content; caller sub_0004070 (frame stats with 'T2PROTO HYBRID'). Built MATCH.",2026-12-08T07:49:38
 0x0c648b0,,,bool sub_0c648b0(),corelib,src/unsorted/tu_1473.cpp,matched,byte-matched,high,recon-f,"role: constant-true predicate, sole TU content; caller sub_0004070. Built MATCH.",2026-12-08T07:49:38
 0x0c648c0,FixedSizeHeap::FixedSizeHeap,inferred,FixedSizeHeap::FixedSizeHeap(),corelib,src/shared/corelib/containers/fixedsizeheap.cpp,reconstructed,compiles,medium,recon-b,"Constructor: zeroes +0x00..+0x3f, +0x40=0x1000, +0x48=0. Class name inferred from file name only.",2026-12-08T07:28:55

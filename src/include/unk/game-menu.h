@@ -410,5 +410,29 @@ struct Unk_MenuColorAnim
 
 float sub_0338110();                                    // TU 388: default animation duration [I] (InitControlSettings, then g_151b7f8 +0xc0) [V]
 Unk_MenuColor sub_0374850(uint32_t id, float scale);     // TU 390: colour looked up by id, lane 3 * scale [V sret]
+// ---- render-82 (callees of tu_0615.cpp 0x61d580) ----
+// TU 382 (no path, not reconstructed) 0x31c850: draws `text` through the menu host (g_158d680
+// +0x10) with a colour transform into the 4-float rect; mode 1 / 2 add flag 2 / 8 to `flags`,
+// b / c / d add 4 / 0x20 / 0x40; pBox +0x08 is tested against 0 [V 0x31c850..0x31c8fe].  Roles
+// UNRESOLVED.
+void sub_031c850(void* pMh, void* pBatch, const Unk_MenuColorXform* pXform, const char* text, const float* pRect,
+                 int32_t mode, int32_t a, uint8_t flags, const float* pBox, bool b, bool c, bool d);
+// menudatasource.cpp (TU 383) 0x31e190: vsnprintf into a 0x400-byte static buffer (g_1590270),
+// returned [V].
+const char* sub_031e190(const char* fmt, ...);
+// Parameter block of sub_031cd10 (render.h) as two callers fill it [V 0x6324fb, 0x61dd87].  The
+// word +0x10 is the third of the four words at +0x08 (a rank at 0x61ddb0).  Roles UNRESOLVED.
+struct Unk_031cd10Params
+{
+    uint32_t m_00;      // 0x14 / 0x2c
+    uint32_t pad_04;    // not written
+    int32_t  m_08[4];
+    uint32_t m_18;      // 0
+    int32_t  m_1c;      // -1
+    uint32_t m_20;      // 0
+    int32_t  m_24;      // -1
+    float    m_28;      // 1.0
+};
+// ---- end render-82 ----
 
 #endif // UNK_GAME_MENU_H

@@ -9,14 +9,18 @@
 // m_used.m_next back to the sentinel.  Every caller passes &g_1a999a0, so the functions take the
 // manager as void* like the TU 1416 query functions.  Roles [I]; offsets [V] in the header.
 //
-// Not reconstructed: sub_0c1a240 (locator transform of spawner objects through sub_0934130,
-// sub_0c6acc0 and sub_090b4b0 with inline quaternion math; left for a later pass).
+// sub_0c1a240 (Havok background bodies of a unit) by render-100.
 #include <stddef.h>
 #include <stdint.h>
 #include <math.h>                 // _FSin
 
 #include "unk/nd-tu-statics.h"
 #include "unk/simd-vec.h"
+#include "unk/bound-frame.h"      // Locator, UnkQ_Rotate, UnkQ_Mul
+#include "unk/level.h"            // Level, Unk_LevelFrame
+#include "unk/ndphys.h"           // Unk_HavokBackgroundData, sub_0934130, sub_090b4b0
+#include "unk/startup.h"          // sub_0c6acc0
+#include "unk/ndlib-fx.h"         // sub_0c1a240
 #include "unk/ndlib-water.h"
 
 // @func 0x00c19b60 sym=_ZL11sub_0c19b60PcmPKcz
@@ -246,6 +250,32 @@ Unk_Vec3 sub_0c1a1f0(void* pWaterMgr, int32_t id20)
     if (pBody != NULL)
         r = pBody->m_f0;
     return r;
+}
+
+// @func 0x00c1a240
+// Moves the Havok background bodies of a water unit (at most ten) to a locator given in level
+// space.  Only the position of the level's frame is applied: the frame's rotation is replaced by
+// the identity, and the products with it are still computed (the constant stays in the image).
+void sub_0c1a240(void* pMgr, int32_t index, const Locator* pLoc)
+{
+    (void)pMgr;
+    Unk_HavokBackgroundData* backgrounds[10];
+    const uint32_t count = sub_0934130(index, backgrounds, 10);
+    for (uint32_t i = 0; i != count; ++i) {
+        const Level* pLevel = backgrounds[i]->m_pLevel;
+        const Unk_LevelFrame* pFrame = pLevel->field_1b0;
+        const Unk_Vec4* pOrigin;
+        if (pFrame) {
+            Unk_c6acc0_out info;
+            const bool ok = sub_0c6acc0(&info);
+            pOrigin = (ok && info.field_38 < 0) ? &pFrame->m_locB0.m_pos : &pFrame->m_loc90.m_pos;
+        } else {
+            pOrigin = &pLevel->m_origin;
+        }
+        const __m128 rot = _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f);
+        const Locator loc(_mm_add_ps(UnkQ_Rotate(rot, pLoc->m_pos.m), pOrigin->m), UnkQ_Mul(rot, pLoc->m_rot.m));
+        sub_090b4b0(backgrounds[i]->m_pBody, &loc);
+    }
 }
 
 // @func 0x00c1a3d0

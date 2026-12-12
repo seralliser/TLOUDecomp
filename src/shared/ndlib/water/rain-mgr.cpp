@@ -16,9 +16,8 @@
 // that symbol as `uint8_t g_1a94480[]` (unk/movie.h, unk/render.h), which this TU includes.
 // For the same reason 0xc135a0 and 0xc144b0 keep the free-function prototypes of unk/render.h.
 //
-// Not reconstructed: 0xc147d0 (1620 bytes: copies about 130 simulation fields and the camera /
-// light state into the 0x8d0-byte constant buffer) and 0xc14e40 (the draw object's render slot,
-// 21 render callees); both need simulation and render layouts that are not known yet.
+// 0xc147d0 (constant block and element upload) and 0xc14e40 (the draw object's render slot) by render-97,
+// on the layouts of unk/ndlib-fx.h (Unk_FxRainUnit, Unk_RainParams).
 #include "unk/nd-tu-statics.h"
 #include "unk/assert.h"          // RECON_ASSERT, RECON_ASSERTF
 #include "unk/startup.h"         // Unk_AllocContext, Unk_JobDesc, sub_0c6ad30, sub_0c6b090, sub_0c84610, sub_0c84a70, sub_0c812c0
@@ -28,9 +27,11 @@
 #include "unk/render.h"          // Unk_177f750, Unk_FrameParams, Unk_NgenMaterial, Unk_DrawItemTable, ...
 #include "unk/script.h"          // LookupPointer
 #include "unk/ndphys.h"          // g_1a999a0
+#include "unk/ndlib-fx.h"        // Unk_FxRainUnit, Unk_RainParams, Unk_RainJob
 #include "unk/ndlib-water.h"
 
 #include <stdio.h>
+#include <x86intrin.h>
 
 
 static const char s_file[] = "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/water/rain-mgr.cpp";
@@ -590,10 +591,310 @@ void Unk_RainMgr::sub_0c145c0(Unk_GfxContext* pCtx, void* a2, Unk_DrawItemTable*
     }
 }
 
+template <typename T>
+static inline T& Rain_At(void* p, size_t off) { return *(T*)((uint8_t*)p + off); }
+template <typename T>
+static inline const T& Rain_At(const void* p, size_t off) { return *(const T*)((const uint8_t*)p + off); }
+
+static inline const Unk_RenderViewCtx* Rain_View(uint32_t i)
+{
+    return (const Unk_RenderViewCtx*)(g_177f750.m_18 + (size_t)i * 0x38);
+}
+
+static inline Unk_RainJob* Rain_Job(Unk_FxRainUnit* pUnit) { return (Unk_RainJob*)((uint8_t*)pUnit + 0x80); }
+
+// Constant block of the rain shaders (0x8d0 bytes) as 0xc147d0 fills it; +0xf0..+0x12f and +0x8c4.. are
+// never written.  File-local; roles follow the parameters the fields come from.
+struct Rain_Constants
+{
+    uint32_t  m_000;        // type
+    uint32_t  m_004;        // quads, at most 200
+    float     m_008;        // width
+    float     m_00c;        // height
+    float     m_010;        // time
+    float     m_014;        // previous time
+    float     m_018;        // delta time
+    float     m_01c;        // turbulence
+    float     m_020;        // params +0x8c
+    float     m_024;        // params +0x90
+    float     m_028;        // cell size
+    float     m_02c;        // spacing
+    float     m_030;        // params +0x94
+    float     m_034;        // texture slots
+    float     m_038;        // 1 / texture slots
+    uint32_t  m_03c;        // water manager +0x1e4, type open
+    uint32_t  m_040;        // 0
+    float     m_044;        // scale
+    float     m_048;        // in-curve scale
+    uint32_t  m_04c;        // params +0x1d0
+    float     m_050;        // motion blur active, converted from an integer
+    float     m_054;        // motion blur cell
+    float     m_058;        // motion blur distance
+    float     m_05c;        // motion blur curve
+    uint32_t  m_060;        // params +0x70
+    uint32_t  m_064;        // params +0x74
+    float     m_068;        // motion blur in
+    float     m_06c;        // motion blur out
+    Unk_Vec4f m_070[4];     // position, previous position, two directions; w = 0
+    Unk_Vec4f m_0b0[4];     // params +0xe0
+    uint8_t   pad_0f0[0x40];
+    Unk_Vec4f m_130[4];     // params +0xa0
+    Unk_Vec4f m_170[4];     // params +0x120
+    Unk_Vec4f m_1b0[4];     // params +0x160
+    Unk_Vec4f m_1f0[99];    // params +0x470
+    Unk_Vec4f m_820;        // light +0xf0
+    Unk_Vec4f m_830;        // light +0x40
+    Unk_Vec4f m_840;        // light +0x20
+    Unk_Vec4f m_850;
+    Unk_Vec4f m_860[4];     // from the light's matrix
+    Unk_Vec4f m_8a0;
+    Unk_Vec4f m_8b0;        // light +0x10, or 0
+    uint32_t  m_8c0;        // the light fields are set
+    uint8_t   pad_8c4[0xc];
+};
+static_assert(sizeof(Rain_Constants) == 0x8d0, "Rain_Constants");
+
+// One element of the vertex job's buffer (0x40 bytes); the last eight bytes are not copied [V 0xc14d70].
+struct Rain_Element
+{
+    Unk_Vec4f m_00[3];
+    uint32_t  m_30;
+    uint32_t  m_34;
+    uint32_t  pad_38[2];
+};
+
+static inline void Rain_SetVec3(Unk_Vec4f& out, const float* v)
+{
+    UnkR_Store(out, _mm_setr_ps(v[0], v[1], v[2], 0.0f));
+}
+
+// @func 0x00c147d0
+// Uploads a unit: the constant block (the parameters, then light number +0x780 of the view's light object
+// when sub_0a65ea0 accepts the object; the same light as in post-shading-win.cpp 0xb8a4f0) and the
+// elements the vertex job wrote to the current buffer, at most g_153d4d0.
+void Unk_RainUnit::sub_0c147d0(Unk_GfxContext* pCtx)
+{
+    Unk_FxRainUnit* pUnit = (Unk_FxRainUnit*)this;   // the same object, further fields
+    sub_09b1f00();   // result unused, as in the image
+    const Unk_RainParams* p = &pUnit->m_0100;
+    Unk_FxRainDrawable* pDraw = pUnit->m_1210;
+    Rain_Constants* c = (Rain_Constants*)sub_0b436b0(&pDraw->m_20, sizeof(Rain_Constants), &pDraw->m_30);
+    c->m_000 = p->m_008;
+    c->m_004 = p->m_46c < 200 ? p->m_46c : 200;
+    c->m_008 = p->m_01c;
+    c->m_00c = p->m_020;
+    c->m_010 = p->m_00c;
+    c->m_014 = p->m_010;
+    c->m_018 = p->m_014;
+    c->m_01c = p->m_018;
+    c->m_020 = p->m_08c;
+    c->m_024 = p->m_090;
+    c->m_028 = p->m_034;
+    c->m_02c = p->m_030;
+    c->m_030 = p->m_094;
+    c->m_034 = p->m_02c;
+    c->m_038 = 1.0f / p->m_02c;
+    c->m_03c = Rain_At<uint32_t>(g_1a999a0, 0x1e4);
+    c->m_040 = 0;
+    c->m_044 = p->m_038;
+    c->m_048 = p->m_088;
+    c->m_04c = p->m_1d0;
+    c->m_050 = (float)p->m_060;
+    c->m_054 = p->m_064;
+    c->m_058 = p->m_068;
+    c->m_05c = p->m_06c;
+    c->m_060 = p->m_070;
+    c->m_064 = p->m_074;
+    c->m_068 = p->m_1c8;
+    c->m_06c = p->m_1cc;
+    Rain_SetVec3(c->m_070[0], p->m_430);
+    Rain_SetVec3(c->m_070[1], p->m_43c);
+    Rain_SetVec3(c->m_070[2], p->m_448);
+    Rain_SetVec3(c->m_070[3], p->m_454);
+    for (uint32_t i = 0; i < 4; ++i) {
+        c->m_130[i] = p->m_0a0[i];
+        c->m_170[i] = p->m_120[i];
+        c->m_1b0[i] = p->m_160[i];
+        c->m_0b0[i] = p->m_0e0[i];
+    }
+    for (uint32_t i = 0; i < 99; ++i)
+        c->m_1f0[i] = p->m_470[i];
+
+    const Unk_RenderViewCtx* pView = Rain_View(0);
+    if (sub_0a65ea0(sub_0abb420(pView))) {
+        c->m_8c0 = 1;
+        const uint8_t* pSettings = (const uint8_t*)pView->m_10;
+        const uint8_t* pObj = (const uint8_t*)sub_0abb420(pView);
+        const uint32_t index = Rain_At<uint32_t>(pObj, 0x780);
+        // NULL when the index is out of range or there is no table, and then dereferenced anyway, as in
+        // the image.
+        const uint8_t* pLight = NULL;
+        if (index <= 0x1f9f) {
+            const uint8_t* const* pTable = Rain_At<const uint8_t* const*>(pObj, 0x420);
+            if (pTable)
+                pLight = pTable[index];
+        }
+        c->m_820 = Rain_At<Unk_Vec4f>(pLight, 0xf0);
+        c->m_830 = Rain_At<Unk_Vec4f>(pLight, 0x40);
+        c->m_840 = Rain_At<Unk_Vec4f>(pLight, 0x20);
+        UnkR_Store(c->m_850, _mm_setr_ps(Rain_At<float>(pLight, 0x104), Rain_At<float>(pLight, 0x100),
+                                         (float)pLight[0x62], 0.0f));
+        const Unk_Vec4f* pMat = Rain_At<const Unk_Vec4f*>(pLight, 0xc8);
+        __m128 c0 = UnkR_Load(pMat[0]);
+        __m128 c1 = UnkR_Load(pMat[1]);
+        __m128 c2 = UnkR_Load(pMat[2]);
+        __m128 c3 = UnkR_Load(pMat[3]);
+        _MM_TRANSPOSE4_PS(c0, c1, c2, c3);
+        // Factors of columns 2 and 3 of the light, or those of the render settings when both are 0.
+        float f2 = Rain_At<float>(pLight, 0x88);
+        float f3 = Rain_At<float>(pLight, 0x8c);
+        if (f2 == 0.0f && f3 == 0.0f) {
+            f2 = Rain_At<float>(pSettings, 0x340);
+            f3 = Rain_At<float>(pSettings, 0x344);
+        }
+        const __m128 half = _mm_set1_ps(0.5f);
+        UnkR_Store(c->m_860[0], _mm_mul_ps(_mm_add_ps(c0, c3), half));
+        UnkR_Store(c->m_860[1], _mm_mul_ps(_mm_add_ps(c3, _mm_sub_ps(_mm_setzero_ps(), c1)), half));
+        UnkR_Store(c->m_860[2], _mm_add_ps(_mm_mul_ps(c2, _mm_set1_ps(f2)), _mm_mul_ps(c3, _mm_set1_ps(f3))));
+        UnkR_Store(c->m_860[3], c3);
+        const float f2c = Rain_At<float>(pLight, 0x2c);
+        const float range = f2c > 0.1f ? f2c : 0.1f;
+        UnkR_Store(c->m_8a0, _mm_setr_ps(10.0f, -range / 0.1f, Rain_At<float>(pLight, 0x54),
+                                         Rain_At<float>(pSettings, 0x150)));
+        c->m_8b0 = Rain_At<Unk_Vec4f>(pLight, 0x10);
+    } else {
+        UnkR_Store(c->m_8b0, _mm_setzero_ps());
+        c->m_8c0 = 0;
+    }
+    sub_0b437d0(&pUnit->m_1210->m_20, pCtx, c, sizeof(Rain_Constants));
+
+    Unk_RainJob* pJob = Rain_Job(pUnit);
+    const Rain_Element* pSrc = (const Rain_Element*)(pJob->m_b88.m_30 != 0 ? pJob->m_b88.m_10 : pJob->m_b88.m_08);
+    pDraw = pUnit->m_1210;
+    Rain_Element* pDst =
+        (Rain_Element*)sub_0b436b0(&pDraw->m_28, (uint32_t)g_153d4d0 * 0x40, &pDraw->m_38);
+    uint32_t& numElements = Rain_At<uint32_t>(pJob, 0x18);   // written by the vertex job [I]
+    uint32_t count = numElements;
+    const uint32_t capacity = (uint32_t)g_153d4d0;
+    if (count >= capacity) {
+        count = capacity;
+        numElements = capacity;
+    }
+    for (uint64_t i = 0; i < count; ++i) {
+        pDst[i].m_00[0] = pSrc[i].m_00[0];
+        pDst[i].m_00[1] = pSrc[i].m_00[1];
+        pDst[i].m_00[2] = pSrc[i].m_00[2];
+        pDst[i].m_30 = pSrc[i].m_30;
+        pDst[i].m_34 = pSrc[i].m_34;
+    }
+    sub_0b437d0(&pUnit->m_1210->m_28, pCtx, pDst, (uint32_t)g_153d4d0 * 0x40);
+
+    pDraw = pUnit->m_1210;
+    pDraw->m_08 = p->m_008;
+    pDraw->m_10 = p->m_46c;
+    pDraw->m_0c = numElements;
+}
+
 // @func 0x00c14e30
 void Unk_RainDrawable::sub_0c14e30(Unk_NgenMaterial* pMaterial)
 {
     m_18 = pMaterial;
+}
+
+// Same definition as the private ones of ndgi-orbis-device.cpp and material.cpp (unk/render.h only
+// declares the type).
+struct Unk_NdgiQword2 { uint64_t m_00; uint64_t m_08; };
+
+// Resource block of the vertex shader (0x68 bytes, context 0x32) and the user data that points to it.
+struct Rain_ShaderResources
+{
+    Unk_TSharp32 m_00;   // texture *(g_1a75f30 +0x7f0) +0x10
+    Unk_TSharp32 m_20;   // texture of sub_0b126e0
+    Unk_TSharp32 m_40;   // texture of g_17a1290 chosen by the light counts
+    uint64_t     m_60;   // *(g_1a51360 +0x2670), type open
+};
+struct Rain_UserData
+{
+    Unk_NdgiQword2              m_00;   // V# of the structured buffer
+    uint64_t                    m_10;   // constant block
+    const Rain_ShaderResources* m_18;
+};
+
+// Vertex shader name ids by type (rodata 0x118f610).
+static const uint32_t s_vsByType[4] = { 0x40912ce5, 0x4767cfe3, 0x60de315f, 0x61af4e04 };
+
+// @func 0x00c14e40
+// Draws a unit in pass 0x1a: vertex shader by type (0xb6403391 for other types and while the water
+// manager's byte +0x1ed is set), render states, then the material's pass techId, or the plain pixel
+// shader 0x11725e40 while byte +0x1ec is set; 6 indices per quad, m_0c instances.
+void Unk_RainDrawable::sub_0c14e40(Unk_GfxContext* pCtx, int32_t pass, int32_t techId, void* pvViews,
+                                   void* pvTexA)
+{
+    Unk_NgenCbView* views = (Unk_NgenCbView*)pvViews;
+    void* const* texA = (void* const*)pvTexA;
+    if (pass != 0x1a)
+        return;
+    // Larger of the light object's +0x784 and the frame record's +0x868 (unsigned max, signed tests).
+    const uint8_t* pLights = (const uint8_t*)sub_0abb420(Rain_View(0));
+    const uint32_t numB = Rain_At<uint32_t>(sub_09b1f00(), 0x868);
+    const uint32_t numA = Rain_At<uint32_t>(pLights, 0x784);
+    const int32_t num = (int32_t)(numA < numB ? numB : numA);
+    uint64_t preset;
+    if (num < 2)
+        preset = 7;
+    else if (num == 2)
+        preset = 0x11;
+    else if (num < 5)
+        preset = 0x12;
+    else
+        preset = 0x13 + (num > 8 ? 1 : 0);
+
+    const Unk_AllocContext ctx = { 0x32 };
+    Rain_ShaderResources* pRes = (Rain_ShaderResources*)operator new(sizeof(Rain_ShaderResources), &ctx, 0x10);
+    pRes->m_00 = sub_0b43be0((const uint64_t*)(Rain_At<uint8_t*>(g_1a75f30, 0x7f0) + 0x10));
+    const uint64_t texB = (uint64_t)sub_0b126e0();
+    pRes->m_20 = sub_0b43be0(&texB);
+    const uint64_t texC = Rain_At<uint64_t>(g_17a1290, preset * 0x60 + 0x3eb0);
+    pRes->m_40 = sub_0b43be0(&texC);
+    pRes->m_60 = Rain_At<uint64_t>(g_1a51360, 0x2670);
+
+    Rain_UserData user;
+    user.m_10 = sub_0b43830(&m_30);
+    user.m_00 = sub_0b43960(&m_38);
+    user.m_18 = pRes;
+    sub_0b31a70(pCtx, &user, sizeof(user));
+
+    uint32_t vsId = 0xb6403391;
+    if (m_08 <= 3)
+        vsId = s_vsByType[m_08];
+    if (g_1a999a0[0x1ed] != 0)
+        vsId = 0xb6403391;
+    void** vs = sub_0a9a3c0(g_178c798, vsId);
+    void** ps = sub_0a9a520(g_178c798, 0x11725e40);
+    sub_0b4c540(pCtx, vs);
+    sub_0b32740(pCtx, NULL);
+    sub_0b4b920(pCtx, g_179fb98.m_1a0[2], 0);
+    sub_0b4b980(pCtx, g_179fb98.m_108[2]);
+    sub_0b4b840(pCtx, g_179fb98.m_130[0], NULL, NULL, 0xff);
+    if (g_1a999a0[0x1ec] != 0) {
+        sub_0b4c580(pCtx, ps);
+    } else {
+        Unk_NgenMatParam* pPass = m_18->m_08 ? m_18->m_08[techId] : NULL;
+        if (pPass) {
+            sub_0b6bea0(m_18, pCtx, true);
+            // View 2 = the material's constant buffers (the scope goes to +0x10, as in mesh-gpu-inst.cpp).
+            const Unk_CBufferPool* pPool = &m_18->m_20;
+            Rain_At<uint32_t>(&views[2], 0x10) = pPool->m_scope;
+            views[2].m_pEntries = pPool->m_pEntries;
+            views[2].m_count = pPool->m_count;
+            sub_0b6ad50(pPass, pCtx, views, texA, NULL, NULL, NULL, NULL, NULL, NULL, 0xff, NULL);
+        }
+    }
+    const uint32_t numIndices = m_10 * 6;
+    sub_0b2f670(pCtx, m_40, 0x39, 0);
+    sub_0b2f710(pCtx, (uint32_t)5);
+    // The image also clears r8 and r9 here; sub_0b30230 reads four arguments [V 0xb30230].
+    sub_0b30230(pCtx, numIndices, m_0c, 0);
 }
 
 // @func 0x00c15180 sym=_GLOBAL__sub_I_rain_mgr.cpp

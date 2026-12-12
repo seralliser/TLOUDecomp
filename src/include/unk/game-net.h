@@ -1007,4 +1007,115 @@ void IncrementDcNetStat(void* pStats, Unk_NetPlayerTracker* t, void* p, StringId
 // net-interactable-manager.cpp (local copy there) and dropped-weapon-limiter.cpp.  [V abi]
 void sub_041ef90(uint32_t userId);   // 0x41ef90
 
+// ---- render-68 (callees of TU 623, src/unsorted/tu_0623.cpp) ----
+// GetTeamInfo (net-game-manager.cpp 0x3fc6c0, [N string-evidence]): 0x18-byte record returned
+// through sret: the table entry of team (a, or a == 0 when the options byte +0x34c is set), with
+// +0x04 / +0x08..+0x17 replaced by the entry's or entry +0x34 colours (byte-swapped when c);
+// rsi (the manager) is not read [V 0x3fc6c0].  Roles INFERRED.
+struct Unk_NetTeamInfo
+{
+    U32 m_00;
+    U32 m_04;        // packed colour
+    U32 m_08[4];     // packed colours; tu_0623.cpp reads m_08[1]
+};
+Unk_NetTeamInfo GetTeamInfo(void* pMgr, I32 a, I32 b, bool c);   // 0x3fc6c0
+// 0x3edb40: *pOut = g_156a480 +0x250 - mgr +0x5754; returns pOut (INFERRED: sret of a 4-byte
+// non-trivial type) [V].
+I32* sub_03edb40(I32* pOut, void* pMgr);
+I32  sub_03eddd0(void* pMgr);                // 0x3eddd0 mgr +0x59fc, or +0x59e4 when negative [V]
+bool sub_03f05a0(void* pMgr);                // 0x3f05a0 [V abi]
+void* sub_03fed30(void* pMgr, I32* p);       // 0x3fed30 [V abi]; returns a record pointer (64-bit test at 0x6455bb; render-77)
+I32  sub_03feeb0(void* pMgr);                // 0x3feeb0 [V abi]; result unused by TU 623
+// net-player-tracker.cpp (TU 397) queries [V abi].
+bool  sub_0389020(Unk_NetPlayerTracker* t);                  // 0x389020
+float sub_0381bf0(Unk_NetPlayerTracker* t, void* p, I32 c);  // 0x381bf0
+float sub_0382020(Unk_NetPlayerTracker* t, void* p, I32 c);  // 0x382020
+bool  sub_0388a00(Unk_NetPlayerTracker* t);                  // 0x388a00
+bool  sub_0388ac0(Unk_NetPlayerTracker* t);                  // 0x388ac0
+// net-booster-manager.cpp (TU 430) on g_15dd368 [V abi].
+U32   sub_0404e50(void* pMgr, U32 a);        // 0x404e50 3 in network games else 0; arguments not read
+bool  sub_0403e50(void* pMgr, U32 a, U32 b);  // 0x403e50
+void* sub_0403a80(void* pMgr, U32 a, U32 b, I32 c);   // 0x403a80 booster record or NULL
+I32   sub_0404040(void* pMgr, U32 a, U32 b);  // 0x404040
+I32   GetInGameStoreBoosterLevelForSale(void* pMgr, U32 a, U32 b, I32 c);   // 0x403ac0 [N string-evidence]
+// process-weapon-base.cpp (TU 684): qword +0 of the sub_0bc4820 entry for id, or NULL [V 0x6bf260].
+void* sub_06bf260(U32 id);
+// net-player-tracker.cpp 0x3888d0: GetTeamInfo(g_15d5d40, t +0x214, a, true); b is not read
+// (the TU 623 caller clears ecx) [V].
+Unk_NetTeamInfo sub_03888d0(Unk_NetPlayerTracker* t, I32 a, I32 b);
+// tu_0613.cpp 0x61c240 (render-74's claim; declared here for TU 623's Draw slot): called on
+// Unk_14c8490 +0x7d0 [V 0x63f6a1, abi rdi].
+void sub_061c240(void* p);
+void* sub_0388f40(Unk_NetPlayerTracker* t);   // 0x388f40 record (text at +0xe0 drawn by TU 623) [V abi]
+U32   sub_0388f80(Unk_NetPlayerTracker* t);   // 0x388f80 emblem id, 0 for none [V abi]
+extern U8 g_15df2f8;                          // .bss byte selecting TU 623's caption 0xfabf214c (owner unknown) [V 0x643a7e]
+// ---- end render-68 ----
+
+// ---- render-72: net-player-tracker.cpp (TU 397) 0x388fc0, not reconstructed: when byte +0x24c is
+// set, sub_03ec900(g_15d5d40, dword +0x248), else NULL [V].  Called by TU 617.
+Unk_NetPlayerTracker* sub_0388fc0(Unk_NetPlayerTracker* t);
+// 0x31c030 (TU 382), not reconstructed: called by TU 617 on
+// g_158d680 +0x10; stores f at +0x1684 of the object at p +0x60 [V].
+void sub_031c030(void* p, float f);
+// ---- end render-72 ----
+
+// ---- render-66: callees of hud-inventory.cpp 0x62c2d0 (not reconstructed) ----
+// process-weapon-base.cpp (TU 684): LookupPointer(0xdd82985a in network games, else 0x1ff2f208),
+// then sub_0bbdbf0(map, id); NULL when the lookup fails [V 0x6c2540].  The hud reads 11 records of
+// 0x10 bytes from the result (count +0, pointer +8) [V 0x62d3a0].
+const void* sub_06c2540(U32 id);
+// player-inventory.cpp (TU 464): record for id or NULL; writes its index to *pIndex when found
+// [V 0x45b559..0x45b561].
+const void* sub_045b4a0(U32 id, U32* pIndex);
+// net-booster-manager.cpp (TU 430), called by hud-inventory.cpp 0x62eb40 [V abi]: a bool test on the
+// manager (gate of the booster page) and the description text of a booster at a level (rdi is not
+// read; the result is passed as a format string).
+bool        sub_0403a70(void* pMgr);                                // 0x403a70
+const char* sub_04052b0(void* pMgr, void* pBooster, U32 level);     // 0x4052b0
+// ---- end render-66 ----
+
+// ---- render-74: TU 382 (no path) 0x31bfc0, not reconstructed: tail-calls sub_0300e70 with
+// *(p +0x60) [V].  Called by hud.cpp 0x60fd30 with g_158d680 +0x10.  Role UNRESOLVED.
+void sub_031bfc0(void* p);
+// ---- end render-74 ----
+
+// ---- render-77: callees of TU 623 (src/unsorted/tu_0623.cpp) [V abi] ----
+bool  sub_03fc910(void* pMgr, I32 team);   // 0x3fc910 net-game-manager.cpp (GetCurrentNetSubtask assert inlined)
+I32   sub_03ff0e0(void* pMgr);             // 0x3ff0e0 (TU 424); 1..4 select a threshold of the sub_03fed30 record
+I32   sub_03ee1f0(void* pMgr);             // 0x3ee1f0 mgr +0x59e8, at most 7
+// 0x3d05d0 (net-stats.cpp TU 416): over the *pList entries (stride 0xd4, in use when byte +0x5f2
+// is set) finds the first whose word +0x5e8 under bextr 0x10c equals id and returns
+// pList + 0xc88 + i * 0x24c, else &g_15c3914; TU 623 passes g_15c3b60 + 0x68 [V].
+void* sub_03d05d0(void* pList, U32 id);
+// ---- end render-77 ----
+
+// ---- render-76: callees of hud-inventory.cpp 0x6298f0 (player-inventory.cpp, TU 464; not reconstructed) ----
+// Each tail-calls LookupPointer with an id chosen by the byte g_15dee08 +0x32: 0x8085ccc0 when set, else
+// 0xa4e73537 (sub_0459fc0); 0xf7331ce5, else 0xd173c974 (sub_0459fe0) [V 0x459fc0, 0x459fe0].
+const void* sub_0459fc0();   // 0x459fc0
+const void* sub_0459fe0();   // 0x459fe0
+// ---- end render-76 ----
+
+// ---- render-78: callees of TU 623 0x640d10 (src/unsorted/tu_0623.cpp) [V abi] ----
+I32   sub_03ee150(void* pMgr, I32 team);           // 0x3ee150 net-game-manager.cpp; TU 623 compares the result with 1
+bool  sub_0388d70(Unk_NetPlayerTracker* t);        // 0x388d70 net-player-tracker.cpp (8-bit result)
+// ---- end render-78 ----
+
+// ---- render-80: callees of hud-inventory.cpp 0x6327d0 [V abi] ----
+I32  GetDcNetStat(void* pList, U32 id);   // 0x3d0040 net-stats.cpp (TU 416) [N string-evidence]; 0x6327d0 passes g_15c3b60 + 0x68
+bool sub_03f0420(void* pMgr);             // 0x3f0420 net-game-manager.cpp; rdi (&g_15d5d40) not read; al tested
+I32  sub_03956d0(void* pMgr);             // 0x3956d0 net-clan-manager.cpp; rdi (&g_159b218) not read
+I32  sub_0395830(void* pMgr);             // 0x395830 net-clan-manager.cpp; rdi (&g_159b218) not read
+// ---- end render-80 ----
+
+// ---- render-79: callees of TU 616 0x61e200 [V abi; roles I] ----
+Unk_Vec4 sub_0388900(Unk_NetPlayerTracker* t);           // 0x388900 sub_03880f0 + constant (sret)
+bool     sub_0388930(Unk_NetPlayerTracker* t, I32 i);    // 0x388930 byte t +0x304 + i
+bool     sub_0388b70(Unk_NetPlayerTracker* t);           // 0x388b70 g_1524840 slot query on t +0x4d0
+bool     sub_0388d70(Unk_NetPlayerTracker* t);           // 0x388d70
+Process* sub_03adf10(Process* p);                        // 0x3adf10 (net-character.cpp) p when its type bit is set, else NULL
+bool     sub_03f82c0(void* pMgr, Unk_NetPlayerTracker* a, Unk_NetPlayerTracker* b);   // 0x3f82c0 a == b or same +0x214; pMgr not read
+const void* sub_03fce00(void* pMgr, I32 i);              // 0x3fce00 entry i (0x28 bytes) of LookupPointer(0x5a4731d2); pMgr not read
+// ---- end render-79 ----
+
 #endif // UNK_GAME_NET_H

@@ -17,12 +17,11 @@
 // kMaxGrenadeIndicators, kMaxHudButtons, m_numButtons, kMaxPermanentIcons (assert text).  All other
 // names are placeholders; field roles are INFERRED unless marked [V].
 //
-// Reconstructed here: 89 of 90 (0x611be0 added by render-50 in a later pass; 0x611f10 ReadConfigFile by
-// render-44 after the hud-misc.cpp element classes moved to unk/game-hud.h).  Not reconstructed:
-//   0x60fd30 (1468 bytes, vtable +0x58, per-frame visibility mask): reads about ten globals and
-//     callees with no layout yet (0x158d680 / sub_03145e0, 0x1512d60 / sub_0844610, 0x15d5d40
-//     +0x57a8, 0x1a7b940, 0x1520720 slot +0x38, sub_04acea0, sub_002e8f0, sub_00fad40,
-//     sub_0af3ea0, sub_0646930).
+// Reconstructed here: all 90 (0x611be0 added by render-50 in a later pass; 0x611f10 ReadConfigFile by
+// render-44 after the hud-misc.cpp element classes moved to unk/game-hud.h; 0x60fd30, the per-frame
+// visibility mask of slot +0x58, by render-74: it treats the managed elements as DC elements with a
+// script pointer at +0x48 (Unk_Hud14c7ac8 view) and tail-calls sub_0646930 with m_580 in rdi, which
+// the callee does not read).
 #include <stddef.h>
 #include <stdint.h>
 
@@ -40,6 +39,10 @@
 #include "unk/state-script.h"  // g_1642b90, sub_0776d40
 #include "unk/render.h"     // Unk_GameHud, Unk_NdHud, element views, g_15ffd00
 #include "unk/startup.h"    // g_1524a70
+#include "unk/nd-message-manager.h"   // sub_0844610, g_1512d60 (render-74)
+#include "unk/game-ai.h"    // g_15dee08, g_15d5d40
+#include "unk/game-player.h"   // g_15f5110
+#include "unk/ndlib-io.h"   // g_1520720, sub_00fad40
 
 #define HUD_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/render/gui/hud.cpp"
 
@@ -236,6 +239,173 @@ static inline bool Hud_Halted()
 {
     const uint8_t* p = (const uint8_t*)g_1524a70.field_20;
     return p[0x17] != 0 || p[0x1a] != 0 || p[0x14] != 0;
+}
+
+// DC record of a managed element (the script pointer at element +0x48, as Unk_Hud14c7ac8 holds it):
+// +0x10 priority, +0x118 byte [V 0x6101e6, 0x61025c].  INFERRED file-local view.
+struct Hud_ElemDef
+{
+    uint8_t pad_00[0x10];
+    int32_t m_priority;   // +0x10
+    uint8_t pad_14[0x118 - 0x14];
+    uint8_t m_118;        // +0x118
+};
+static inline Unk_Hud14c7ac8* Hud_DcElem(Unk_NdHudManagedElement* p) { return (Unk_Hud14c7ac8*)(void*)p; }
+
+// @func 0x0060fd30
+// Slot +0x58: the visible mask m_08 of this frame (makes the hud current first).  Halted: the mask
+// of the previous frame.  While the menu host is up (sub_03145e0): nothing visible (and in a network
+// game sub_0646930, called with m_580 in rdi, which it does not read).  Otherwise bit 0 is added
+// and m_18 / m_1c applied; bits 0x4000000 / 0x20000000 / 0x2000000 come from the elements m_5a8 /
+// m_558 / m_5b0 / m_570; network modes (g_15d5d40 +0x57a8), the hud bytes m_10..m_13, the
+// letterbox, cut-scene flags (g_156a480 +0x1150, +0xa8) and g_1520720 slot +0x38 mask it down.
+// HudGameState +0x117e = bit 0x200 and records[3] icon != 0x9bdcabe0; m_22 = bit 0x200 when m_5d0
+// and m_14; bit 0x200000 always, bit 0x200 only with g_15f5110 +0xba.  With m_21, m_5d0 and m_14:
+// overlapping active DC elements (sub_0af3ea0 of their records) hide the one of lower priority
+// (m_0c = 0, +0x88 = 0); when an active one has record +0x118 set, every element with id 0x200
+// gets m_14 = 1.  Finally a set bit 0x400000 with HudGameState +0x11d4 > 0 leaves only that bit.
+// Roles INFERRED.  [V]
+void Unk_GameHud::sub_0af3ef0()
+{
+    Hud_SetCurrent(this);
+    if (Hud_Halted())
+    {
+        m_08 = m_0c;
+        return;
+    }
+    if (sub_03145e0(g_158d680))
+    {
+        m_08 = 0;
+        if (g_15dee08[0x32] != 0)
+            sub_0646930();   // UNRESOLVED: rdi = m_580 at the tail call; the callee takes nothing
+        return;
+    }
+    m_22 = 0;
+    m_08 = (m_08 | 1) & m_18 & m_1c;
+    if (((Unk_NdHudElement*)m_5a8)->vf_40() && !((Unk_NdHudElement*)m_558)->vf_40() &&
+        m_gameState->m_1180 == 0.0f &&
+        sub_0844610((const Unk_NdMessageManager*)(g_1512d60 + (uint64_t)m_508 * 0x1d0)) == 0)
+        m_08 |= 0x4000000;
+    if (((Unk_NdHudElement*)m_5b0)->vf_40())
+        m_08 |= 0x20000000;
+    if (((Unk_NdHudElement*)m_570)->vf_40())
+        m_08 |= 0x2000000;
+    if (sub_04acea0(m_508))
+        m_08 &= 0x1e8340;
+    if (g_15dee08[0x32] != 0)
+    {
+        const int32_t mode = *(const int32_t*)(g_15d5d40 + 0x57a8);
+        if (mode != 3)
+        {
+            if ((mode | 1) == 5)
+                m_08 &= 0x108000;
+            else if (mode == 6)
+                m_08 &= 0x8000;
+            else
+                m_08 = 0;
+        }
+    }
+    HudGameState* gs = m_gameState;
+    uint32_t mask = m_08;
+    if (gs->m_1180 > 0.0f)
+    {
+        mask &= ~4u;
+        m_08 = mask;
+    }
+    const uint32_t bytes = *(const uint32_t*)&m_10;   // m_10..m_13 read as one word [V 0x60ff0f]
+    const uint8_t b10 = (uint8_t)bytes;
+    const uint8_t b11 = (uint8_t)(bytes >> 8);
+    const uint8_t b12 = (uint8_t)(bytes >> 16);
+    bool keepOnly = false;
+    if (b10 != 0)
+    {
+        if (b12 != 0)
+            keepOnly = true;
+        else
+        {
+            mask &= bytes < 0x1000000 ? 0x30800669u : 0x30800269u;
+            m_08 = mask;
+            gs->m_11a8 = 0.0f;
+        }
+    }
+    else if (g_1a7b940.m_amount > 0.0f)
+        keepOnly = true;
+    else if (*(const uint8_t*)((const uint8_t*)g_156a480 + 0x1150) != 0 && g_15dee08[0x32] == 0)
+        keepOnly = true;
+    if (keepOnly)
+    {
+        mask &= 0x400000;
+        m_08 = mask;
+    }
+    if (b11 != 0)
+    {
+        mask &= b12 != 0 ? 0x80400000u : 0x80400201u;
+        m_08 = mask;
+    }
+    if (b10 != 0 && b12 != 0)
+        sub_031bfc0(g_158d680 + 0x10);
+    if (g_15ffd00->m_15 == 0 && *(const float*)((const uint8_t*)g_156a480 + 0xa8) == 0.0f &&
+        *(const float*)((const uint8_t*)g_1524a70.field_18 + 0x60) != 0.0f)
+        m_08 &= 0x8000;
+    if (g_1520720->vtbl->slot_38(g_1520720))
+        m_08 &= 0x100000;
+    uint32_t cur = m_08;
+    *((uint8_t*)m_gameState + 0x117e) =
+        (cur & 0x200) != 0 ? m_gameState->m_records[3].m_icon != 0x9bdcabe0 : 0;
+    m_22 = 0;
+    const bool b5d0 = m_5d0;
+    if (b5d0 && m_14 != 0)
+        m_22 = (cur >> 9) & 1;
+    cur |= 0x200000;
+    m_08 = cur;
+    if (g_15f5110[0xba] == 0)
+    {
+        cur &= ~0x200u;
+        m_08 = cur;
+    }
+    if (m_21 != 0 && b5d0 && m_14 != 0)
+    {
+        bool anyFlag = false;
+        for (uint32_t i = 0; i < m_104; ++i)
+        {
+            Unk_NdHudManagedElement* pElem = m_108[i];
+            if (pElem == NULL || !pElem->sub_0af46e0())
+                continue;
+            Unk_Hud14c7ac8* pA = Hud_DcElem(m_108[i]);
+            for (uint32_t j = 0; j < m_104; ++j)
+            {
+                if (i == j)
+                    continue;
+                Unk_NdHudManagedElement* pOther = m_108[j];
+                if (!pOther->sub_0af46e0())
+                    continue;
+                Unk_Hud14c7ac8* pB = Hud_DcElem(pOther);
+                const Unk_NdHudRect4* pRa = (const Unk_NdHudRect4*)Unk_ScriptPointerGet(&pA->m_48);
+                const Unk_NdHudRect4* pRb = (const Unk_NdHudRect4*)Unk_ScriptPointerGet(&pB->m_48);
+                if (!sub_0af3ea0(pRa, pRb))
+                    continue;
+                const int32_t prio = ((const Hud_ElemDef*)sub_00fad40(&pA->m_48))->m_priority;
+                if (prio < ((const Hud_ElemDef*)sub_00fad40(&pB->m_48))->m_priority)
+                {
+                    pA->m_0c = 0;
+                    pA->m_88 = 0.0f;
+                    break;
+                }
+            }
+            if (pElem->sub_0af46e0())
+                anyFlag = anyFlag || ((const Hud_ElemDef*)Unk_ScriptPointerGet(&pA->m_48))->m_118 != 0;
+        }
+        if (m_40 != 0 && anyFlag)
+        {
+            for (uint64_t k = 0; k < m_40; ++k)
+            {
+                if (m_48[k]->m_08 == 0x200)
+                    m_48[k]->m_14 = 1;
+            }
+        }
+    }
+    if ((m_08 & 0x400000) != 0 && m_gameState->m_11d4 > 0.0f)
+        m_08 = 0x400000;
 }
 
 // @func 0x006102f0
