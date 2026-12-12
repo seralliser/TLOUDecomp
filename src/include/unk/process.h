@@ -853,4 +853,9 @@ extern Unk_EventQueue g_176fe00;   // "bucket" event queue
 // record, 0 without (defined in src/shared/ndlib/process/process.cpp).  [V 0xa7f280]
 U32 sub_0a7f280(const Process* p);
 
+// Appended by o55-glib-5 (sfx-process.cpp): process-tree.cpp 0xa6ef30 (debug name copy) and
+// process.cpp 0xa7fb20, both defined in src/shared/ndlib/process/.  [V]
+void sub_0a6ef30(Process* p, const char* name);
+bool sub_0a7fb20(const Process* p);
+
 #endif // UNK_PROCESS_H

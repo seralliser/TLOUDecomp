@@ -18,6 +18,12 @@
 class Unk_SfxProcess : public Process
 {
 public:
+    // States [N: state records "Active", "Zombie", "Done" of "SfxProcess", initialiser 0x704b90];
+    // defined in sfx-process.cpp (o55-glib-5).
+    class Active;
+    class Zombie;
+    class Done;
+
     // Inline in VoxProcess's factory 0x184d0 [V]: only the handle at +0x138 is written.
     Unk_SfxProcess() : field_138(NULL), field_140(0) {}
     virtual ~Unk_SfxProcess();                                     // 0x701780 [N curated] / D0 0x7017e0
@@ -38,7 +44,7 @@ public:
                                            //        subtitle-header.cpp after reading the stream key
     virtual const char* vf_198();          // +0x198 0x701690
     virtual void        vf_1a0(float f);   // +0x1a0 0x7016b0
-    virtual void        vf_1a8();          // +0x1a8 0x701720
+    virtual bool        vf_1a8();          // +0x1a8 0x701720 (returns bool [V]: 0 or sub_0a7fb20; o55-glib-5)
     virtual float       vf_1b0();          // +0x1b0 0x701910 (VoxProcessSnapshot +0x138) [V 0x19621]
     virtual void        vf_1b8();          // +0x1b8 0x701970 UNRESOLVED signature
     virtual void        vf_1c0();          // +0x1c0 0x702520 UNRESOLVED signature
@@ -49,21 +55,39 @@ public:
     virtual void        vf_1e8();          // +0x1e8 0x702d90
 
     // +0x000 .. +0x0cf Process
+    // Pads split into members by o55-glib-5 (sfx-process.cpp, TU 724); offsets unchanged.
+    // +0x158 .. +0x297 is an Unk_SoundParams block (cleared by vf_60 0x700370, filled by
+    // sub_07060e0 from the spawn info's block at +0x90): name, +0x1d8 id, +0x1dc flags (bit 0/1:
+    // +0x1e0/+0x1e8 do not point into this object), +0x1e0 -> +0x1f0, +0x1e8 -> +0x214 [V].
     Unk_Vec4              field_d0;        // +0xd0 [V 0x19ca7] position (FLT_MAX xyz: none)
-    U8                    pad_e0[0x50];
-    U8                    field_130;       // +0x130 [V 0x19bc6] bit 3 tested by the name search
-    U8                    pad_131[7];
+    Unk_Vec4              field_e0;        // +0xe0 [V 0x700433] zeroed by vf_60
+    Unk_Vec4              field_f0;        // +0xf0 [V 0x7007b4] zeroed by vf_60 / vf_68
+    Unk_Vec4              field_100;       // +0x100 [V] locator position (vf_68)
+    Unk_Vec4              field_110;       // +0x110 [V] locator rotation, identity by vf_60
+    float                 field_120[3];    // +0x120 [V] FLT_MAX by vf_60; [2] from a DC entry (vf_68)
+    U32                   field_12c;       // +0x12c [V] flags: 2 sound stopped, 4, 0x20, 0x40, 0x2000
+    U32                   field_130;       // +0x130 [V 0x19bc6] spawn flags (info +0x200); bit 3 tested by the name search
+    U32                   pad_134;
     Unk_ProcessHandleRec* field_138;       // +0x138 [V] handle (record, id) zeroed by the constructor
     U32                   field_140;       // +0x140 [V]
-    U32                   pad_144[3];
+    U32                   pad_144;
+    U32                   field_148;       // +0x148 [V] info +0x218
+    U32                   field_14c;       // +0x14c [V] info +0x21c
     U32                   field_150;       // +0x150 [V] stream key looked up in g_1622210 (sub_0701930)
     U32                   pad_154;
     char                  field_158[0x80]; // +0x158 [V 0x19bf6] name (strcasecmp); INFERRED length
-    U8                    pad_1d8[8];
+    U32                   field_1d8;       // +0x1d8 [V 0x7018e4] sound id (Unk_SoundParams::m_80)
+    U32                   field_1dc;       // +0x1dc [V 0x700940] Unk_SoundParams::m_84
     U32*                  field_1e0;       // +0x1e0 [V 0x19cc4] flags dword at +0, byte +0x1b (0x19be2)
-    U8                    pad_1e8[0xb0];
+    void*                 field_1e8;       // +0x1e8 [V 0x700409] Unk_SoundParams::m_90
+    U8                    pad_1f0[0xa8];
     U32                   field_298;       // +0x298 [V 0x19cd4] flags (bit 0 tested with field_1e0[0])
-    U8                    pad_29c[0x84];
+    U8                    pad_29c[0x20];
+    float                 field_2bc;       // +0x2bc [V 0x7005b3] 1.0 (vf_68)
+    float                 field_2c0;       // +0x2c0 [V] 1.0
+    U32                   field_2c4[0x14]; // +0x2c4 [V] zeroed by vf_68; [1] (+0x2c8) end time set by vf_1a0
+    U32                   pad_314;
+    struct Unk_Region*    field_318;       // +0x318 [V 0x7005d9] region (spawn info +0x78)
 };
 
 // gamelib/audio/conversation.cpp (TU 723).  16 bytes; zeroed when constructed.  Same class as
@@ -157,7 +181,13 @@ class Unk_SfxProcessSnapshot : public ProcessSnapshot
 public:
     Unk_SfxProcessSnapshot(Process* pOwner, StringId32 typeId) : ProcessSnapshot(pOwner, typeId) {}
     virtual U32 vf_00(Process* pOwner);   // 0x7000d0
-    U8 pad_58[0x90];                      // +0x58 .. +0xe7 (stream key +0x54/time +0x58: Unk_GetSfxSnapshot)
+    // Stream key at +0x54 (the base's pad_54: tail-padding reuse) [V 0x7001d8].
+    // pad_58 split by o55-glib-5 (RefreshSnapshot 0x700140, vf_00 0x7000d0) [V]; roles [I].
+    float field_58;                       // +0x58 stream time (sub_07229d0)
+    float field_5c;                       // +0x5c sub_0722aa0
+    I32   field_60;                       // +0x60 sub_0722db0 (0: not ready)
+    char  field_64[0x80];                 // +0x64 owner name (strncpy 0x7f, [0x7f] cleared)
+    U32   pad_e4;
 };
 
 // Spawn info of the sound process (sfx-process.cpp): the constructor 0x704760 runs the
@@ -166,7 +196,15 @@ public:
 struct Unk_SfxSpawnInfo : public Unk_SpawnInfo_14ed1f0
 {
     Unk_SfxSpawnInfo(U64 a, U32 b, StringId32 type, Process* pParent, U32 c, U32 d, U32 e);   // 0x704760
-    U8  pad_90[0x170];
+    // o55-glib-5: inline base-only form used by the in-place builders of sfx-process.cpp
+    // (0x702e10 .. 0x7049c0), which then fill the members [V].
+    Unk_SfxSpawnInfo(StringId32 type, Process* pParent) : Unk_SpawnInfo_14ed1f0(type, pParent) {}
+    // pad_90 split by o55-glib-5 [V 0x702e10, 0x704760]; roles [I].
+    U8       m_params[0x140];   // +0x90 Unk_SoundParams (declared further down) (sub_0706c10 / sub_07062d0 / sub_07060e0)
+    U32      field_1d0;         // +0x1d0 flags OR-ed into the process +0x298; 0x80000000: sound not found
+    U32      pad_1d4[3];
+    Unk_Vec4 field_1e0;         // +0x1e0 position (FLT_MAX xyz: none)
+    Unk_Vec4 field_1f0;         // +0x1f0 rotation (identity by default)
     U32 field_200;   // +0x200 [V]
     U32 pad_204;
     U64 field_208;   // +0x208 [V]
@@ -281,9 +319,17 @@ struct Unk_SoundParams
 {
     char     m_name[0x80];   // +0x00 [V 0x83c7c1] sound / stream name
     uint32_t m_80;           // +0x80 [V 0x83c764] 0
-    uint8_t  pad_84[0x2f];
+    // pad_84 / pad_b4 split by o55-glib-5 (sfx-process.cpp clears and fills this block) [V
+    // 0x700370, 0x702fc0, 0x704540, 0x700940]; offsets unchanged, roles [I].
+    uint32_t  m_84;          // +0x84 [V] bit 0: m_88, bit 1: m_90 point outside the block (not relocated)
+    uint32_t* m_88;          // +0x88 [V] flags block, &m_98 after a clear (bits 0x400, 0x4000000, 0x2000000, 1)
+    void*     m_90;          // +0x90 [V] &m_bc after a clear
+    uint32_t  m_98;          // +0x98 [V] flags (0x1000400 or-ed for vox lines)
+    uint8_t   pad_9c[0x17];
     uint8_t  m_b3;           // +0xb3 [V 0x83c83d] 5 for named sfx streams
-    uint8_t  pad_b4[0x8c];
+    uint8_t   m_b4;          // +0xb4 [V 0x70465a] 100 for vox lines
+    uint8_t   pad_b5[7];
+    uint8_t   m_bc[0x84];    // +0xbc [V] second block (m_90)
 };
 // Play arguments passed by pointer to sub_0719040 (0x718fb0 builds the same shape) [V]; size [I].
 struct Unk_SoundPlayArgs
@@ -633,5 +679,51 @@ void sub_0736b40(I32 index, const float* pPos);
 void sub_0736d10(I32 index);   // 0x736d10 kill listener `index` (0 or 1) and clear its handle [V]
 extern bool g_162ce00;   // [V] read by the Listener event handler (0x736a41); owner UNRESOLVED
 extern bool g_162ce01;   // [V] read by the Listener event handler (0x736a5d); owner UNRESOLVED
+
+// ---------------------------------------------------------------------------
+// Appended by o55-glib-5 (sfx-process.cpp, TU 724).  Roles [I] unless noted.
+// ---------------------------------------------------------------------------
+// DC reference passed to the name-based spawn builders (0x703590 ..): only +0x08 is read [V].
+struct Unk_SfxDcRef
+{
+    U8          pad_00[8];
+    const void* m_pData;   // +0x08 [V] passed to sub_07062d0 (also as its third argument when the
+                           //       caller's type id is 0xf9e725b3)
+};
+const Unk_SfxProcess*         sub_06fff60(const Process* p);                 // 0x6fff60 checked downcast (const)
+ProcessSnapshot*              sub_0700000(Unk_SfxProcess* p);                // 0x700000 create the snapshot (= vf_170)
+Unk_SfxProcessSnapshot*       sub_0700030(ProcessSnapshot* p);               // 0x700030 checked downcast
+const Unk_SfxProcessSnapshot* sub_0700070(const ProcessSnapshot* p);         // 0x700070 same, const
+bool sub_0700230(U8* pOut, StringId32 id);            // 0x700230 byte +0x37 of DC entry `id` (type 0xf9e725b3) [V]
+bool sub_07015d0(Unk_SfxProcess* p, U8* pOut);        // 0x7015d0 sub_0700230 for the process's sound
+void sub_0702d30();                                   // 0x702d30 vf_1e8 on every sound process of the SfxTree
+void sub_0702fc0(Unk_SfxSpawnInfo* pInfo);            // 0x702fc0 clear the parameters, flags 0x80000000
+// In-place spawn-info builders (callers pass storage of 0x220 bytes) [V]:
+void sub_07030a0(Unk_SfxSpawnInfo* pInfo, StringId32 soundId, const Unk_Vec4& pos, const Unk_Vec4& rot,
+                 U32 flags);
+void sub_0703590(Unk_SfxSpawnInfo* pInfo, const Unk_SfxDcRef* pRef, StringId32 typeId,
+                 Unk_ProcessHandle hParent, U32 a5, U32 a6, U32 a7);
+void sub_0703760(Unk_SfxSpawnInfo* pInfo, const Unk_SfxDcRef* pRef, StringId32 typeId, const Unk_Vec4& pos,
+                 const Unk_Vec4& rot, U32 flags);
+void sub_0703920(Unk_SfxSpawnInfo* pInfo, const Unk_SfxDcRef* pRef, StringId32 typeId, const Unk_Vec4& pos,
+                 U32 flags);
+void sub_0703ae0(Unk_SfxSpawnInfo* pInfo, const Unk_SfxDcRef* pRef, StringId32 typeId, U32 flags);
+void sub_0703ca0(Unk_SfxSpawnInfo* pInfo, const Unk_SoundParams* pParams, Unk_ProcessHandle hParent,
+                 U32 a5, U32 a6, U32 a7);
+void sub_0703e60(Unk_SfxSpawnInfo* pInfo, const Unk_SoundParams* pParams, const Unk_Vec4& pos,
+                 const Unk_Vec4& rot, U32 flags);
+void sub_0704020(Unk_SfxSpawnInfo* pInfo, const Unk_SoundParams* pParams, const Unk_Vec4& pos, U32 flags);
+void sub_07041d0(Unk_SfxSpawnInfo* pInfo, const Unk_SoundParams* pParams, U32 flags);
+void sub_0704890(Unk_SfxSpawnInfo* pInfo, const Unk_Vec4& pos, const Unk_Vec4& rot, StringId32 type,
+                 Process* pParent, U32 c, U32 d, U32 e);
+void sub_07049c0(Unk_SfxSpawnInfo* pInfo, const Unk_Vec4& pos, StringId32 type, Process* pParent, U32 c,
+                 U32 d, U32 e);
+// arm.cpp (TU 725) callees of sfx-process.cpp; arguments [V abi], roles [I].
+bool     sub_07060e0(Unk_SoundParams* pDst, const Unk_SoundParams* pSrc, bool a, bool b, bool c);   // copy
+bool     sub_07062d0(Unk_SoundParams* pParams, const void* pData, const void* pInfo, const void* pRef,
+                     bool b);   // fill from DC data (pInfo NULL: DC entry 0x2107ea53)
+float    sub_0722960(Unk_1622210* self, uint32_t hSound);   // 0x722960 (vf_1b0)
+uint32_t sub_0722b70(Unk_1622210* self, uint32_t hSound);   // 0x722b70 stream key of a sound
+int32_t  sub_070d410(Unk_1622210* self);                    // 0x70d410 ticks per second [I] (vf_1a0)
 
 #endif // UNK_SFX_PROCESS_H
