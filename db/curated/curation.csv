@@ -13568,6 +13568,12 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x09967a0,NpPostMessage,string-evidence,,ndlib/net,src/shared/ndlib/net/nd-net-np-message.cpp,reconstructed,compiles,medium,o55-ndnet-1,"role: queue a tagged message (dedupe, max 64, payload heap copy ctx 0x14); build: MISMATCH (codegen: GOT vs direct globals, scheduling/register allocation)",2026-12-09T06:56:49
 0x0996940,,,,ndlib/net,src/shared/ndlib/net/nd-net-np-message.cpp,matched,byte-matched,medium,o55-ndnet-1,role: send message via g_1524840 vtable slot +0xa0; build: MATCH (clang 3.8.1),2026-12-09T06:56:50
 0x0996990,,,,ndlib/net,src/shared/ndlib/net/nd-net-np-message.cpp,reconstructed,compiles,medium,o55-ndnet-1,"role: queue a message with sender record; build: MISMATCH (codegen: GOT vs direct globals, scheduling/register allocation)",2026-12-09T06:56:49
+0x0996e00,,,,,src/unsorted/tu_1027.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:03:54
+0x0996ec0,,,,,src/unsorted/tu_1027.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:03:54
+0x0996fe0,,,,,src/unsorted/tu_1027.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:03:54
+0x0997030,,,,,src/unsorted/tu_1027.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:03:54
+0x0997050,,,,,src/unsorted/tu_1027.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:03:54
+0x0997070,,,,,src/unsorted/tu_1027.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:03:54
 0x0997080,,,,ndlib/net,src/shared/ndlib/net/net-connection.cpp,reconstructed,compiles,medium,o55-ndnet-1,"role: per-TU ND helper copy; build: MISMATCH (codegen: GOT vs direct globals, scheduling/register allocation)",2026-12-09T06:56:49
 0x0997140,,,,ndlib/net,src/shared/ndlib/net/net-connection.cpp,reconstructed,emulation-tested,medium,o55-ndnet-1,role: per-TU ND helper copy; build: MATCH* (clang 3.8.1),2026-12-09T06:59:10
 0x0997260,,,,ndlib/net,src/shared/ndlib/net/net-connection.cpp,matched,byte-matched,medium,o55-ndnet-1,role: zero-init 0x10-byte record (caller in net-event-connection.cpp); build: MATCH (clang 3.8.1),2026-12-09T06:56:50
@@ -15037,6 +15043,13 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0a25f70,CameraLocationBlend,string-evidence,"Unk_CameraLocation CameraLocationBlend(const Unk_CameraLocation& a, const Unk_CameraLocation& b, float t)",ndlib/camera,src/shared/ndlib/camera/camera-location.cpp,reconstructed,compiles,medium,o55-ndmisc-1,"evidence: __FUNCTION__ string 'CameraLocationBlend' passed with file 'camera-location.cpp' at 0xa261b4; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded) | role: lerp pos, slerp rot (sub_0cd19b0), lerp fov/values, target if both; build: MISMATCH (scheduling, vmovaps)",2026-12-09T07:14:43
 0x0a26320,CameraLocationBlendCircular,string-evidence,"Unk_CameraLocation CameraLocationBlendCircular(const Unk_CameraLocation& a, const Unk_CameraLocation& b, float t, bool flag)",ndlib/camera,src/shared/ndlib/camera/camera-location.cpp,reconstructed,compiles,medium,o55-ndmisc-1,"evidence: __FUNCTION__ string 'CameraLocationBlendCircular' passed with file 'camera-location.cpp' at 0xa2656e; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded) | role: eased blend, xz with one of t^2 / 1-(1-t)^2 and y with the other; build: MISMATCH (scheduling, vmovaps)",2026-12-09T07:14:43
 0x0a266f0,CameraLocationBlendPivot,string-evidence,"Unk_CameraLocation CameraLocationBlendPivot(const Unk_CameraLocation& a, const Unk_CameraLocation& b, float unused, float t)",ndlib/camera,src/shared/ndlib/camera/camera-location.cpp,reconstructed,compiles,medium,o55-ndmisc-1,"evidence: __FUNCTION__ string 'CameraLocationBlendPivot' passed with file 'camera-location.cpp' at 0xa269d9; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded) | role: blend about look-at targets (local offsets unrotated, slerp rot); first float arg unread (UNRESOLVED); build: MISMATCH (scheduling, vmovaps)",2026-12-09T07:14:43
+0x0a26aa0,,,,,src/unsorted/tu_1155.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:03:53
+0x0a26b60,,,,,src/unsorted/tu_1155.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:03:53
+0x0a26c80,,,,,src/unsorted/tu_1155.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:03:53
+0x0a26d10,,,,,src/unsorted/tu_1155.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:03:53
+0x0a26d30,,,,,src/unsorted/tu_1155.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:03:53
+0x0a26d50,,,,,src/unsorted/tu_1155.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:03:53
+0x0a26d60,,,,,src/unsorted/tu_1155.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:03:53
 0x0a26d70,,,,,src/unsorted/tu_1156.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:58:26
 0x0a26e30,,,,,src/unsorted/tu_1156.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:58:26
 0x0a26f50,,,,,src/unsorted/tu_1156.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:58:26
@@ -21416,6 +21429,15 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0c64490,,,void sub_0c64490(const GerstnerParams* p),ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
 0x0c64610,,,int32_t sub_0c64610(),ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
 0x0c64620,,,void sub_0c64620(),ndlib,src/unsorted/tu_1470.cpp,reconstructed,compiles,,render-102,,2026-12-12T13:07:52
+0x0c64630,,,,,src/unsorted/tu_1471.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:03:52
+0x0c646f0,,,,,src/unsorted/tu_1471.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:03:52
+0x0c64810,,,,,src/unsorted/tu_1471.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:03:52
+0x0c64840,,,,,src/unsorted/tu_1471.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:03:52
+0x0c64850,,,,,src/unsorted/tu_1471.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:03:52
+0x0c64860,,,,,src/unsorted/tu_1471.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:03:52
+0x0c64870,,,,,src/unsorted/tu_1471.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:03:52
+0x0c64880,,,,,src/unsorted/tu_1471.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:03:52
+0x0c64890,,,,,src/unsorted/tu_1471.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:03:52
 0x0c648a0,,,bool sub_0c648a0(),corelib,src/unsorted/tu_1472.cpp,matched,byte-matched,high,recon-f,"role: constant-false predicate, sole TU content; caller sub_0004070 (frame stats with 'T2PROTO HYBRID'). Built MATCH.",2026-12-08T07:49:38
 0x0c648b0,,,bool sub_0c648b0(),corelib,src/unsorted/tu_1473.cpp,matched,byte-matched,high,recon-f,"role: constant-true predicate, sole TU content; caller sub_0004070. Built MATCH.",2026-12-08T07:49:38
 0x0c648c0,FixedSizeHeap::FixedSizeHeap,inferred,FixedSizeHeap::FixedSizeHeap(),corelib,src/shared/corelib/containers/fixedsizeheap.cpp,reconstructed,compiles,medium,recon-b,"Constructor: zeroes +0x00..+0x3f, +0x40=0x1000, +0x48=0. Class name inferred from file name only.",2026-12-08T07:28:55

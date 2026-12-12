@@ -1356,6 +1356,11 @@ extern Unk_CameraFollowSettings g_1589be0;
 // its default start info, keeps the largest m_size in .bss 0x172e0d0).  Tail-called by the
 // Unk_CameraConfig constructor 0x286860.  [V abi: rdi only]
 void sub_0a26d30(Unk_CameraConfig* pConfig);   // 0xa26d30
+// Also TU 1155 (tu_1155.cpp, o55-weap-1): text of a packed kind, '<class>:<index>' (index in hex
+// above 0xfff) in a 0x20-byte buffer from allocator context 0xb [V 0xa26c80; caller 0x74b285];
+// the largest registered configuration size [V 0xa26d60].
+char* sub_0a26c80(const Unk_CameraKind* pKind);   // 0xa26c80
+U32   sub_0a26d60(void);                          // 0xa26d60
 
 // TU 331 (unsorted): CameraControlKnockedDown (vtable 0x149b910; parent "CameraControlFollow";
 // type record .bss 0x1588710, configuration "kCameraKnockedDown" g_1588800).

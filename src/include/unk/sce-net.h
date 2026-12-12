@@ -1801,6 +1801,8 @@ static inline Unk_NdNetInfo *Unk_GetNdNetInfo()
 }
 // TU 1027 (no source path): copies net info +0xfc / +0x100 out [V 0x997050].
 void    sub_0997050(const Unk_NdNetInfo *pInfo, float *pA, float *pB);
+// TU 1027 (tu_1027.cpp, o55-weap-1): stores net info +0xfc / +0x100 [V 0x997030].
+void    sub_0997030(Unk_NdNetInfo *pInfo, float a, float b);
 // TU 1036 (no source path): 64-bit time stamp from libSceRtc (printed with %lld) [I].
 int64_t sub_09a27e0(int32_t a);
 // TU 1035: true when the session has no id or field_1a94 == field_1a98 [V 0x9a0b70].
