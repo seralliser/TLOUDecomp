@@ -448,3 +448,174 @@ Door* sub_02e9650(Process* p);
 // Door type id for the player at pos (passed by pointer: the first 16 bytes of the player's
 // locator) [V abi rdi, rsi, rdx; eax used as a DC key by player-door.cpp 0x544d1e].  Role [I].
 U32   sub_02eab90(Door* pDoor, Character* pPlayer, const Unk_Vec4& pos);
+
+// ---------------------------------------------------------------------------
+// OpenableObject [N type record 0x158b648: vtable 0x14a0930, size 0x420, parent NdSimpleObject]
+// (openable.cpp, TU 354, not reconstructed) and Door (door.cpp, TU 366; o55-gply-24).  Only the
+// slots and members door.cpp uses.  OpenableObject's constructor and destructor are inline
+// (OpenableObject::$TypeFactory 0x2bd380 only runs the NdSimpleObject part) [V].
+// ---------------------------------------------------------------------------
+class OpenableObject : public NdSimpleObject
+{
+public:
+    virtual void vf_10(I64 delta, uintptr_t lo, uintptr_t hi);   // +0x010 0x2bd4c0
+    virtual void vf_78(Unk_Event* pEvent);                       // +0x078 0x2be780 event handler
+    virtual void vf_1f8();                                       // +0x1f8 0x2bd540
+    virtual void vf_200();                                       // +0x200 0x2bd590 save [I]
+    virtual U64  vf_1e8() { return (U64)m_pInteractCtrl; }        // +0x1e8 0x2c04e0 (inline) [V]
+    // --- slots introduced by OpenableObject [V vtable 0x14a0940 +0x680..+0x6d0] ---
+    virtual void vf_680();                         // +0x680 0x2beb50 go to state Closed [I]
+    virtual void vf_688();                         // +0x688 0x2bec20 go to state Opening [I]
+    virtual void vf_690();                         // +0x690 0x2becc0 go to state Open [I]
+    virtual void vf_698(bool b);                   // +0x698 0x2bd7d0 (bool: Door 0x2e9e5e passes a bit)
+    virtual void vf_6a0(bool b);                   // +0x6a0 0x2bdbb0 flag 0x1 of field_418 = b, then vf_200
+    virtual bool vf_6a8() { return field_418 & 1; }   // +0x6a8 0x2c04f0 (inline) [V]
+    virtual void vf_6b0();                         // +0x6b0 0x2bdbd0 (signature UNRESOLVED)
+    virtual void vf_6b8();                         // +0x6b8 0x2bdbe0 (signature UNRESOLVED)
+    virtual void vf_6c0();                         // +0x6c0 0x2bdfe0 (signature UNRESOLVED; Door's override reads rdi, esi, rdx, ecx)
+    virtual void vf_6c8();                         // +0x6c8 0x2be820
+    virtual NdInteractControl* vf_6d0();           // +0x6d0 0x2c0500 (inline: new control, vtable 0x14a0818) [V]
+
+    class Closed;
+    class Opening;
+    class Open;
+
+    void sub_02bdf00(bool b);   // 0x2bdf00 (TU 354) m_pInteractCtrl->sub_07af250(b, false), ... [V partial]
+
+    NdInteractControl* m_pInteractCtrl;   // +0x410 [V 0x2bdf13, 0x2c04e0]
+    U8  field_418;                        // +0x418 [V] flags: 0x1 vf_6a0 / vf_6a8, 0x2 set by Opening/Open Enter, cleared by Closed Enter
+    // dsize 0x419: Door places its members from +0x41c (tail padding) [V 0x2e9627].
+};
+
+// OpenableObject states (vtables 0x14a1060 / 0x14a10a8 / 0x14a10f0).  Their Enter calls 0x7e9990
+// and Closed::Update tail-calls NdDrawableObject::Active::Update 0x7a7e30 [V]; base
+// NdSimpleObject::Active [I].
+class OpenableObject::Closed : public NdSimpleObject::Active
+{
+public:
+    virtual void OnEvent(Unk_Event* pEvent);   // 0x2be990
+    virtual void Enter();                      // 0x2be950 field_418 &= ~0x2, vf_200 [V]
+    virtual void Update();                     // 0x2be980
+};
+class OpenableObject::Opening : public NdSimpleObject::Active
+{
+public:
+    virtual void Enter();                      // 0x2beb60 byte +0x400 = 0, field_418 |= 0x2, vf_200 [V]
+    virtual void Exit();                       // 0x2bebe0
+    virtual void Update();                     // 0x2beb90
+};
+class OpenableObject::Open : public NdSimpleObject::Active
+{
+public:
+    virtual void Enter();                      // 0x2bec30 field_418 |= 0x2, vf_200 [V]
+    virtual void Update();                     // 0x2bec60
+};
+
+// Interact controls: OpenableObject's (vtable 0x14a0818, created by OpenableObject::vf_6d0;
+// overrides +0x10 0x2c01f0, +0x20 0x2becf0, +0x58 0x2bf1c0, +0x70 0x2bf8e0, +0x80 0x2bfbd0,
+// +0x88 0x2bfca0 in TU 354) and Door's (vtable 0x14a4870).  Door's overrides, not reconstructed:
+// +0x08 0x2eb660 DetermineAvailability, +0x28 0x2eb980 RequestInteract, +0x60 0x2ebae0
+// DrawInteractHudIcon, +0x68 0x2ea950 GetEntryLocation, +0x90 0x2eb510 EndInteraction [N assert
+// function names].  Both destructors are inline down to NdInteractControl's (Door D1 0x2ebc90
+// tail-calls 0x7adae0) [V].  Class names UNRESOLVED.
+class Unk_OpenableInteractControl : public Unk_GameInteractControl
+{
+public:
+    virtual ~Unk_OpenableInteractControl() {}
+};
+class Unk_DoorInteractControl : public Unk_OpenableInteractControl
+{
+public:
+    virtual ~Unk_DoorInteractControl();       // D1 0x2ebc90, D0 0x2ebca0
+};
+
+// Door [N type record g_158bc70: vtable 0x14a4140, size 0x440, parent OpenableObject].  Lock
+// state m_lockState: 1..5 (assert 'newState >= kLockStateUnlocked && newState < kLockStateMax');
+// names 1 "unlocked", 2 "locked", 3 "obstructed", 4 "booted", 5 locked unless the player holds
+// item 0xf46242eb [V 0x2e9790].  Overrides not reconstructed: +0x060 0x2e9830 (Init),
+// +0x350 0x2e9e80, +0x600 0x2ea690, +0x698 0x2ea2c0, +0x6c0 0x2eb310.
+class Door : public OpenableObject
+{
+public:
+    enum { kLockStateUnlocked = 1, kLockStateMax = 6 };   // [N assert text] values [V 0x2ea12f]
+
+    Door();                                                      // 0x2e96d0 (inlined into the factory)
+    virtual ~Door();                                             // +0x000 D1 0x2e9740, +0x008 D0 0x2e9760
+    virtual void vf_10(I64 delta, uintptr_t lo, uintptr_t hi);   // +0x010 0x2ea1e0
+    virtual I32  vf_68(Unk_ProcessSpawnInfo* pInfo);             // +0x068 0x2e9e40
+    virtual void vf_78(Unk_Event* pEvent);                       // +0x078 0x2ea070 event handler
+    virtual void vf_1f8();                                       // +0x1f8 0x2ea1f0 load the saved lock state [I]
+    virtual void vf_200();                                       // +0x200 0x2ea260 save it [I]
+    virtual U32  vf_540() { return 1; }                          // +0x540 0x2ebcc0 (mov al, 1)
+    virtual U32  vf_588() { return 0; }                          // +0x588 0x2ebcd0
+    virtual float vf_668() { return field_41c; }                 // +0x668 0x2ebce0
+    virtual void vf_680();                                       // +0x680 0x2eb970 go to Door::Closed
+    virtual void vf_688();                                       // +0x688 0x2ebc40 go to Door::Opening
+    virtual void vf_690();                                       // +0x690 0x2ebc80 go to Door::Open
+    virtual void vf_6a0(bool b);                                 // +0x6a0 0x2ea5f0
+    virtual bool vf_6a8();                                       // +0x6a8 0x2ea670 locked [I]
+    virtual void vf_6c8();                                       // +0x6c8 0x2eb8f0
+    virtual NdInteractControl* vf_6d0() { return new Unk_DoorInteractControl; }   // +0x6d0 0x2ebcf0
+
+    class Closed;
+    class Opening;
+    class Open;
+
+    void ChangeLockState(I32 newState);   // 0x2ea120 [N assert function name]
+    void sub_02ea050();
+    bool sub_02eada0();
+    void sub_02eadb0(float frame);
+    void sub_02eae30();
+    void sub_02eae80();
+    I32  sub_02eaf50();
+    bool sub_02eb030();
+
+    float field_41c;      // +0x41c [V] 0 (constructor, Closed::Enter); vf_668
+    float field_420;      // +0x420 [V] 0; -2.0 (0xc0000000) in Init [I float]
+    I32   field_424;      // +0x424 [V] Opening::Update: frame threshold when field_42c is clear
+    I32   field_428;      // +0x428 [V] Opening::Update: frame threshold when field_42c is set
+    U8    field_42c;      // +0x42c [V]
+    bool  field_42d;      // +0x42d [V] returned by sub_02eb030 (mov al) [I bool]
+    U8    field_42e;      // +0x42e [V] cleared by Init; tested by sub_02eb890
+    U8    field_42f;      // +0x42f [V] 0 (constructor)
+    U8    field_430;      // +0x430 [V] read by player-door.cpp
+    U8    field_431;      // +0x431 [V] read by player-door.cpp
+    U8    pad_432;
+    U8    field_433;      // +0x433 [V] Opening::Update / Open::Enter: broadcast 0x55c77d0d once
+    I32   m_lockState;    // +0x434 [V][N 'newState' assert] saved with the next two bytes (6 bytes)
+    U8    field_438;      // +0x438 [V] saved / restored with m_lockState
+    U8    field_439;      // +0x439 [V] copy of field_418 in the saved record
+};
+
+class Door::Closed : public OpenableObject::Closed   // vtable 0x14a4988, record g_158bd00
+{
+public:
+    virtual ~Closed();                         // 0x2ebd30 / 0x2ebd40
+    virtual void Enter();                      // 0x2ebd60
+    virtual void Update();                     // 0x2ebdc0
+    static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x2eb940
+};
+class Door::Opening : public OpenableObject::Opening   // vtable 0x14a49d0, record g_158bd20
+{
+public:
+    virtual ~Opening();                        // 0x2ebe10 / 0x2ebe20
+    virtual void Enter();                      // 0x2ebe40
+    virtual void Update();                     // 0x2ebe80
+    static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x2ebc10
+};
+class Door::Open : public OpenableObject::Open   // vtable 0x14a4a18, record g_158bd40
+{
+public:
+    virtual ~Open();                           // 0x2ebf90 / 0x2ebfa0
+    virtual void Enter();                      // 0x2ebfc0
+    static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x2ebc50
+};
+
+extern Unk_TypeRecord g_158bc70;   // type record "Door"
+const Door* sub_02e9690(const Process* p);   // 0x2e9690 const variant of sub_02e9650
+// Lock-state name [V 0x2e9790]: "locked" when kind == 1 and !b; else by state (5: "unlocked"
+// when the player sub_049c950(pPlayer) holds item 0xf46242eb).  Roles of kind / b UNRESOLVED.
+const char* sub_02e9790(Process* pPlayer, I32 state, U8 kind, bool b);
+// 0x2eb890: 1 unless pDoor->field_42e; then 0 without a player, else whether the player's
+// +0x11c0 object answers slot +0xa8 >= slot +0xc0 for id 0x2ce414c0.  rdi unread [V abi].
+I32 sub_02eb890(const void* pUnused, Door* pDoor, Process* pPlayer);

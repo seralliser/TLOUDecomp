@@ -3354,3 +3354,11 @@ struct Unk_JacobianIkState
 
 const char* sub_0a0d900(int32_t axis);   // 0xa0d900 "x" / "y" / "z" / "???"
 const char* sub_0a0d920(int32_t dof);    // 0xa0d920 "rot" / "trans" / "???"
+
+
+// anim-simple-instance (TU 1096, not reconstructed); appended by o55-gply-24 for
+// interactable/door.cpp.  0x9e0300: m_pAnim ? m_pAnim->field_28 : NULL [V].  0x9e01f0: m_80 =
+// m_7c unless keepPrev, then m_7c = phase (0 for a one-frame clip) and m_78 from it [V abi rdi,
+// xmm0, sil].
+const Unk_9f99e0_Clip* sub_09e0300(const Unk_AnimSimpleInstance* pInst);   // 0x9e0300
+void sub_09e01f0(Unk_AnimSimpleInstance* pInst, float phase, bool keepPrev);  // 0x9e01f0
