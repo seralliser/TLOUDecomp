@@ -858,4 +858,8 @@ U32 sub_0a7f280(const Process* p);
 void sub_0a6ef30(Process* p, const char* name);
 bool sub_0a7fb20(const Process* p);
 
+// Appended by o55-glib-6 (nd-cutscene-controller.cpp): TU 1205 (src/unsorted/tu_1205.cpp) 0xa72050,
+// send an event to a process (same prototype as the definition).
+bool sub_0a72050(Unk_Event* ev, Process* target, bool flag);
+
 #endif // UNK_PROCESS_H

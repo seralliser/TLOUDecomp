@@ -19,7 +19,7 @@ Unk_Cutscene* sub_075cfb0(U32 id);        // 0x75cfb0 logged-in cutscene by id [
 // DC sequence information a loader is spawned with.  Only the offsets the loader reads. [V 0x959e60]
 struct Unk_CutsceneSeqEntry         // 0x18 bytes [V stride]
 {
-    U8          pad_00[8];
+    const char* m_name;             // +0x00 [V 0x758dfa] printed by the controller when the data is missing (o55-glib-6)
     StringId32  m_id;               // +0x08 [V] cutscene id (sub_075cfb0)
     U8          pad_0c[0xc];
 };
@@ -37,7 +37,8 @@ struct Unk_CutsceneSeqInfo
     U32                    m_numEntries;  // +0x10 [V]
     U32                    pad_14;
     Unk_CutsceneSeqEntry*  m_entries;     // +0x18 [V]
-    U8                     pad_20[8];
+    U32                    m_20;          // +0x20 [V 0x7563e3] printed '%X' as the sequence's sound name (o55-glib-6)
+    U32                    pad_24;
     I32                    m_numLevels;   // +0x28 [V]
     U32                    pad_2c;
     Unk_CutsceneSeqLevel*  m_levels;      // +0x30 [V]
@@ -191,5 +192,113 @@ struct Unk_Tu1126Array
 void sub_0a0cbe0(Unk_Tu1126Array* pArr);                                    // 0xa0cbe0 construct
 void sub_0a0cbf0(Unk_Tu1126Array* pArr, U32 capacity);                      // 0xa0cbf0 allocate
 void sub_0a0cc40(Unk_Tu1126Array* pArr, I64 delta, uintptr_t lo, uintptr_t hi);   // 0xa0cc40 relocate
+
+// ---- nd-cutscene-controller.cpp (TU 749), appended by o55-glib-6 ----
+// NdCutsceneController [N: type record "NdCutsceneController", parent "NdGameObject", heap
+// 0x10000, states "Idle" / "Active" (priority 6), static initialiser 0x759150].  vtable 0x14da2b0
+// (202 slots: NdGameObject's 201 plus +0x648); sizeof 0x440 [V factory 0x755670].  Members start
+// at NdGameObject's data size 0x3b8.  It plays a DC cutscene sequence (spawn key 0x5b39bb10):
+// one cutscene process per entry, played one after another.  Field roles [I] unless tagged.
+#include "unk/game-object.h"   // NdGameObject, Unk_ProcessStateObj, Unk_StateRecord
+struct Unk_CsActorRecord;      // 0x120-byte actor record (file-local in nd-cutscene-controller.cpp)
+class NdCutsceneController : public NdGameObject
+{
+public:
+    NdCutsceneController();                                      // 0x7557b0
+    virtual ~NdCutsceneController();                             // +0x000 D1 0x758880, +0x008 D0 0x758890
+    virtual void vf_10(I64 delta, uintptr_t lo, uintptr_t hi);   // +0x010 0x755bd0
+    virtual void vf_58();                                        // +0x058 0x758860 request state "Active"
+    virtual I32  vf_60(Unk_ProcessSpawnInfo* pInfo);             // +0x060 0x755860 Init
+    virtual void vf_70();                                        // +0x070 0x755bc0 initial state: vf_648
+    virtual U32  vf_80();                                        // +0x080 0x758870 returns 0x18
+    virtual void vf_158();                                       // +0x158 0x755c80 stop the sound, then the base
+    virtual void vf_378(U64 a1);                                 // +0x378 0x755ad0 attach system with 0x80 specs
+    virtual U32  vf_468();                                       // +0x468 0x7588b0 returns 0
+    // --- slot introduced by NdCutsceneController ---
+    virtual void vf_648();                                       // +0x648 0x758820 request state "Idle"
+
+    I32  sub_0755aa0() const;                    // 0x755aa0 first entry played: max(m_index, 0)
+    I32  sub_0755ab0() const;                    // 0x755ab0 last entry played: m_index, or m_count - 1
+    void CacheCutsceneFrameCounts();             // 0x755af0 [N assert function name]
+    void sub_0755cc0();                          // 0x755cc0 stop the sequence sound
+    void sub_0755d00();                          // 0x755d00 vf_58 (callers in TUs 755 / 763)
+    const char* sub_0755d10() const;             // 0x755d10 sequence name or "<unknown>"
+    Process* sub_0755d30();                      // 0x755d30 current cutscene process or NULL
+    float sub_0755de0();                         // 0x755de0 time left [I], -1 when not playing
+    float sub_0755f10();                         // 0x755f10 time played [I], -1 when not playing
+    float sub_0756000();                         // 0x756000 sub_0755f10 / m_totalFrames, -1 when not playing
+    void sub_0756040(float a, float b, float c); // 0x756040 sets +0x3f0..+0x3f8
+    bool sub_0756060();                          // 0x756060 spawn the cutscene processes (not reconstructed)
+    void sub_0756360(U32 soundId, float fade);   // 0x756360 (re)start the sequence sound
+    void sub_07564c0();                          // 0x7564c0 stop the sound, kill the cutscene processes
+    U32  sub_0756570(float fade);                // 0x756570 start the sequence sound, returns its handle
+    void BeginPlayingActiveCutscene(float a, float b);   // 0x756f60 [N] (not reconstructed)
+    void sub_0757710(bool a);                    // 0x757710 (not reconstructed)
+    void sub_0757b20();                          // 0x757b20 per-frame update while playing (not reconstructed)
+    void sub_07585b0();                          // 0x7585b0 start the fade (mode 3) 10 s before the end
+    bool sub_07586a0();                          // 0x7586a0 fade step; true when done
+    void sub_0758740();                          // 0x758740 (not reconstructed)
+
+    U32                          m_mode;          // +0x3b8 [V] 0, 1, 2 playing, 3 fading, 4 faded
+    StringId32                   m_sequenceId;    // +0x3bc [V] spawn key 0x5b39bb10
+    const Unk_CutsceneSeqInfo*   m_pSequence;     // +0x3c0 [V] DC sequence (sub_0755370)
+    I32                          m_index;         // +0x3c8 [V] entry to play, -1: all
+    I32                          m_current;       // +0x3cc [V] entry playing, -1: none
+    U32                          m_count;         // +0x3d0 [V] entries of the sequence
+    U32                          pad_3d4;
+    Unk_ProcessHandle*           m_handles;       // +0x3d8 [V] cutscene process per entry
+    const Unk_CutsceneSeqEntry** m_entries;       // +0x3e0 [V]
+    U32                          m_hSound;        // +0x3e8 [V] sound handle (g_1622210)
+    float                        m_3ec;           // +0x3ec [V] sum of the entries' frames / rate (0x756060)
+    float                        m_3f0;           // +0x3f0 [V]
+    float                        m_3f4;           // +0x3f4 [V]
+    float                        m_3f8;           // +0x3f8 [V] -1.0
+    U32                          pad_3fc;
+    I32*                         m_frameCounts;   // +0x400 [V] per entry (CacheCutsceneFrameCounts)
+    I32                          m_totalFrames;   // +0x408 [V] their sum
+    bool                         m_40c;           // +0x40c [V] set by the loader event 0xc02fc362
+    bool                         m_40d;           // +0x40d [V] its second parameter
+    bool                         m_40e;           // +0x40e [V] fade started (sub_07585b0)
+    U8                           pad_40f;
+    U32                          m_numActors;     // +0x410 [V] records used in m_actors
+    U32                          pad_414;
+    Unk_CsActorRecord*           m_actors;        // +0x418 [V] 64 records of 0x120 bytes
+    I32                          m_fadeStart;     // +0x420 [V] clock frame (1/300 s) the fade started
+    I32                          m_fadeFrames;    // +0x424 [V] fade length (450 from sub_07585b0)
+    bool                         m_fadeIn;        // +0x428 [V] false: the faded value runs 1 -> 0
+    U8                           pad_429[0x17];
+
+    class Idle;    // [N state record "Idle",   g_163a488, priority 6] vtable 0x14da910, 0x18 bytes
+    class Active;  // [N state record "Active", g_163a4a8, priority 6] vtable 0x14da958, 0x18 bytes
+};
+class NdCutsceneController::Idle : public Unk_ProcessStateObj
+{
+public:
+    virtual ~Idle();                                     // 0x7588c0 / 0x7588d0
+    virtual void OnEvent(Unk_Event* pEvent);             // +0x10 0x7588f0
+    virtual void Enter();                                // +0x18 0x758a30
+    virtual void Exit();                                 // +0x20 0x758a70
+    virtual void Update();                               // +0x28 0x758a80
+    static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x7587f0
+};
+class NdCutsceneController::Active : public Unk_ProcessStateObj
+{
+public:
+    virtual ~Active();                                   // 0x758b30 / 0x758b40
+    virtual void OnEvent(Unk_Event* pEvent);             // +0x10 0x758b60
+    virtual void Enter();                                // +0x18 0x758d50
+    virtual void Exit();                                 // +0x20 0x758f80
+    virtual void Update();                               // +0x28 0x759040
+    static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x758830
+};
+extern Unk_TypeRecord  g_163a3f8;   // type record "NdCutsceneController"
+extern Unk_StateRecord g_163a488;   // NdCutsceneController "Idle"
+extern Unk_StateRecord g_163a4a8;   // NdCutsceneController "Active"
+Process*       sub_0755730(Process* p);         // 0x755730 checked cast to NdCutsceneController
+const Process* sub_0755770(const Process* p);   // 0x755770 same, const [I]
+// cutscene-util.cpp (TU 748), same prototype as the definition: the DC sequence of an id
+// (an Unk_CutsceneSeqInfo [V 0x755860]).
+void* sub_0755370(uint32_t id);
+
 
 #endif // UNK_CUTSCENE_H

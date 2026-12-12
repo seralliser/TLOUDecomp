@@ -404,7 +404,7 @@ bool               sub_06fc320(Unk_SsAudioPrefetch* p, const U32* pId);         
 bool     sub_0718ff0(Unk_1622210* self, uint32_t hSound);   // 0x718ff0 sound still valid / playing
 uint32_t sub_070d3d0(Unk_1622210* self);   // 0x70d3d0 a clock (ticks of 1/300 s) [I]
 uint32_t sub_070d3f0(Unk_1622210* self);   // 0x70d3f0 the other clock (NdMusicManager +0x4a0 picks it) [I]
-void     sub_0721dd0(Unk_1622210* self, uint32_t hSound, uint8_t mode, float a, float b);   // 0x721dd0 fade/stop [I]
+uint32_t sub_0721dd0(Unk_1622210* self, uint32_t hSound, uint8_t mode, float a, float b);   // 0x721dd0 fade/stop [I]; returns sub_0719d20's eax, stored as the new sound handle by nd-cutscene-controller.cpp 0x7564ad (was void; o55-glib-6)
 uint32_t sub_0721e10(Unk_1622210* self, uint32_t hSound, uint32_t a2, const float* pValues);   // 0x721e10 (3 floats)
 uint32_t sub_0721c00(Unk_1622210* self, uint32_t hSound, const Unk_SoundParams* pParams);   // 0x721c00 update params
 int      sub_0707190(Unk_1622210* self, char* pOut, uint32_t size, const char* name, uint32_t a4,
