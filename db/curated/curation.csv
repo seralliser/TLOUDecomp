@@ -2673,6 +2673,14 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x01c84b0,Unk_ScriptedAnimation::Exit,string-evidence,void Unk_ScriptedAnimation::Exit(Unk_Npc* pNpc),,src/t1ps4/game/ai/component/scripted-animation.cpp,reconstructed,compiles,,opus55-speech-1,"Assert func 'Exit' ('pCtrl', line 0x34). sub_075fea0, sub_0869130, sub_0869210; m_active = false.",2026-12-09T05:07:06
 0x01c8540,RequestStop,string-evidence,"void Unk_ScriptedAnimation::RequestStop(Unk_Npc* pNpc, float blend)",,src/t1ps4/game/ai/component/scripted-animation.cpp,reconstructed,compiles,medium,opus55-speech-1,"Assert 'pCtrl' line 0x3f; sub_075f160(ctrl, blend).",2026-12-09T05:07:06
 0x01c85b0,,,bool Unk_ScriptedAnimation::IsActive(),,src/t1ps4/game/ai/component/scripted-animation.cpp,reconstructed,compiles,,opus55-speech-1,Slot 0: m_active.,2026-12-09T05:07:06
+0x01c85c0,,,,,src/unsorted/tu_0224.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:59:48
+0x01c85d0,,,,,src/unsorted/tu_0224.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:59:48
+0x01c85e0,,,,,src/unsorted/tu_0224.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:59:48
+0x01c8610,,,,,src/unsorted/tu_0224.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:59:48
+0x01c8640,,,,,src/unsorted/tu_0224.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:59:48
+0x01c8670,,,,,src/unsorted/tu_0224.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:59:48
+0x01c86c0,,,,,src/unsorted/tu_0224.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:59:48
+0x01c8710,,,,,src/unsorted/tu_0224.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:59:48
 0x01c8780,,,,game/ai/component,src/t1ps4/game/ai/component/patrol.cpp,reconstructed,emulation-tested,,o55-gaic-1,"role: patrol component constructor (route reference none, state 4); build: MATCH* (clang 3.8.1)",2026-12-10T05:55:42
 0x01c8810,,,,game/ai/component,src/t1ps4/game/ai/component/patrol.cpp,reconstructed,emulation-tested,,o55-gaic-1,role: patrol field reset (constructor body without the reference ctor); build: MATCH* (clang 3.8.1),2026-12-10T05:55:42
 0x01c9620,,,,game/ai/component,src/t1ps4/game/ai/component/patrol.cpp,reconstructed,emulation-tested,,o55-gaic-1,"role: stop patrolling (state 4, clear NPC flags, sub_00c0bf0(npc,0)); build: MATCH* (clang 3.8.1)",2026-12-10T05:55:42
@@ -3380,9 +3388,13 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0235d30,,,,,src/t1ps4/game/ai/reaction/death-hint-mgr.cpp,reconstructed,compiles,,claude-opus,death-hint-mgr.cpp (TU 262): 0x80-entry process-handle registry (global g_1586be8). INFERRED index of. clang 3.8.1 MISMATCH: regalloc.,2026-12-09T05:47:21
 0x0235e20,,,,,src/t1ps4/game/ai/reaction/death-hint-mgr.cpp,reconstructed,compiles,,claude-opus,death-hint-mgr.cpp (TU 262): 0x80-entry process-handle registry (global g_1586be8). INFERRED debug draw compiled out. clang 3.8.1 MISMATCH: regalloc.,2026-12-09T05:47:21
 0x0235f00,,,,,src/t1ps4/game/ai/reaction/death-hint-mgr.cpp,reconstructed,compiles,,claude-opus,death-hint-mgr.cpp (TU 262): 0x80-entry process-handle registry (global g_1586be8).,2026-12-09T05:47:22
-0x0237de0,DeathHint::$TypeFactory,string-evidence,,,,named,none,high,lead,"evidence: type record 0x15873f0 built at 0x237f80 by sub_0beb8e0(rec,name,SID(name),factory,0x10000,SID(parent=NdLocatableObject)); record layout +0x10 sid,+0x18 parent sid,+0x60 arg4,+0x68 factory,+0x70 name",2026-12-08T07:20:16
-0x0237e60,DeathHint::~DeathHint,string-evidence,,,,named,none,medium,lead,evidence: vtable 0x14967a0 slot 0 is the complete-object destructor (D1): slot 1 ends in a tail call to the deallocator sub_0c81050; vtable named by: type record 0x15873f0 name 'DeathHint' parent 'NdLocatableObject'; inlined constructor in factory sub_0237de0; sizeof=0x160,2026-12-08T07:20:16
-0x0237e70,DeathHint::~DeathHint [deleting],string-evidence,,,,named,none,medium,lead,evidence: vtable 0x14967a0 slot 1 is the deleting destructor (D0): slot 1 ends in a tail call to the deallocator sub_0c81050; vtable named by: type record 0x15873f0 name 'DeathHint' parent 'NdLocatableObject'; inlined constructor in factory sub_0237de0; sizeof=0x160,2026-12-08T07:20:16
+0x0237de0,DeathHint::$TypeFactory,string-evidence,,,src/unsorted/tu_0264.cpp,reconstructed,compiles,high,o55-weap-1,"evidence: type record 0x15873f0 built at 0x237f80 by sub_0beb8e0(rec,name,SID(name),factory,0x10000,SID(parent=NdLocatableObject)); record layout +0x10 sid,+0x18 parent sid,+0x60 arg4,+0x68 factory,+0x70 name",2026-12-12T01:59:49
+0x0237e30,,,,,src/unsorted/tu_0264.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:59:49
+0x0237e60,DeathHint::~DeathHint,string-evidence,,,src/unsorted/tu_0264.cpp,reconstructed,compiles,medium,o55-weap-1,evidence: vtable 0x14967a0 slot 0 is the complete-object destructor (D1): slot 1 ends in a tail call to the deallocator sub_0c81050; vtable named by: type record 0x15873f0 name 'DeathHint' parent 'NdLocatableObject'; inlined constructor in factory sub_0237de0; sizeof=0x160,2026-12-12T01:59:49
+0x0237e70,DeathHint::~DeathHint [deleting],string-evidence,,,src/unsorted/tu_0264.cpp,reconstructed,compiles,medium,o55-weap-1,evidence: vtable 0x14967a0 slot 1 is the deleting destructor (D0): slot 1 ends in a tail call to the deallocator sub_0c81050; vtable named by: type record 0x15873f0 name 'DeathHint' parent 'NdLocatableObject'; inlined constructor in factory sub_0237de0; sizeof=0x160,2026-12-12T01:59:49
+0x0237e90,,,,,src/unsorted/tu_0264.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:59:49
+0x0237f10,,,,,src/unsorted/tu_0264.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:59:49
+0x0237f30,,,,,src/unsorted/tu_0264.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:59:49
 0x0237fb0,AiRequest,string-evidence,,t1ps4/game/ai,src/t1ps4/game/ai/requests/requests.cpp,reconstructed,emulation-tested,medium,o55-gai-11,"role: AiRequest constructor (type id, flag 0, assert id); build: MATCH* (clang 3.8.1)",2026-12-11T21:00:45
 0x0238000,,,,t1ps4/game/ai,src/t1ps4/game/ai/requests/requests.cpp,matched,byte-matched,,o55-gai-11,role: AiRequest type id getter; build: MATCH (clang 3.8.1),2026-12-11T21:00:36
 0x0238010,,,,t1ps4/game/ai,src/t1ps4/game/ai/requests/requests.cpp,matched,byte-matched,,o55-gai-11,role: AiRequest +4 flag getter; build: MATCH (clang 3.8.1),2026-12-11T21:00:36

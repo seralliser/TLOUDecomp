@@ -1126,6 +1126,14 @@ public:
     U8 m_data[0x120];
 };
 void       sub_01b3cb0(Unk_BuddyCombatLogic* pLogic, Character* pNpc);   // 0x1b3cb0
+// death-hint-mgr.cpp (TU 262): register / unregister a death hint with the manager g_1586be8
+// (used by tu_0264.cpp, o55-weap-1).
+class NdLocatableObject;
+void       sub_02356e0(NdLocatableObject* ptr);   // 0x2356e0
+void       sub_0235750(NdLocatableObject* ptr);   // 0x235750
+// TU 216 (tu_0216.cpp): look an id up in the module named by g_151a138's record; the first
+// argument is not read (callers pass &g_151a138).  Used by tu_0224.cpp (o55-weap-1).
+const void* sub_01b0eb0(void* a0, uint32_t id);   // 0x1b0eb0
 
 // Appended by o55-gctl-2 (cinematic-controller.cpp): cinematic-action-pack.cpp (TU 101), not
 // reconstructed.  [V abi]
