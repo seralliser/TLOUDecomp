@@ -880,4 +880,116 @@ void sub_041c2f0(Unk_NetPlayerTracker* t, const int32_t* p);        // 0x41c2f0
 // (same declaration as the file-local one in net-character-reaction.cpp).  [V abi]
 bool sub_03eb200(void* pMgr);                                       // 0x3eb200
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gply-20: net-info.cpp (TU 445), the net game state object g_15dee08 (vtable
+// 0x14b2c30, 22 slots, no destructor slot; base class constructor sub_0996fe0 in TU 1027, base
+// vtable 0x14ea020).  The other net-info functions above (sub_0418430, sub_0418450,
+// sub_0418720, sub_0418580) and sub_0418770 (unk/game-ai.h) take the same void* object.
+// Layout [V] from the TU 445 functions; size >= 0x4e2 (not proven).
+struct Unk_NetInfo
+{
+    void* m_vtable;             // +0x000 [V] vt_14b2c30 + 0x10
+    U8    pad_008[0xfc - 0x8];  // base class (TU 1027) up to at least +0x107
+    U32   m_fc;                 // +0x0fc [V ctor] 0
+    U32   m_100;                // +0x100 [V ctor] 0
+    U8    pad_104[4];
+    U32   m_108;                // +0x108 [V] version bits 0..11 (GetVersion)
+    U32   m_10c;                // +0x10c [V] or-ed with m_110 into version bits 12..19
+    U32   m_110;                // +0x110 [V] (sub_04186a0)
+    bool  m_114;                // +0x114 [V]
+    U8    pad_115[3];
+    U32   m_118;                // +0x118 [V]
+    U32   m_11c;                // +0x11c [V]
+    U32   m_120;                // +0x120 [V]
+    bool  m_124;                // +0x124 [V]
+    U8    pad_125[3];
+    I32   m_128;                // +0x128 [V] clock frame (g_15c2aa0 +0x10) when m_12c was set
+    I32   m_12c;                // +0x12c [V] frame stamp (1/300 s); 0xc0000000 initially
+    I32   m_130;                // +0x130 [V] frame stamp against g_156a480 +0x130; 0xc0000000 = unset
+    U8    m_134;                // +0x134 [V ctor] cleared with +0x128..+0x133
+    U8    pad_135[3];
+    U32   m_138;                // +0x138 [V] tested != 0 (sub_0418450)
+    U32   m_13c;                // +0x13c [V ctor] 0
+    U8    pad_140[0x158 - 0x140];
+    U32   m_158;                // +0x158 [V ctor] 0xc
+    U8    pad_15c[0x198 - 0x15c];
+    char  m_198[0x80];          // +0x198 [V] string, strncpy 0x80 (sub_04188e0)
+    char  m_218[0x4a0 - 0x218]; // +0x218 [V] string (strcpy, sub_04189a0); length INFERRED
+    U32   m_4a0;                // +0x4a0 [V]
+    U8    pad_4a4[4];
+    I32   m_4a8;                // +0x4a8 [V] == 2 tested (sub_0418970)
+    U8    pad_4ac;
+    U8    m_4ad;                // +0x4ad [V ctor] 0
+    U8    pad_4ae[0x4b8 - 0x4ae];
+    U32   m_4b8;                // +0x4b8 [V ctor] 0
+    U32   m_4bc;                // +0x4bc [V ctor] 0
+    U32   m_4c0;                // +0x4c0 [V ctor] 0
+    U8    pad_4c4[4];
+    U32   m_4c8;                // +0x4c8 [V ctor] 0
+    I32   m_4cc;                // +0x4cc [V 0x38c0d6]
+    bool  m_4d0;                // +0x4d0 [V ctor] false
+    bool  m_4d1;                // +0x4d1 [V] forces m_110 = 0 (sub_04186a0)
+    bool  m_4d2;                // +0x4d2 [V] true unless the product code is listed (sub_0418850)
+    U8    pad_4d3;
+    I32   m_4d4;                // +0x4d4 [V ctor] -1
+    U8    pad_4d8[4];
+    U8    m_4dc[2];             // +0x4dc [V] two bytes (sub_04189d0)
+    U8    pad_4de[2];
+    bool  m_4e0;                // +0x4e0 [V] m_198 is not empty
+    bool  m_4e1;                // +0x4e1 [V ctor] false
+};
+
+struct Unk_AiFrame;   // unk/game-ai.h
+extern void* vt_14b2c30[];                    // vtable of g_15dee08 (net-info.cpp) [V 0x4182fe]
+void  sub_0996fe0(void* p);                   // 0x996fe0 base class constructor (TU 1027) [V]
+const U32* sub_03fafe0(void* pMgr);           // 0x3fafe0 (net-game-manager.cpp) record; NULL: none [V 0x418400]
+void  sub_03d9df0(U32 a, U32 b, Unk_AiFrame frame);   // 0x3d9df0 (net-event.cpp) [V abi]
+extern U8 g_1569190[];                        // returned by vf_30 of g_15dee08 [V 0x4187c4]
+extern U8 g_156921c[];                        // returned by vf_30 of g_15dee08 (GOT slot 0x1512df8) [V]
+
+void        sub_04182f0(void* pInfo);                              // 0x4182f0 constructor
+U32         sub_0418400(void* pInfo);                              // 0x418400 vf_08
+void        sub_0418440(void* pInfo, bool b);                      // 0x418440
+void        sub_0418460(void* pInfo, U32 v);                       // 0x418460
+Unk_AiFrame sub_0418470(void* pInfo);                              // 0x418470 m_12c (sret)
+Unk_AiFrame sub_0418480(void* pInfo);                              // 0x418480 m_128 (sret)
+float       sub_0418490(void* pInfo);                              // 0x418490 seconds until m_12c
+void        sub_04184c0(void* pInfo, const I32* p);                // 0x4184c0 same body as sub_0418580
+Unk_AiFrame sub_04184e0(void* pInfo);                              // 0x4184e0 same body as sub_0418470
+Unk_AiFrame sub_04184f0(void* pInfo);                              // 0x4184f0 same body as sub_0418480
+float       sub_0418500(void* pInfo);                              // 0x418500
+void        sub_0418530(void* pInfo);                              // 0x418530
+Unk_AiFrame sub_0418540(void* pInfo);                              // 0x418540 (sret)
+U32         GetVersion(void* pInfo, U32 mode, U32 playlist);       // 0x4185a0 vf_00 [N string-evidence]
+U32         sub_0418670(void* pInfo);                              // 0x418670
+void        sub_0418680(void* pInfo, U32 v);                       // 0x418680
+void        sub_0418690(void* pInfo, U32 v);                       // 0x418690
+void        sub_04186a0(void* pInfo, U32 v);                       // 0x4186a0
+void        sub_04186d0(void* pInfo);                              // 0x4186d0
+U32         sub_04186e0(void* pInfo);                              // 0x4186e0
+void        sub_04186f0(void* pInfo, U32 v);                       // 0x4186f0
+U32         sub_0418700(void* pInfo);                              // 0x418700
+void        sub_0418710(void* pInfo, U32 v);                       // 0x418710
+void        sub_0418730(void* pInfo, bool b);                      // 0x418730
+void        sub_0418780(void* pInfo, U32 a, U32 b, Unk_AiFrame frame);   // 0x418780 vf_18
+void*       sub_04187b0(void* pInfo);                              // 0x4187b0 vf_30
+U32         sub_04187e0(void* pInfo);                              // 0x4187e0
+const U8*   sub_0418800(void* pInfo);                              // 0x418800
+void        sub_0418850(void* pInfo);                              // 0x418850
+void        sub_04188e0(void* pInfo, const char* s);               // 0x4188e0 vf_48
+const char* sub_0418910(void* pInfo);                              // 0x418910 vf_50
+const char* sub_0418940(void* pInfo);                              // 0x418940 vf_a0
+U32         sub_0418950(void* pInfo);                              // 0x418950
+void        sub_0418960(void* pInfo, U32 v);                       // 0x418960
+bool        sub_0418970(void* pInfo);                              // 0x418970 vf_38
+bool        sub_0418980(void* pInfo);                              // 0x418980 vf_40
+char*       sub_0418990(void* pInfo);                              // 0x418990 vf_68
+void        sub_04189a0(void* pInfo, const char* s);               // 0x4189a0 vf_70
+U32         sub_04189b0(void* pInfo);                              // 0x4189b0 vf_78
+void        sub_04189c0(void* pInfo, U32 v);                       // 0x4189c0 vf_80
+void        sub_04189d0(void* pInfo, const U8* p);                 // 0x4189d0 vf_88
+U8*         sub_04189f0(void* pInfo);                              // 0x4189f0 vf_90
+U32         sub_0418a00(void* pInfo);                              // 0x418a00 vf_98
+U32         sub_0418a10(void* pInfo);                              // 0x418a10 vf_a8
+
 #endif // UNK_GAME_NET_H
