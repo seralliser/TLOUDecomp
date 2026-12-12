@@ -569,6 +569,7 @@ Process* sub_0a6f4d0(Process* p);                                           // 0
 void     sub_0a7f3f0(Process* pProcess, void* pLevel);                       // 0xa7f3f0 attach to / detach from a level
 void     sub_0a802f0(Process* pProcess, StringId32 userId);                  // 0xa802f0 set user id (+0xa8)
 void*    sub_0a7dd80(const Process* pProcess);                              // 0xa7dd80 current state object (+0x90)->+0, NULL without a state block
+U32      sub_0a7dda0(const Process* p);                                      // 0xa7dda0 state block +0x2c (updates in the current state [I]), 0 without (appended by o55-weap-1)
 Process* sub_0a7dce0(const Process* pProcess);                               // 0xa7dce0 parent (+0x50 record)
 Process* sub_0a80bb0(Unk_ProcessSpawnInfo* pInfo, void* pMem);               // 0xa80bb0 new-process.cpp: create a process from spawn info
 
