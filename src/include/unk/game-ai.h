@@ -1116,6 +1116,16 @@ bool       sub_00c42f0(Character* pNpc);
 // reconstructed): `mov al, 1; ret`, called with the object at (Npc +0xf78)->+0x00 and the NPC
 // [V 0x15a7b4].  Role UNRESOLVED.
 bool       sub_01b6660(void* pObj, Character* pNpc);
+// buddy-combat-logic.cpp (TU 218, not reconstructed), as used by tu_0211.cpp (o55-weap-1):
+// 0x120-byte object (operator new size [V 0x1ac16a]), constructor 0x1b3180; 0x1b3cb0 runs three
+// steps with the NPC (role UNRESOLVED).
+class Unk_BuddyCombatLogic
+{
+public:
+    Unk_BuddyCombatLogic();   // 0x1b3180
+    U8 m_data[0x120];
+};
+void       sub_01b3cb0(Unk_BuddyCombatLogic* pLogic, Character* pNpc);   // 0x1b3cb0
 
 // Appended by o55-gctl-2 (cinematic-controller.cpp): cinematic-action-pack.cpp (TU 101), not
 // reconstructed.  [V abi]

@@ -2561,6 +2561,13 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x01a9020,,,,,src/unsorted/tu_0208.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:17:08
 0x01a9030,,,,,src/unsorted/tu_0208.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:17:08
 0x01a9040,,,,,src/unsorted/tu_0208.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:17:08
+0x01ac0d0,,,,,src/unsorted/tu_0211.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:50:47
+0x01ac0e0,,,,,src/unsorted/tu_0211.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:50:47
+0x01ac120,,,,,src/unsorted/tu_0211.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:50:47
+0x01ac160,,,,,src/unsorted/tu_0211.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:50:47
+0x01ac1a0,,,,,src/unsorted/tu_0211.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:50:47
+0x01ac1b0,,,,,src/unsorted/tu_0211.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:50:47
+0x01ac1f0,,,,,src/unsorted/tu_0211.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:50:47
 0x01ac200,,,"bool sub_01ac200(void* pDrawControl, StringId32 meshId, bool show)",game/ai/component,src/t1ps4/game/ai/component/dismemberment.cpp,reconstructed,compiles,,o55-gaic-3,role: show/hide sub-meshes with meshId in every FgInstance of a draw control; build: MISMATCH (scheduling),2026-12-10T20:34:26
 0x01ac420,Dismemberment,string-evidence,"Dismemberment::Dismemberment(Process* pChar, const Dismemberment* pSrc)",game/ai/component,src/t1ps4/game/ai/component/dismemberment.cpp,reconstructed,emulation-tested,medium,o55-gaic-3,"role: constructor, copies the limb set of pSrc; build: MISMATCH (register allocation of memcpy destinations)",2026-12-10T20:34:32
 0x01ac580,,,"void Dismemberment::sub_01ac580(const Unk_DmSet* pSet, bool force)",game/ai/component,src/t1ps4/game/ai/component/dismemberment.cpp,reconstructed,compiles,,o55-gaic-3,"role: copy limbs from a DC set, hide their meshes; build: MISMATCH",2026-12-10T20:34:26
@@ -5853,6 +5860,11 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0522e90,,,,t1ps4/game/player,src/t1ps4/game/player/player-aim-recoil.cpp,matched,byte-matched,high,o55-gply-6,role: Unk_14bd710 slot +0x20: m_10; build: MATCH,2026-12-10T16:10:11
 0x0522ea0,,,,t1ps4/game/player,src/t1ps4/game/player/player-aim-recoil.cpp,matched,byte-matched,high,o55-gply-6,role: Unk_14bd710 slot +0x28: m_20; build: MATCH,2026-12-10T16:10:11
 0x0522eb0,,,,t1ps4/game/player,src/t1ps4/game/player/player-aim-recoil.cpp,matched,byte-matched,high,o55-gply-6,"role: Unk_14bd710 slot +0x30, empty; build: MATCH",2026-12-10T16:10:11
+0x0522ec0,,,,,src/unsorted/tu_0536.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:50:49
+0x0522ed0,,,,,src/unsorted/tu_0536.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:50:49
+0x0522ee0,,,,,src/unsorted/tu_0536.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:50:49
+0x0522ef0,,,,,src/unsorted/tu_0536.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:50:49
+0x0522f00,,,,,src/unsorted/tu_0536.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:50:49
 0x0523040,$script::get-player-id,string-evidence,,,,named,none,high,lead,"evidence: script native record 0x15f54c0 built at 0x5311a9 by sub_0bc3b70(rec,&fn,SID('get-player-id')); layout +0 fn,+8 sid,+0x10 next (list head 0x1a7f6d8)",2026-12-08T07:20:16
 0x0523330,$script::wait-holster-player-weapon,string-evidence,,,,named,none,high,lead,"evidence: script native record 0x15f54d8 built at 0x5311d7 by sub_0bc3b70(rec,&fn,SID('wait-holster-player-weapon')); layout +0 fn,+8 sid,+0x10 next (list head 0x1a7f6d8)",2026-12-08T07:20:16
 0x0523340,$script::holster-player-weapon,string-evidence,,,,named,none,high,lead,"evidence: script native record 0x15f54f0 built at 0x531205 by sub_0bc3b70(rec,&fn,SID('holster-player-weapon')); layout +0 fn,+8 sid,+0x10 next (list head 0x1a7f6d8)",2026-12-08T07:20:16

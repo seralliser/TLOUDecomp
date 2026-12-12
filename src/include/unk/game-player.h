@@ -114,6 +114,8 @@ bool  sub_037cd90();                // 0x37cd90
 // Player-game globals of unknown owner.  g_15f5110: byte +0x39 [V 0x51d1bc], byte +0x154
 // [V 0x51c9b3] (selects the joypad command path), handle +0x218 / attach id +0x228 [V 0x51d4fb].
 extern uint8_t g_15f5110[];
+// 32-bit player tunable loaded from script symbol 0x71e35585 by tu_0536.cpp [V 0x523018] (o55-weap-1).
+extern uint32_t g_15e19d0;
 // g_160f960: +0x10 and +0x30 vectors written by 0x51d470 and summed by 0x51d0fc.  [V]
 struct Unk_160f960
 {
