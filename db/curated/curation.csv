@@ -13893,6 +13893,11 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x09a95a0,,,,ndlib/net,src/shared/ndlib/net/tasker-listener.cpp,reconstructed,compiles,medium,o55-ndnet-1,"role: answer taskname request, reopen listener; build: MATCH* (clang 3.8.1)",2026-12-09T06:56:49
 0x09a9610,,,,ndlib/net,src/shared/ndlib/net/tasker-listener.cpp,reconstructed,compiles,medium,o55-ndnet-1,"role: answer screenshot request, restore g_181a770 bytes, reopen listener; build: MISMATCH (codegen: GOT vs direct globals, scheduling/register allocation)",2026-12-09T06:56:49
 0x09a9690,,,,ndlib/net,src/shared/ndlib/net/tasker-listener.cpp,reconstructed,emulation-tested,medium,o55-ndnet-1,role: static initializer of g_16f77b8 (ctor inlined); build: MATCH* (clang 3.8.1),2026-12-09T06:59:12
+0x09ab340,,,,,src/unsorted/tu_1045.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:15
+0x09ab400,,,,,src/unsorted/tu_1045.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:15
+0x09ab520,,,,,src/unsorted/tu_1045.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:15
+0x09ab530,,,,,src/unsorted/tu_1045.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:15
+0x09ab540,,,,,src/unsorted/tu_1045.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:15
 0x09ab550,,,,ndlib/net,src/shared/ndlib/net/entitlements.cpp,reconstructed,compiles,medium,o55-ndnet-1,"role: per-TU ND helper copy; build: MISMATCH (codegen: GOT vs direct globals, scheduling/register allocation)",2026-12-09T06:56:49
 0x09ab610,,,,ndlib/net,src/shared/ndlib/net/entitlements.cpp,reconstructed,emulation-tested,medium,o55-ndnet-1,role: per-TU ND helper copy; build: MATCH* (clang 3.8.1),2026-12-09T07:01:23
 0x09ab730,,,,ndlib/net,src/shared/ndlib/net/entitlements.cpp,reconstructed,compiles,medium,o55-ndnet-1,"role: refresh addcont list; enqueue downloads; mount installed content and its DLC archives; build: MISMATCH (codegen: GOT vs direct globals, scheduling/register allocation)",2026-12-09T06:56:49
@@ -13900,6 +13905,12 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x09aba30,,,,ndlib/net,src/shared/ndlib/net/entitlements.cpp,reconstructed,compiles,medium,o55-ndnet-1,"role: sceAppContentAddcontMount into next slot, then MountDLCArchives; build: MISMATCH (codegen: GOT vs direct globals, scheduling/register allocation)",2026-12-09T06:56:49
 0x09abad0,MountDLCArchives,string-evidence,,ndlib/net,src/shared/ndlib/net/entitlements.cpp,reconstructed,compiles,medium,o55-ndnet-1,"role: mount <mp>/dlc-map1..8.psarc via file system sub_0a486f0; build: MISMATCH (codegen: GOT vs direct globals, scheduling/register allocation)",2026-12-09T06:56:49
 0x09abcd0,,,,ndlib/net,src/shared/ndlib/net/entitlements.cpp,reconstructed,compiles,medium,o55-ndnet-1,"role: label (name minus 5 chars) is known; build: MISMATCH (codegen: GOT vs direct globals, scheduling/register allocation)",2026-12-09T06:56:49
+0x09ad640,,,,,src/unsorted/tu_1051.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:16
+0x09ad700,,,,,src/unsorted/tu_1051.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:16
+0x09ad820,,,,,src/unsorted/tu_1051.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:16
+0x09ad830,,,,,src/unsorted/tu_1051.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:16
+0x09ad840,,,,,src/unsorted/tu_1051.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:16
+0x09ad850,,,,,src/unsorted/tu_1051.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:16
 0x09ade50,beginMail,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'beginMail' passed with file 'mail.cpp' at 0x9adf0f; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x09af240,,,"void sub_09af240(const char *a0, const char *a1, const char *a2)",ndlib,src/shared/ndlib/netbridge/mail.cpp,reconstructed,compiles,medium,recon-a,"INFERRED send-mail helper (to, subject, body). UNRESOLVED: return type (tail jump), width of zero args.",2026-12-08T07:28:55
 0x09af780,,,"int (char* buf, size_t size, const char* fmt, ...)",,src/shared/ndlib/netbridge/simple_sql_proxy_client.cpp,reconstructed,compiles,,opus55-nav-1,TU-local copy of the static snprintf helper (ND_TU_STATIC_HELPERS),2026-12-09T04:03:39
@@ -13983,6 +13994,12 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x09b2950,,,,ndlib,src/shared/ndlib/frame-params.cpp,matched,byte-matched,,o55-ndmisc-2,role: slot +0x60 returns true; build: MATCH (both compilers),2026-12-10T10:58:51
 0x09b2960,,,,ndlib,src/shared/ndlib/frame-params.cpp,matched,byte-matched,,o55-ndmisc-2,role: slot +0x68 returns false; build: MATCH (both compilers),2026-12-10T10:58:51
 0x09b2970,,,,ndlib,src/shared/ndlib/frame-params.cpp,reconstructed,compiles,,o55-ndmisc-2,"role: static initialiser (32 frame blocks, frame allocator + atexit, s_1715060); build: MISMATCH",2026-12-10T10:58:51
+0x09b2c30,,,,,src/unsorted/tu_1060.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:20
+0x09b2cf0,,,,,src/unsorted/tu_1060.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:20
+0x09b2e10,,,,,src/unsorted/tu_1060.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:20
+0x09b2e40,,,,,src/unsorted/tu_1061.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:19
+0x09b2f00,,,,,src/unsorted/tu_1061.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:19
+0x09b3020,,,,,src/unsorted/tu_1061.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:19
 0x09b3220,,,void sub_09b3220(void),ndlib,src/unsorted/tu_1062.cpp,reconstructed,compiles,high,recon-a,"Resets 18 global flags (g_17151f8.., g_17152a0..).",2026-12-08T07:28:55
 0x09b32f0,,,bool sub_09b32f0(void),ndlib,src/unsorted/tu_1062.cpp,reconstructed,compiles,high,recon-a,Returns byte g_1715211; GameLoop exits early when set. Module assignment INFERRED from address neighbourhood.,2026-12-08T07:28:55
 0x09b33f0,,,"int (char* buf, size_t size, const char* fmt, ...)",,src/shared/ndlib/nd-config.cpp,reconstructed,compiles,,opus55-nav-1,TU-local copy of the static snprintf helper (ND_TU_STATIC_HELPERS),2026-12-09T03:10:29
@@ -14027,6 +14044,10 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x09b5540,$script::minmax,string-evidence,,,,named,none,high,lead,"evidence: script native record 0x1715e30 built at 0x9b5a61 by sub_0bc3b70(rec,&fn,SID('minmax')); layout +0 fn,+8 sid,+0x10 next (list head 0x1a7f6d8)",2026-12-08T07:20:16
 0x09b5560,$script::min-int32,string-evidence,,,,named,none,high,lead,"evidence: script native record 0x1715e48 built at 0x9b5a8f by sub_0bc3b70(rec,&fn,SID('min-int32')); layout +0 fn,+8 sid,+0x10 next (list head 0x1a7f6d8)",2026-12-08T07:20:16
 0x09b5590,$script::angle-diff,string-evidence,,,,named,none,high,lead,"evidence: script native record 0x1715e60 built at 0x9b5abd by sub_0bc3b70(rec,&fn,SID('angle-diff')); layout +0 fn,+8 sid,+0x10 next (list head 0x1a7f6d8)",2026-12-08T07:20:16
+0x09b5ad0,,,,,src/unsorted/tu_1067.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:17
+0x09b5b90,,,,,src/unsorted/tu_1067.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:17
+0x09b5cb0,,,,,src/unsorted/tu_1067.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:17
+0x09b5cd0,,,,,src/unsorted/tu_1067.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:17
 0x09b63d0,,,,ndlib/anim,src/unsorted/tu_1069.cpp,reconstructed,compiles,medium,o55-ndanim-18,role: per-TU ndlib helper (bounded vsnprintf); build: MISMATCH (shared helper macro),2026-12-11T21:22:47
 0x09b6490,,,,ndlib/anim,src/unsorted/tu_1069.cpp,reconstructed,emulation-tested,high,o55-ndanim-18,role: per-TU ndlib helper (assertion printer); build: MATCH* (3.8.1),2026-12-11T21:22:58
 0x09b65b0,,,,ndlib/anim,src/unsorted/tu_1069.cpp,reconstructed,emulation-tested,medium,o55-ndanim-18,"role: Unk_AnimStateInstance constructor (BoundFrame, clears pointers and flags); build: MISMATCH (3.8.1 does not merge the +0x174..+0x183 zero stores)",2026-12-11T21:22:58
@@ -20300,6 +20321,14 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0c029c0,SwitchToNewState,string-evidence,void Unk_Fsm_14f2948::SwitchToNewState(),ndlib/util,src/shared/ndlib/util/finite-state-machine.cpp,reconstructed,compiles,high,recon-util,"name: own assert function string. Builds state in m_pStateBuf via temp AllocatorHeap pushed on allocator stack, double-buffered args, computes m_stateSize from arena free size (inline heaparena.h GetFreeSize). unresolved: PopAllocator NULL also passes the pAllocInst assert. build: MISMATCH",2026-12-08T08:09:20
 0x0c02bd0,SetupNextState,string-evidence,"bool Unk_Fsm_14f2948::SetupNextState(const Unk_FsmStateDesc* desc, const void* pStateArg, size_t argSize)",ndlib/util,src/shared/ndlib/util/finite-state-machine.cpp,reconstructed,compiles,high,recon-util,name: own assert string. Rejects when pending desc has priority (+0x14) <= new; clamps argSize; copies args into next buffer. build: MISMATCH,2026-12-08T08:09:20
 0x0c02cf0,,,bool Unk_Fsm_14f2948::sub_0c02cf0(const Unk_FsmStateDesc* desc) const,ndlib/util,src/shared/ndlib/util/finite-state-machine.cpp,matched,byte-matched,high,recon-util,role: would SetupNextState accept desc (priority test only); no callers. build: MATCH build: MATCH (clang version 23.1.7 (https://github.com/llvm/llvm-project 6532c21545b74e8dbc62183785d397da73e2442e)),2026-12-09T00:45:27
+0x0c03af0,,,,,src/unsorted/tu_1405.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:18
+0x0c03bb0,,,,,src/unsorted/tu_1405.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:18
+0x0c03cd0,,,,,src/unsorted/tu_1405.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:18
+0x0c03ce0,,,,,src/unsorted/tu_1405.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:18
+0x0c03cf0,,,,,src/unsorted/tu_1405.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:18
+0x0c03d00,,,,,src/unsorted/tu_1405.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:18
+0x0c03d10,,,,,src/unsorted/tu_1405.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:18
+0x0c03d20,,,,,src/unsorted/tu_1405.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:18
 0x0c03d30,,,,ndlib/net,src/shared/ndlib/net/nd-net-controller.cpp,reconstructed,compiles,high,o55-ndnet-2,role: per-TU vsnprintf helper (ND_TU_STATIC_HELPERS); build: MISMATCH (shared helper macro),2026-12-09T14:46:00
 0x0c03df0,,,,ndlib/net,src/shared/ndlib/net/nd-net-controller.cpp,reconstructed,emulation-tested,high,o55-ndnet-2,role: per-TU assert printer helper (ND_TU_STATIC_HELPERS); build: MATCH*,2026-12-09T14:46:10
 0x0c03f10,,,,ndlib/net,src/shared/ndlib/net/nd-net-controller.cpp,reconstructed,compiles,high,o55-ndnet-2,"role: Unk_NetController base constructor (vtable 0x14f2970, clears history pointers); build: MATCH*",2026-12-09T14:46:00

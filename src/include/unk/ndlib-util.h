@@ -739,3 +739,11 @@ float sub_0bf7a70(float *vel, int mode, float from, float to, float dt, float om
 // passes the 0xbee120 result in rdi (proposal: give the definition a pointer parameter).
 void *sub_0bee120(uint32_t id);   // 0xbee120
 void  sub_0bee140(void);          // 0xbee140 empty
+// Empty functions of TUs 1066, 1074, 1087, 1156, 1168 (none reconstructed) and tu_1370.cpp's
+// sub_0bb9a30, called in sequence by tu_1060.cpp's sub_09b2e10 (o55-weap-1).  Signatures [I].
+void  sub_09b4e40(void);          // 0x9b4e40 (TU 1066)
+void  sub_09bb950(void);          // 0x9bb950 (TU 1074)
+void  sub_09d0fd0(void);          // 0x9d0fd0 (TU 1087)
+void  sub_0a26f50(void);          // 0xa26f50 (TU 1156)
+void  sub_0a42940(void);          // 0xa42940 (TU 1168)
+void  sub_0bb9a30(void);          // 0xbb9a30 (tu_1370.cpp)
