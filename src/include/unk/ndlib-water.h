@@ -143,7 +143,9 @@ public:
 // it holds the two Unk_RainBuf members (sub_0c1aed0 reaches +0xb88) and, INFERRED, the slots.
 struct Unk_RainSim
 {
-    uint8_t         pad_000[0x80];
+    uint8_t         pad_000[0x18];
+    uint32_t        m_018;             // +0x018 [V 0xc1ba20] count written by sub_0c1b3f0 (TU 1426, o55-ndanim-16)
+    uint8_t         pad_01c[0x80 - 0x1c];
     uint32_t        m_080;             // +0x080 (unit +0x100) [V 0xc14316] unit type
     uint32_t        m_084;             // +0x084 (unit +0x104) [V 0xc1431e]
     uint8_t         pad_088[0x220 - 0x88];
@@ -163,6 +165,8 @@ struct Unk_RainSim
 // TU 1426 (not reconstructed), called by sub_0c1af10 [V 0xc1af4d, 0xc1af55].  Roles UNRESOLVED.
 void sub_0c1b3f0(Unk_RainSim* pSim);   // 0xc1b3f0
 void sub_0c1ba60(Unk_RainSim* pSim);   // 0xc1ba60 empty
+void sub_0c1ba40(Unk_RainSim* pSim, uint32_t value);   // 0xc1ba40 (TU 1426) stores m_018; no caller [I this type]
+void sub_0c1ba50();                    // 0xc1ba50 (TU 1426) empty; no caller, arguments UNRESOLVED
 void sub_0c1aed0(Unk_RainSim* pSim, uint32_t a1, uint32_t a2, uint32_t size, void* pBuf, uint32_t a5,
                  uint64_t a6);         // 0xc1aed0 (TU 1424) [V 0xc13205]
 void sub_0c1af10(Unk_RainSim* pSim);   // 0xc1af10 (TU 1424) the rain job body [V 0xc144d0]
@@ -316,6 +320,7 @@ void sub_0c15fe0(Unk_RainMgr* pMgr, void* pSim80, const void* pSettings, void* p
 
 // ---- water-mgr.cpp (TU 1420), appended by o55-ndanim-14 -------------------------------------
 #include <x86intrin.h>          // __m128
+#include "unk/mat33.h"          // Unk_Vec3 (12-byte vector), unk/simd-vec.h Unk_Vec4 (TU 1422, o55-ndanim-16)
 struct Unk_FloatBlock15;        // unk/render.h (TU 1458)
 // The water manager, one instance (.bss 0x1a999a0, constructor 0xc17510 run by the static
 // initialiser 0xc19680).  Other TUs declare the symbol as `uint8_t g_1a999a0[]` (unk/ndphys.h)
@@ -339,7 +344,9 @@ struct Unk_WaterMeshDesc
     uint8_t  pad_019[3];
     uint32_t m_1c;             // +0x1c [V] != 0 -> body +0x38
     Unk_WaterF4 m_20;          // +0x20 [V 0xc1866e] 16 bytes -> body +0x180
-    uint8_t  pad_030[0xe8 - 0x30];
+    float    m_30[3];          // +0x30 [V 0xc1a0aa: [0], [2]] x/z lower bound of the point test [I array]
+    float    m_3c[3];          // +0x3c [V 0xc1a0b8: [0], [2]] x/z upper bound [I array]
+    uint8_t  pad_048[0xe8 - 0x48];
     uint32_t m_e8;             // +0xe8 [V 0xc183fe] element count of the body's two buffers
     uint8_t  pad_0ec[0x110 - 0xec];
 };
@@ -385,7 +392,7 @@ struct Unk_WaterBody : Unk_WaterListLink
 
     uint8_t                  pad_010[0xc];
     uint32_t                 m_1c;     // +0x1c [V] mesh +0x10
-    uint8_t                  pad_020[4];
+    uint32_t                 m_20;     // +0x20 [V 0xc19da0] second id searched by TU 1422
     uint32_t                 m_type;   // +0x24 [V] mesh type; 4 has buffers [V 0xc18329]
     uint32_t                 m_28;     // +0x28 [V] 2: holds the level memory [V 0xc18181]
     bool                     m_2c;     // +0x2c [V]
@@ -399,7 +406,18 @@ struct Unk_WaterBody : Unk_WaterListLink
     const Unk_WaterLevelRes* m_40;     // +0x40 [V 0xc17790] level that added the body
     const Unk_WaterPack*     m_48;     // +0x48 [V 0xc17ac0] pack that added the body
     Unk_WaterMeshDesc*       m_50;     // +0x50 [V] (AllocateLevelMemory clears its m_e8)
-    uint8_t                  pad_058[0x180 - 0x58];
+    uint8_t                  pad_058[0xf0 - 0x58];
+    Unk_Vec3                 m_f0;     // +0xf0 [V 0xc1a108] offset (TU 1422; get/set-water-offset)
+    uint8_t                  pad_0fc[0x130 - 0xfc];
+    bool                     m_130[5]; // +0x130 [V 0xc1a49d indexed by mode] [I count: modes 1..4 seen]
+    uint8_t                  pad_135[3];
+    uint32_t                 m_138;    // +0x138 [V 0xc19f42]
+    uint8_t                  pad_13c[0x158 - 0x13c];
+    uint32_t                 m_158;    // +0x158 [V 0xc19f3c] mode 1 id
+    uint32_t                 m_15c;    // +0x15c [V 0xc1a42c] mode 2 id
+    uint32_t                 m_160;    // +0x160 [V 0xc1a4c5] mode 3 id
+    uint32_t                 m_164;    // +0x164 [V 0xc1a4bd] mode 4 id
+    uint8_t                  pad_168[0x180 - 0x168];
     Unk_WaterF4              m_180;    // +0x180 [V] mesh +0x20
     uint8_t                  m_190;    // +0x190 [V] mesh +0x18
     uint8_t                  pad_191[0x1c0 - 0x191];
@@ -431,8 +449,16 @@ struct Unk_WaterCell16 { __m128 m_00; };                         // 0x400 per ar
 struct Unk_WaterMgrEntry40
 {
     bool    m_00;                  // +0x00 [V]
-    uint8_t pad_01[0x1f];
+    uint8_t pad_01[0xf];
+    __m128  m_10;                  // +0x10 [V 0xc1a6a6] (TU 1422, set-water-waves-velocity)
     uint64_t m_20[4];              // +0x20 [V] zeroed with one 32-byte store
+};
+
+// 32-byte entry of the four at manager +0x3630 (TU 1422) [V 0xc1a720, 0xc1a72d].
+struct Unk_WaterMgrPair
+{
+    __m128 m_00;                   // +0x00 [V]
+    __m128 m_10;                   // +0x10 [V]
 };
 
 // Per-screen block, 0x1740 bytes, two of them [V stride: 0xc19220, 0xc18d16].  Its start is
@@ -479,8 +505,13 @@ public:
     void sub_0c192c0();                                                 // 0xc192c0 flip buffer set
     void sub_0c19670(bool on);                                          // 0xc19670
 
-    bool                 m_000;          // +0x000 [V 0xc18d4b]
-    uint8_t              pad_001[0x100];
+    bool                 m_000;          // +0x000 [V 0xc18d4b] (set by sub_0c1a4e0)
+    uint8_t              pad_001[0xf];
+    __m128               m_010;          // +0x010 [V 0xc1a53b] (TU 1422 sub_0c1a4e0)
+    __m128               m_020;          // +0x020 [V] (cos, 0, -sin, 0) of the angle
+    __m128               m_030;          // +0x030 [V] (sin, 0, cos, 0)
+    __m128               m_040;          // +0x040 [V 0xc1a565]
+    uint8_t              pad_050[0x101 - 0x50];
     bool                 m_101;          // +0x101 [V 0xc17f40] initialised
     uint8_t              pad_102[6];
     Unk_WaterListLink    m_used;         // +0x108 [V] bodies in use
@@ -526,7 +557,9 @@ public:
     Unk_WaterMgrView     m_views[2];     // +0x698 [V stride] INFERRED start
     uint8_t              m_3518[0x30];   // +0x3518 [V 0xc17eb8] sub_0c126f0 object
     uint8_t              m_3548[0x30];   // +0x3548 [V] sub_0c126f0 object [I size]
-    uint8_t              pad_3578[0x35d0 - 0x3578];
+    uint8_t              pad_3578[0x3590 - 0x3578];
+    float                m_3590[6];      // +0x3590 [V 0xc1a5c0] wave amplitudes by mode 1..5 (+0x35a4 only by 99/100) [I array]
+    uint8_t              pad_35a8[0x35d0 - 0x35a8];
     bool                 m_35d0;         // +0x35d0 [V]
     bool                 m_35d1;         // +0x35d1 [V]
     uint8_t              pad_35d2[6];
@@ -543,17 +576,50 @@ public:
     uint8_t              pad_360c[4];
     __m128               m_3610;         // +0x3610 [V]
     __m128               m_3620;         // +0x3620 [V]
-    uint8_t              pad_3630[0x36b0 - 0x3630];
+    Unk_WaterMgrPair     m_3630[4];      // +0x3630 [V 0xc1a6ff, 0xc1a720] [I count: up to +0x36b0]
     Unk_WaterCell16*     m_36b0;         // +0x36b0 [V] level memory
     uint8_t              pad_36b8[0x36e0 - 0x36b8];
     Unk_WaterCell16*     m_36e0;         // +0x36e0 [V] level memory
-    uint8_t              pad_36e8[8];
+    int32_t              m_36e8;         // +0x36e8 [V 0xc1a736 signed max] entries of m_3630 in use
+    uint8_t              pad_36ec[4];
     Unk_WaterMgrEntry40  m_36f0[7];      // +0x36f0 [V 0xc19244]
     uint8_t              pad_38b0[0x38c0 - 0x38b0];
     const Unk_WaterLevelRes* m_38c0;     // +0x38c0 [V] level being added (sub_0c184d0)
-    uint8_t              pad_38c8[0x3939 - 0x38c8];
+    uint8_t              pad_38c8[4];
+    bool                 m_38cc;         // +0x38cc [V 0xc1a930] flow direction set (TU 1422)
+    uint8_t              pad_38cd[3];
+    Unk_Vec3             m_38d0;         // +0x38d0 [V 0xc1a937] flow direction
+    uint8_t              pad_38dc[4];
+    // +0x38e0: 16-bit flag word, one bit per clipmap parameter (TU 1422 sub_0c1a790 / sub_0c1a910).
+    uint16_t             m_38e0_0  : 1;  // [V 0xc1a7b5] -> m_38e4
+    uint16_t             m_38e0_1  : 1;  // [V 0xc1a7d7] -> m_38e8
+    uint16_t             m_38e0_2  : 1;  // [V 0xc1a7fa] -> m_38ec
+    uint16_t             m_38e0_3  : 1;  // [V 0xc1a81b] -> m_38ed
+    uint16_t             m_38e0_4  : 1;  // [V 0xc1a864] -> m_390c
+    uint16_t             m_38e0_5  : 1;  // [V 0xc1a889] -> m_3910
+    uint16_t             m_38e0_6  : 1;  // not touched [I]
+    uint16_t             m_38e0_7  : 1;  // [V 0xc1a83f] -> m_38f0
+    uint16_t             m_38e0_8  : 1;  // [V 0xc1a8e3] -> m_3900
+    uint16_t             m_38e0_9  : 1;  // [V 0xc1a8ae] -> m_38f4
+    uint16_t             m_38e0_10 : 1;  // not touched [I]
+    uint16_t             m_38e0_11 : 1;  // [V 0xc1a910] -> m_3914
+    uint16_t             m_38e0_12 : 4;  // not touched [I]
+    uint8_t              pad_38e2[2];
+    float                m_38e4;         // +0x38e4 [V]
+    float                m_38e8;         // +0x38e8 [V]
+    bool                 m_38ec;         // +0x38ec [V]
+    bool                 m_38ed;         // +0x38ed [V]
+    uint8_t              pad_38ee[2];
+    float                m_38f0;         // +0x38f0 [V]
+    float                m_38f4[3];      // +0x38f4 [V]
+    float                m_3900[3];      // +0x3900 [V]
+    float                m_390c;         // +0x390c [V]
+    float                m_3910;         // +0x3910 [V]
+    float                m_3914[3];      // +0x3914 [V] clipmap direction distances
+    uint8_t              pad_3920[0x3939 - 0x3920];
     bool                 m_3939;         // +0x3939 [V 0xc17dca]
-    uint8_t              pad_393a[0x3ba8 - 0x393a];
+    uint8_t              pad_393a[0x3b90 - 0x393a];
+    float                m_3b90[6];      // +0x3b90 [V 0xc1a580] [I array]
     Unk_WaterBodySlot*   m_3ba8;         // +0x3ba8 [V] 40 slots, buffer set 0
     Unk_WaterBodySlot*   m_3bb0;         // +0x3bb0 [V] 40 slots, buffer set 1
     Unk_WaterBodySlot*   m_3bb8;         // +0x3bb8 [V] current set
@@ -654,5 +720,43 @@ bool    sub_0c12d90(void* pWaterMgr, const int32_t* pHandle, void** ppResults); 
 void    sub_0c12df0(void* a0, void* a1, bool* pA, bool* pB, bool* pC);           // 0xc12df0 (no caller)
 bool    sub_0c12ec0(void* pWaterMgr);   // 0xc12ec0 (no caller in the image)
 bool    sub_0c12f00(void* pWaterMgr);   // 0xc12f00 (no caller in the image)
+
+// ---- TU 1422 (src/unsorted/tu_1422.cpp), appended by o55-ndanim-16 -----------------------------
+// Water-manager members reached from the water script natives (gamelib nd-script-funcs.cpp) and
+// render code; every caller passes &g_1a999a0, so the manager is taken as void* like TU 1416.
+// Roles [I]; sub_0c1a3e0 is declared above (water-mgr.cpp section).
+Unk_WaterBody* sub_0c19d40(void* pWaterMgr, int32_t id);      // first body with m_1c == id
+Unk_WaterBody* sub_0c19d80(void* pWaterMgr, int32_t id);      // first body with m_20 == id (no caller)
+bool     sub_0c19dc0(void* pWaterMgr, uint32_t idA, uint32_t idB, Unk_WaterBody** ppA,
+                     Unk_WaterBody** ppB);                     // (no caller)
+bool     sub_0c19e10(void* pWaterMgr, uint32_t id30, uint32_t* pId);   // (no caller)
+void     sub_0c19e40(void* pWaterMgr, const Unk_WaterLevelRes* pLevel, bool on);   // (no caller)
+void     sub_0c19eb0(void* pWaterMgr, uint32_t id, bool on);           // set-water-state
+void     sub_0c19f10(void* pWaterMgr, uint32_t unit, uint32_t paramId); // (no caller)
+void     sub_0c19fa0(void* pWaterMgr, uint32_t unit, uint32_t paramId); // set-parameter-id-for-water-unit
+bool     sub_0c1a030(void* pWaterMgr, int32_t id);                      // get-water-state
+Unk_WaterBody* sub_0c1a080(void* pWaterMgr, const float* pPos);         // (no caller)
+void     sub_0c1a0e0(void* pWaterMgr, int32_t id, const Unk_Vec3* pOffset);
+void     sub_0c1a120(void* pWaterMgr, Unk_WaterBody* pBody, const Unk_Vec3* pOffset);   // (no caller)
+Unk_Vec3 sub_0c1a140(void* pWaterMgr, int32_t id);                      // get-water-offset
+Unk_Vec3 sub_0c1a190(void* pWaterMgr, const Unk_WaterBody* pBody);      // (no caller)
+void     sub_0c1a1b0(void* pWaterMgr, int32_t id20, const Unk_Vec3* pOffset);   // (no caller)
+Unk_Vec3 sub_0c1a1f0(void* pWaterMgr, int32_t id20);                    // (no caller)
+bool     sub_0c1a3d0(void* pWaterMgr, float y);                         // always false
+void     sub_0c1a450(void* pWaterMgr, uint32_t a, uint32_t b, uint32_t mode);   // override-settings-for-water-unit
+void     sub_0c1a4d0(void* pWaterMgr);                                  // empty (no caller)
+void     sub_0c1a4e0(void* pWaterMgr, uint32_t index, float angle, const Unk_Vec4& a, const Unk_Vec4& b);
+void     sub_0c1a580(void* pWaterMgr, float f0, float f1, float f2, float f3, float f4, float f5);   // (no caller)
+void     sub_0c1a5c0(void* pWaterMgr, int32_t mode, float f);           // set-water-waves-amplitude
+float    sub_0c1a640(void* pWaterMgr, int32_t mode);                    // (no caller)
+void     sub_0c1a690(void* pWaterMgr, uint32_t mode, bool on, const Unk_Vec4* pVel);   // set-water-waves-velocity
+Unk_Vec4 sub_0c1a6b0(void* pWaterMgr, uint32_t mode);
+void     sub_0c1a6d0(void* pWaterMgr, int32_t pair, int32_t cell, Unk_WaterCell16** ppCell,
+                     Unk_WaterMgrPair** ppPair, void* a5);
+void     sub_0c1a710(void* pWaterMgr, int32_t pair, Unk_Vec4 a, Unk_Vec4 b);
+void     sub_0c1a750(void* pWaterMgr);                                  // reset-water-animated-grid
+void     sub_0c1a790(void* pWaterMgr, int32_t mode, bool on, float f0, float f1, float f2);   // set-water-clipmap-parameters
+void     sub_0c1a910(void* pWaterMgr, float f0, float f1, float f2);    // set-water-clipmap-direction-distances
+void     sub_0c1a930(void* pWaterMgr, Unk_Vec3 dir);                    // set-water-flow-direction
 
 #endif // UNK_NDLIB_WATER_H
