@@ -1691,6 +1691,7 @@ bool sub_0c12d30(void* pSys, const int32_t* pHandle, void** ppResults);   // res
 bool sub_0c12e00(void* pSys, const int32_t* pHandle);                     // query still pending [I] (index != -1, frame current)
 bool sub_0c129d0(void* pSys, uint32_t count, const Unk_Float3* pPositions, int32_t* pHandle, uint32_t mask);   // start a query (returns bool [V 0xc12b6a]; count compared signed [V 0xc12a6d], o55-ndanim-15)
 
+
 // Probe handle: index into the manager's array and the frame it was added. [V 0x948270]
 struct Unk_WaterProbeHandle
 {
@@ -2405,5 +2406,14 @@ public:
 // in this build: 1 byte).  (o55-weap-1)
 struct Unk_Rope2;
 void sub_094e870(Unk_Rope2* pRope);   // 0x94e870
+
+// ---- render-100: callees of the water manager accessors (src/unsorted/tu_1422.cpp) ----
+// TU 955 0x934130 (not reconstructed): up to maxCount of g_havok's backgrounds (m_backgrounds) that have
+// a body and list waterUnit in the id array at +0x50 (count +0x48); returns their number.
+uint32_t sub_0934130(int32_t waterUnit, Unk_HavokBackgroundData** ppOut, uint32_t maxCount);
+// rigid-body.cpp 0x90b4b0 (TU 935, not reconstructed): move a body to a locator [I]; same prototype as
+// the local declaration in nd-phys-script-funcs.cpp.
+void     sub_090b4b0(RigidBody* pBody, const Locator* pLoc);
+// ---- end render-100 ----
 
 #endif // UNK_NDPHYS_H

@@ -23,9 +23,9 @@
 #include "unk/assert.h"
 #include "unk/startup.h"          // Unk_AllocContext, PushAllocator, PopAllocator, sub_0c7d170
 #include "unk/corelib-memory.h"   // sub_0c7d340, sub_0c81090
-#include "unk/ndlib-io.h"         // JSON_parser, Unk_FileBuffer
+#include "unk/ndlib-io.h"         // JSON_parser
 #include "unk/ndlib-util.h"       // sub_0bfdd60
-#include "unk/render.h"           // Unk_JsonDom*
+#include "unk/render.h"           // Unk_JsonDom*, Unk_FileData
 
 #define JSON_DOM_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/ngen/json-dom.cpp"
 
@@ -225,11 +225,11 @@ Unk_JsonDomValue* sub_0b5a4a0(const char* path)
     PushAllocator(&ctx, "", 0, "");
     Unk_JsonDomValue* result = NULL;
 
-    Unk_FileBuffer buf = { NULL, 0 };
+    Unk_FileData buf = { NULL, 0 };
     (void)__builtin_ia32_rdtsc();   // timing; values discarded
     if (sub_0c1ed20(&buf, path)) {
         (void)__builtin_ia32_rdtsc();
-        char*    data = buf.m_00;
+        char*    data = (char*)buf.m_00;
         uint64_t size = buf.m_08;
         (void)__builtin_ia32_rdtsc();
 

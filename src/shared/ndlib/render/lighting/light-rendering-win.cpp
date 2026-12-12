@@ -1,5 +1,5 @@
 // Reconstruction of shared/src/ndlib/render/lighting/light-rendering-win.cpp (TU 1303,
-// 0xb12420..0xb1d0f2, 23 functions; 22 reconstructed here) by render-1; 0xb13ef0 by render-46.
+// 0xb12420..0xb1d0f2, 23 functions, all reconstructed here) by render-1; 0xb13ef0 by render-46; 0xb17810 by render-70.
 // Path from the TU's unique __FILE__ string (asserts in DeferredRuntimeLightRendering).
 //
 // Deferred runtime lights: screen-space light culling, light-type dispatch and the angle-range
@@ -9,31 +9,18 @@
 //
 // render-46 added 0xb13ef0 (6.8 KB, one deferred light: shadow and per-type constants, the
 // stencil and lighting draws, the spot debug print; asserts 'ScreenSpaceLightsCulling').
-// Not reconstructed: the 22.7 KB DeferredRuntimeLightRendering body 0xb17810.
-// render-49 survey of 0xb17810 (released; 4142 instructions, 276 blocks, 171 calls, frame 0x960):
-//   Args: rdi gfx context; rsi object whose sub_0abb420() is the light set L and whose +0x10 has
-//   gate bytes +0x215 and float +0x2dc; rcx saved, unused in the paths read; r9 record with a count
-//   +0xb0; stack arg [rbp+0x10] record with +0xe8 (debug light-index filters +0x1e8 / +0x1f0,
-//   0xffffffff = all), +0x170, +0x8c.  rdx and r8 are not read.  Early out unless
-//   g_181a770 +0x217, g_1526120 +0x54 == 0 and the +0x215 byte.  0x480 bytes of 32-entry stack
-//   tables are zeroed.
-//   b17a10..b1b559: three passes p = 0..2 (p 0: sub_0b30860; p 2: sub_0abd6e0(g_17a1290, ctx, 0..)
-//     and, after the pass, sub_0b309c0 for each g_17a1290 +0x4858 entry; p 1: sub_0b30870 after).
-//     Loop A b17b00..b1959a over L +0x420[i] (count L +0x00; skip light +0x78 <= 0; at most 32):
-//       pass 0 path b17baf..b1900f: light position +0x20 / direction +0xf0 through the 4x4 at
-//       sub_0abb180() +0x40, spot cone from _FSin / acosf (+0x58, +0x74), the angle-range logic of
-//       0xb17660 / 0xb176b0 inlined (loop b182d0..b184be), sub_0aaa4a0, constants via
-//       sub_0b436b0 / sub_0b437d0 into g_1a75f30, draw b19108..b19577; other passes from b1900f.
-//     Loop B b19690..b1b4c8 over L +0x428[i] (count L +0x78c; only when g_181a770 +0x21b is clear
-//       and r9 +0xb0 != 0): angle range inlined again (b195fb..b19689, loops b19ea0 / b1a0c0),
-//       sub_0cd0c90 loop b1aa70..b1ad52, draw b1af4b..b1b48a.
-//   b1b55f..b1d0e3: composite (g_181a770 +0x21b set, +0x2dc > 0, r9 +0xb0 != 0): loops
-//     b1b8f0..b1ba18 and b1c180..b1c461; guarded local static 0x1959d50 (frame of g_179fe00
-//     +0x1488) adding +0x310 to g_1526298; full-screen passes sub_0b90ea0(g_1a79368, ctx, 0x2a /
-//     0x2b / 0x29 / 0); a loop over target sets 0x4e..0x51 (table stride 0x58) with 1 / (size x k)
-//     texel constants; sub_0abdd50(g_17a1290, ctx, 0x74) when g_181db24 +0x3e.
-//   Blocking: the size (one @func, so all or nothing), about 40 stack slots live across phases, and
-//   undeclared record types (L's +0x420 / +0x428 / +0x78c, the stack argument, the r9 record).
+// render-70 added 0xb17810 (22.7 KB, the DeferredRuntimeLightRendering body; caller sub_0a8ecb0
+// with pShadow = &g_1a7b050 and pColor = the sun colour): three passes (compute range dispatch,
+// compute resolve, draw) over two light lists with up to 32 slots of per-light constant blocks,
+// then the sun-shadow composite.  Findings: the spot-cone angular range is inlined from 0xb17660 /
+// 0xb176b0 (written here as calls to 0xb17710) and 0xb16090's plane / cascade code; the compute
+// range count is clamp((span / (pi / 2)) * 2 * 512 rounded up to 64, 1..0x200); g_1526298 (.data,
+// 0.01) is a per-frame accumulator of settings +0x310 owned by this TU, guarded by a
+// function-static frame stamp (0x1959d50).  Roles of the compute shaders (g_1a75f30 +0x120 /
+// +0x268..+0x2b0) and of the stack tables are INFERRED.
+// UNRESOLVED (0xb17810): what the 0x480-byte blocks' rows +0x90..+0xb0 mean in loop B (never
+// written); whether g_1526298 is file- or function-static; the original type of the guarded
+// static (only a 0 store is visible).
 #include <stddef.h>
 #include <stdint.h>
 #include <math.h>
@@ -45,6 +32,7 @@
 #include "unk/assert.h"     // RECON_ASSERTF (render-46)
 #include "unk/startup.h"    // g_1524a70, sub_0c84610
 #include "unk/msg.h"        // sub_0c84640 PrintToActiveMsgOutput
+#include "unk/ndlib-util.h"  // sub_09b1f00 (render-70)
 
 // @func 0x00b12420 sym=_ZL11sub_0b12420PcmPKcz
 // @func 0x00b124e0 sym=_ZL11sub_0b124e0PKcibS0_z
@@ -1458,4 +1446,899 @@ void sub_0b17710(float* pMin, float* pMax, uint32_t count, const float* pAngles)
     sub_0b17660(pMin, pMax, pAngles[0], pAngles[1]);
     for (uint32_t i = 2; i < count; i++)
         sub_0b176b0(pMin, pMax, pAngles[i]);
+}
+
+// ---- 0xb17810 (render-70): helpers for code the image inlines several times ----
+
+static inline __m128 Lrw_Row(const uint8_t* p, uint32_t off) { return _mm_loadu_ps((const float*)(p + off)); }
+
+// x R0 + y R1, then + z R2, then + 0 R3 with R the camera rows at +0x40 [V 0xb17be1..0xb17c1d].
+static inline __m128 Lrw_XformDir(__m128 v, const uint8_t* cam)
+{
+    __m128 t = _mm_add_ps(_mm_mul_ps(Lrw_Lane(v, 0), Lrw_Row(cam, 0x40)), _mm_mul_ps(Lrw_Lane(v, 1), Lrw_Row(cam, 0x50)));
+    t = _mm_add_ps(_mm_mul_ps(Lrw_Lane(v, 2), Lrw_Row(cam, 0x60)), t);
+    return _mm_add_ps(_mm_mul_ps(_mm_setzero_ps(), Lrw_Row(cam, 0x70)), t);
+}
+
+// As Lrw_XformDir with R3 added (a point) [V 0xb17c26..0xb17c54].
+static inline __m128 Lrw_XformPoint(__m128 v, const uint8_t* cam)
+{
+    __m128 t = _mm_add_ps(_mm_mul_ps(Lrw_Lane(v, 0), Lrw_Row(cam, 0x40)), _mm_mul_ps(Lrw_Lane(v, 1), Lrw_Row(cam, 0x50)));
+    t = _mm_add_ps(_mm_mul_ps(Lrw_Lane(v, 2), Lrw_Row(cam, 0x60)), t);
+    return _mm_add_ps(t, Lrw_Row(cam, 0x70));
+}
+
+// x R0 + y R1, + z R2, + w R3 [V 0xb182d0..0xb18326].
+static inline __m128 Lrw_Xform4(__m128 v, const uint8_t* cam)
+{
+    __m128 t = _mm_add_ps(_mm_mul_ps(Lrw_Lane(v, 0), Lrw_Row(cam, 0x40)), _mm_mul_ps(Lrw_Lane(v, 1), Lrw_Row(cam, 0x50)));
+    t = _mm_add_ps(_mm_mul_ps(Lrw_Lane(v, 2), Lrw_Row(cam, 0x60)), t);
+    return _mm_add_ps(_mm_mul_ps(Lrw_Lane(v, 3), Lrw_Row(cam, 0x70)), t);
+}
+
+// Camera part of the per-light blocks (0xb134f0's rows, inlined three times): (w, h, 1 / w, 1 / h),
+// the projection scale / offset terms and (1 / f24c - 1 / f248, 1 / f248, 0, w23).  The three
+// sub_0abb180 calls are in the image [V 0xb18e47, 0xb18e68, 0xb18e9c].
+static inline void Lrw_CamHeader(float* q, const Unk_RenderViewCtx* pView, const uint8_t* cam, uint32_t w23)
+{
+    const float c80 = Lrw_Fld(cam, 0x80);
+    const float c94 = Lrw_Fld(cam, 0x94);
+    const float a0 = Lrw_Fld(cam, 0xa0);
+    const float a4 = Lrw_Fld(cam, 0xa4);
+    const uint16_t w = *(const uint16_t*)(g_17a1290 + 0x1a6);
+    const uint16_t h = *(const uint16_t*)(g_17a1290 + 0x1a8);
+    const float fw = w ? (float)(int32_t)w : 1.0f;
+    const float r00 = Lrw_Recip(c80);
+    const float r11 = Lrw_Recip(c94);
+    const float fh = h ? (float)(int32_t)h : 1.0f;
+    q[0] = fw;
+    q[1] = fh;
+    q[2] = 1.0f / fw;
+    q[3] = 1.0f / fh;
+    q[4] = r00 + r00;
+    q[5] = r11 * -2.0f;
+    q[6] = -r00 - a0 * r00;
+    q[7] = r11 - a4 * r11;
+    const float inv24c = 1.0f / Lrw_Fld((const uint8_t*)sub_0abb180(pView), 0x24c);
+    const float t = inv24c - 1.0f / Lrw_Fld((const uint8_t*)sub_0abb180(pView), 0x248);
+    const float u = 1.0f / Lrw_Fld((const uint8_t*)sub_0abb180(pView), 0x248);
+    q[8] = t;
+    q[9] = u;
+    q[10] = 0.0f;
+    ((uint32_t*)q)[11] = w23;
+}
+
+// The four normalised view-frustum side planes, as in 0xb13740.
+static inline void Lrw_FrustumPlanes(float* q, const uint8_t* cam)
+{
+    const float f244 = Lrw_Fld(cam, 0x244);
+    const float r = 1.0f / f244;
+    _mm_storeu_ps(q + 0x00, Lrw_Normalize(_mm_setr_ps(-1.0f, 0.0f, r, 0.0f)));
+    _mm_storeu_ps(q + 0x04, Lrw_Normalize(_mm_setr_ps(1.0f, 0.0f, r, 0.0f)));
+    const float s = Lrw_Fld(cam, 0x240) / f244;
+    _mm_storeu_ps(q + 0x08, Lrw_Normalize(_mm_setr_ps(0.0f, -1.0f, s, 0.0f)));
+    _mm_storeu_ps(q + 0x0c, Lrw_Normalize(_mm_setr_ps(0.0f, 1.0f, s, 0.0f)));
+}
+
+// (0.5 p00, -0.5 p11, 0.5 p20 + 0.5, 0.5 (0 - p21) + 0.5) [V 0xb18c16..0xb18c6e].
+static inline __m128 Lrw_TexScale(const uint8_t* cam)
+{
+    const float a0 = Lrw_Fld(cam, 0xa0);
+    const float a4 = Lrw_Fld(cam, 0xa4);
+    return _mm_setr_ps(Lrw_Fld(cam, 0x80) * 0.5f, Lrw_Fld(cam, 0x94) * -0.5f, a0 * 0.5f + 0.5f,
+                       (0.0f - a4) * 0.5f + 0.5f);
+}
+
+// Eight words of the shadow record +0xb8 at q +0x1e0, and eight cascade entries of 0x50 bytes at
+// q +0x200: P = camera matrix +0x00 times the matrix +0xc0 of cascade min(k, count - 1) (no clamp
+// at 0, as in 0xb16090), its columns 0 / 1 in texture space and three rows from inverse(P) as in
+// 0xb13740 [V 0xb1aa70..0xb1ad52, 0xb1c180..0xb1c461].
+static inline void Lrw_CascadeEntries(float* q, const uint8_t* cam, const uint8_t* sh)
+{
+    for (uint64_t k = 0; k != 8; k++) {
+        const uint32_t count = *(const uint32_t*)(sh + 0xb0);
+        uint32_t idx = (uint32_t)k;
+        if (k >= count)
+            idx = count - 1;
+        const uint8_t* cascade = ((const uint8_t* const*)(sh + 0x30))[idx];
+        Unk_Mat44 p;
+        float pf[4][4];
+        for (int r = 0; r < 4; r++) {
+            const __m128 c = Lrw_Row(cam, r * 0x10);
+            __m128 t = _mm_add_ps(_mm_mul_ps(Lrw_Row(cascade, 0xc0), Lrw_Lane(c, 0)),
+                                  _mm_mul_ps(Lrw_Lane(c, 1), Lrw_Row(cascade, 0xd0)));
+            t = _mm_add_ps(_mm_mul_ps(Lrw_Lane(c, 2), Lrw_Row(cascade, 0xe0)), t);
+            t = _mm_add_ps(_mm_mul_ps(Lrw_Lane(c, 3), Lrw_Row(cascade, 0xf0)), t);
+            p.row[r].m = t;
+            _mm_storeu_ps(pf[r], t);
+        }
+        float* e = q + 0x80 + k * 0x14;
+        const __m128 half = _mm_setr_ps(0.0f, 0.0f, 0.0f, 0.5f);
+        _mm_storeu_ps(e + 0x00, _mm_add_ps(_mm_mul_ps(_mm_setr_ps(pf[0][0], pf[1][0], pf[2][0], pf[3][0]),
+                                                      _mm_set1_ps(0.5f)), half));
+        _mm_storeu_ps(e + 0x04, _mm_add_ps(_mm_mul_ps(_mm_setr_ps(pf[0][1], pf[1][1], pf[2][1], pf[3][1]),
+                                                      _mm_set1_ps(-0.5f)), half));
+        const Unk_Mat44 inv = sub_0cd0c90(p);
+        float in[4][4];
+        for (int r = 0; r < 4; r++)
+            _mm_storeu_ps(in[r], inv.row[r].m);
+        for (int c = 0; c < 3; c++) {
+            float* row = e + 0x08 + c * 4;
+            row[0] = in[0][c] + in[0][c];
+            row[1] = in[1][c] * -2.0f;
+            row[2] = in[2][c];
+            row[3] = ((0.0f - in[0][c]) + in[1][c]) + in[3][c];
+        }
+        ((uint32_t*)q)[0x78 + k] = *(const uint32_t*)(sh + 0xb8 + k * 4);
+    }
+}
+
+// Angle of the normalised point p in the basis (b: cos axis, a: sin axis), negative when
+// a . p < 0 [V 0xb19ea0..0xb19f86].
+static inline float Lrw_BasisAngle(__m128 p, __m128 a, __m128 b)
+{
+    const __m128 n = Lrw_Normalize(p);
+    const float x = _mm_cvtss_f32(Lrw_HAdd(_mm_mul_ps(n, b)));
+    const float y = _mm_cvtss_f32(Lrw_HAdd(_mm_mul_ps(a, n)));
+    const float ang = acosf(x / sqrtf(x * x + y * y));
+    return y < 0.0f ? -ang : ang;
+}
+
+// Entry 'i' of the per-slice table at g_17a1290 +tableOff with the 16-bit stride at +strideOff
+// (stride x i is a 32-bit product) [V 0xb19124..0xb1913a].
+static inline void* Lrw_Pick(uint32_t tableOff, uint32_t strideOff, uint32_t i)
+{
+    const uint32_t idx = (uint32_t)*(const uint16_t*)(g_17a1290 + strideOff) * i;
+    return (*(void* const* const*)(g_17a1290 + tableOff))[idx];
+}
+
+// 0xb309c0 for every surface of render-target set 'set' (count +0x4850, table +0x4858, 0x50 per
+// set), re-reading the count after each call, as sub_0b159a0 does for set 0xa.
+static inline void Lrw_ResolveSet(Unk_GfxContext* pCtx, uint32_t set)
+{
+    const uint8_t* base = g_17a1290 + (uint64_t)set * 0x50;
+    uint32_t n = *(const uint32_t*)(base + 0x4850);
+    for (uint32_t i = 0; i < n; i++) {
+        const uint8_t* pTarget = ((const uint8_t* const*)(base + 0x4858))[i];
+        if (pTarget) {
+            sub_0b309c0(pCtx, *(void* const*)(pTarget + 0x20), i, 0);
+            n = *(const uint32_t*)(base + 0x4850);
+        }
+    }
+}
+
+// Entry at byte offset 'off' of the shader table *(g_1a75f30 +0x7d0); NULL when the table is not
+// set up (then read through NULL, as in 0xb13ef0).
+static inline void* const* Lrw_ShaderPair(uint64_t off)
+{
+    uint8_t* s = *(uint8_t**)(g_1a75f30 + 0x7d0);
+    return (void* const*)(s ? s + off : NULL);
+}
+
+// Shadow texture of g_17a1290 +0x3eb0 picked by pFrame +0x170: 6 for 2, 4 for 1, else 5.
+static inline uint64_t Lrw_FrameShadowIndex(uint32_t frameKind)
+{
+    return frameKind == 2 ? 6 : (4 | (frameKind != 1 ? 1u : 0u));
+}
+
+// Function-static of 0xb17810 (.bss 0x1959d50, guard 0x1959d58): the last frame stamp
+// (g_179fe00 +0x1488) for which g_1526298 was advanced.  INFERRED: a type with a user-provided
+// constructor (the guard stores 0 inside acquire / release).  File-local type.
+struct Lrw_FrameStamp {
+    Lrw_FrameStamp() : m_value(0) {}
+    uint32_t m_value;
+};
+
+// .data 0x1526298, initial value 0.01; only 0xb17810 references it, by RIP-relative loads and
+// stores [V 0xb1c705, 0xb1c7a8].  INFERRED: file-static (it may be a function-static).
+static float g_1526298 = 0.01f;
+
+// @func 0x00b17810
+// DeferredRuntimeLightRendering body (TU's assert strings; caller sub_0a8ecb0 render-mgr.cpp).
+// Tiled compute light pass for the spot lights of sub_0abb420(pView) (count +0x00, table +0x420)
+// and the shadowed lights (count +0x78c, table +0x428), then a composite of the sun shadow
+// (pShadow = &g_1a7b050).  Roles INFERRED except where strings name them.
+//  Gates: g_181a770 +0x217, g_1526120 +0x54 == 0 and pView->m_10 +0x215.
+//  Three passes (0: sub_0b30860 first; 1: sub_0b30870 last; 2: target set 0 first and its
+//  surfaces resolved last), each over the same lights with a running slot n (at most 32 slots;
+//  lights past slot 31 still advance n):
+//   Loop A (light +0x78 > 0; *(pFrame +0xe8) +0x1e8 filters as in 0xb159a0): pass 0 computes an
+//     angular range of the spot cone as seen from the view (pi when the eye is inside the cone,
+//     from 0.5 +0x58 +0x74 and the cone axis otherwise, or from four near frustum corners of
+//     0xaaa4a0) and fills a 0x100-byte compute block (allocator g_1a75f30 +0x638) and a 0xd0-byte
+//     pixel block (+0x648); pass 0 dispatches compute shader g_1a75f30 +0x280, pass 1 shader
+//     +0x268 / +0x270 / +0x278 with the slot's range count, pass 2 draws the light's item +0x250
+//     (technique 0x23, or 0x25 / 0x26 with g_181a770 +0x212).  Lights with neither a texture nor
+//     a shadow mode (+0x60 bits 4..6) skip the compute part.
+//   Loop B (only when g_181a770 +0x21b is clear and pShadow +0xb0 != 0; *(pFrame +0xe8) +0x1f0
+//     filters): the range around the sun direction of the light's four frustum points
+//     (+0x1a0..+0x1d0) and the view's corners, as 0xb16090 computes it, then a 0x480-byte block
+//     (+0x640) with eight cascade entries; compute shaders +0x288 / +0x290 / +0x298 and the item
+//     drawn in pass 2 (technique 0x28), with a debug draw when g_181a770 +0x156 is set.
+//  Composite (g_181a770 +0x21b set, settings +0x2dc > 0, pShadow +0xb0 != 0): the same range
+//  for the whole view, a 0x480-byte block, three compute dispatches, then full-screen passes:
+//  technique 0x2a into set 0x4d, a chain 0x4e..0x51 of 0x2b passes with 1 / (8 size) texel
+//  terms (skipped for capture passes, g_181a770 +0x490), 0xabdd50(0x74) with g_181db24 +0x3e,
+//  0x29 into set 0x2c and 0 into set 0.
+// 'pDir' (rdx) and 'a' (r8) are never read [V].
+// Original bugs, kept: loop A reads +0x78 of a NULL light when the table is missing or short
+// [V 0xb17b42]; the cascade index is count - 1 with no clamp (as 0xb16090); rows +0x30 /
+// +0x90..+0xb0 of the 0xd0-byte block, +0x90..+0xb0 of loop B's block and +0x130..+0x150 of the
+// composite block keep whatever the allocator returned.
+void sub_0b17810(Unk_GfxContext* pCtx, const Unk_RenderViewCtx* pView, const Unk_Vec4f* pDir, const Unk_Vec4f* pColor,
+                 void* a, uint8_t* pShadow, uint8_t* pFrame)
+{
+    (void)pDir;
+    (void)a;
+    const uint8_t* const L = (const uint8_t*)sub_0abb420(pView);
+    if (g_181a770[0x217] == 0)
+        return;
+    if (*(const int32_t*)(g_1526120 + 0x54) != 0)
+        return;
+    if (((const uint8_t*)pView->m_10)[0x215] == 0)
+        return;
+    const uint8_t* const sh = pShadow;
+    const uint32_t count = *(const uint32_t*)L;
+    // 0x480 bytes cleared together [V 0xb178b6..0xb179f1].  Roles INFERRED from their uses.
+    void* doneLabel1[32] = {};     // +0x2e0: label of the pass-1 dispatch
+    void* doneLabel0[32] = {};     // +0x3e0: label of the pass-0 dispatch
+    uint32_t rangeCount[32] = {};  // +0x4e0: thread-group count of the pass-1 dispatch
+    void* psConsts[32] = {};       // +0x560: GPU address of loop A's 0xd0-byte block
+    void* csConsts[32] = {};       // +0x660: GPU address of the compute block
+
+    for (uint32_t pass = 0; pass != 3; pass++) {
+        bool drawPass;
+        if (pass == 0) {
+            sub_0b30860(pCtx);
+            drawPass = false;
+        } else if (pass == 2) {
+            sub_0abd6e0(g_17a1290, pCtx, 0, 0, 0, false);
+            drawPass = true;
+        } else {
+            drawPass = false;
+        }
+        uint32_t n = 0;
+
+        // ---- Loop A ----
+        for (uint64_t i = 0; (uint32_t)i != count; i++) {
+            const uint32_t only = *(const uint32_t*)(*(const uint8_t* const*)(pFrame + 0xe8) + 0x1e8);
+            if (only != 0xffffffffu && i != only)
+                continue;
+            const uint8_t* light = NULL;
+            if (*(const uint32_t*)L > i) {
+                const uint8_t* const* table = *(const uint8_t* const* const*)(L + 0x420);
+                if (table)
+                    light = table[i];
+            }
+            if (!(Lrw_Fld(light, 0x78) > 0.0f))
+                continue;
+            if (n > 0x1f) {
+                n++;
+                continue;
+            }
+            const uint32_t slot = n;
+            const uint8_t* settings = (const uint8_t*)pView->m_10;
+            const uint8_t* cam = (const uint8_t*)sub_0abb180(pView);
+            if (pass == 0) {
+                const __m128 dir = Lrw_XformDir(Lrw_Vld(light, 0x20), cam);
+                const __m128 pos = Lrw_XformPoint(Lrw_Vld(light, 0xf0), cam);
+                const __m128 colour = _mm_mul_ps(_mm_set1_ps(Lrw_Fld(light, 0x78)), Lrw_Vld(light, 0x10));
+                const float halfAngle = 0.5f * Lrw_Fld(light, 0x58) * Lrw_Fld(light, 0x74);
+                const float cosH = _FSin(halfAngle, 1);
+                const float sinH = _FSin(halfAngle, 0);
+                __m128 clip = _mm_add_ps(_mm_mul_ps(Lrw_Lane(pos, 0), Lrw_Row(cam, 0x80)),
+                                         _mm_mul_ps(Lrw_Lane(pos, 1), Lrw_Row(cam, 0x90)));
+                clip = _mm_add_ps(_mm_mul_ps(Lrw_Lane(pos, 2), Lrw_Row(cam, 0xa0)), clip);
+                clip = _mm_add_ps(clip, Lrw_Row(cam, 0xb0));
+                const float rw = _mm_cvtss_f32(UnkV_RecipNR(UnkV_Splat3(clip)));
+                bool onScreen = false;
+                if (1.0f > fabsf(_mm_cvtss_f32(clip) * rw))
+                    onScreen = 1.0f > fabsf(_mm_cvtss_f32(UnkV_Splat1(clip)) * rw);
+                const float reach = Lrw_Fld(light, 0x0c) * Lrw_Fld(light, 0x70);
+                const float cos2 = cosH * cosH;
+                bool inCone = false;
+                if (onScreen) {
+                    const __m128 toEye = Lrw_Normalize(_mm_sub_ps(_mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f), pos));
+                    inCone = cosH < fabsf(_mm_cvtss_f32(Lrw_HAdd(_mm_mul_ps(dir, toEye))));
+                }
+                __m128 basis0;   // block +0x20
+                __m128 basis1;   // block +0x30
+                float angle;
+                if (inCone) {
+                    basis0 = Lrw_Normalize(Lrw_Cross(pos, _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f)));
+                    basis1 = Lrw_Normalize(Lrw_Cross(basis0, pos));
+                    angle = 3.1415927f;
+                } else {
+                    __m128 c1 = Lrw_Normalize(Lrw_Cross(pos, dir));
+                    __m128 c2 = Lrw_Normalize(Lrw_Cross(c1, pos));
+                    const float t = sinH * _mm_cvtss_f32(UnkV_RecipNR(UnkV_Splat0(Lrw_HAdd(_mm_mul_ps(dir, c2)))));
+                    float lo;
+                    float hi;
+                    if (1.0f > fabsf(t)) {
+                        hi = 1.5707964f - acosf(LRW_MAX(LRW_MIN(t, 1.0f), -1.0f));
+                        lo = -hi;
+                    } else {
+                        Unk_Vec4f origin = { { 0.0f, 0.0f, 0.0f, 0.0f } };
+                        Unk_Vec4f corners[8];
+                        c1 = Lrw_Normalize(Lrw_Cross(pos, _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f)));
+                        c2 = Lrw_Normalize(Lrw_Cross(c1, pos));
+                        sub_0aaa4a0((const Unk_RenderCamera*)cam, corners, &origin, 10.0f, 100.0f);
+                        lo = 100000.0f;
+                        hi = -100000.0f;
+                        for (int k = 0; k < 4; k++) {
+                            const __m128 nrm = Lrw_Normalize(Lrw_Xform4(_mm_loadu_ps(corners[k].m), cam));
+                            const float x = _mm_cvtss_f32(Lrw_HAdd(_mm_mul_ps(c1, nrm)));
+                            const float y = _mm_cvtss_f32(Lrw_HAdd(_mm_mul_ps(nrm, c2)));
+                            const float len = _mm_cvtss_f32(UnkV_SafeSqrt(_mm_set1_ps(x * x + y * y)));
+                            const float c = LRW_MAX(LRW_MIN(y * Lrw_Recip(len), 1.0f), -1.0f);
+                            const float ac = acosf(c);
+                            float ang = 0.0f <= x ? ac : 6.2831855f - ac;
+                            if (3.1415927f < ang)
+                                ang = ang + -6.2831855f;
+                            lo = LRW_MIN(ang, lo);
+                            hi = LRW_MAX(ang, hi);
+                        }
+                    }
+                    const float cLo = _FSin(lo, 1);
+                    const float sLo = _FSin(lo, 0);
+                    const __m128 vLo = Lrw_Normalize(_mm_add_ps(_mm_mul_ps(_mm_set1_ps(sLo), c1),
+                                                                _mm_mul_ps(_mm_set1_ps(cLo), c2)));
+                    const float cHi = _FSin(hi, 1);
+                    const float sHi = _FSin(hi, 0);
+                    const __m128 vHi = Lrw_Normalize(_mm_add_ps(_mm_mul_ps(_mm_set1_ps(sHi), c1),
+                                                                _mm_mul_ps(_mm_set1_ps(cHi), c2)));
+                    const __m128 nrm = Lrw_Normalize(Lrw_Cross(vLo, vHi));
+                    basis0 = Lrw_Cross(nrm, vLo);
+                    basis1 = vLo;
+                    angle = acosf(_mm_cvtss_f32(Lrw_HAdd(_mm_mul_ps(vLo, vHi))));
+                }
+
+                // Compute block, 0x100 bytes.
+                rangeCount[slot] = 0x200;
+                void* alloc = *(void**)(g_1a75f30 + 0x638);
+                float* p = (float*)sub_0b436b0(&alloc, 0x100, &csConsts[slot]);
+                _mm_storeu_ps(p + 0x00, _mm_blend_ps(pos, _mm_set1_ps(reach), 8));
+                _mm_storeu_ps(p + 0x04, _mm_blend_ps(_mm_set1_ps(cos2), dir, 7));
+                _mm_storeu_ps(p + 0x14, _mm_mul_ps(_mm_set1_ps(Lrw_Fld(light, 0x78)), Lrw_Vld(light, 0x10)));
+                Lrw_FrustumPlanes(p + 0x30, cam);
+                const __m128* sm = *(const __m128* const*)(light + 0xc8);
+                if (sm != NULL) {
+                    const __m128 col0 = Lrw_Column(sm, 0);
+                    const __m128 col1 = Lrw_Column(sm, 1);
+                    const __m128 col2 = Lrw_Column(sm, 2);
+                    const __m128 col3 = Lrw_Column(sm, 3);
+                    const float* pNear = (const float*)(light + 0x88);
+                    const float* pFar = (const float*)(light + 0x8c);
+                    if (Lrw_Fld(light, 0x88) == 0.0f && Lrw_Fld(light, 0x8c) == 0.0f) {
+                        pNear = (const float*)(settings + 0x340);
+                        pFar = (const float*)(settings + 0x344);
+                    }
+                    const __m128 half = _mm_set1_ps(0.5f);
+                    __m128 s[4];
+                    s[0] = _mm_mul_ps(_mm_add_ps(col0, col3), half);
+                    s[1] = _mm_mul_ps(_mm_add_ps(col3, _mm_sub_ps(_mm_setzero_ps(), col1)), half);
+                    s[2] = _mm_add_ps(_mm_mul_ps(col2, _mm_set1_ps(*pNear)), _mm_mul_ps(col3, _mm_set1_ps(*pFar)));
+                    s[3] = col3;
+                    // T = transpose of the rows s; P = camera matrix +0x00 times T.
+                    const __m128 tr[4] = { Lrw_Column(s, 0), Lrw_Column(s, 1), Lrw_Column(s, 2), Lrw_Column(s, 3) };
+                    __m128 pr[4];
+                    for (int r = 0; r < 4; r++) {
+                        const __m128 c = Lrw_Row(cam, r * 0x10);
+                        __m128 t = _mm_add_ps(_mm_mul_ps(Lrw_Lane(c, 0), tr[0]), _mm_mul_ps(Lrw_Lane(c, 1), tr[1]));
+                        t = _mm_add_ps(_mm_mul_ps(Lrw_Lane(c, 2), tr[2]), t);
+                        pr[r] = _mm_add_ps(_mm_mul_ps(Lrw_Lane(c, 3), tr[3]), t);
+                    }
+                    _mm_storeu_ps(p + 0x24, Lrw_Column(pr, 0));
+                    _mm_storeu_ps(p + 0x28, Lrw_Column(pr, 1));
+                    _mm_storeu_ps(p + 0x2c, Lrw_Column(pr, 3));
+                }
+                _mm_storeu_ps(p + 0x1c, _mm_setr_ps(Lrw_Fld(light, 0xb0), Lrw_Fld(light, 0xb4), Lrw_Fld(cam, 0xa8),
+                                                    Lrw_Fld(cam, 0xb8)));
+                _mm_storeu_ps(p + 0x08, basis0);
+                _mm_storeu_ps(p + 0x0c, basis1);
+                const uint32_t stride = *(const uint32_t*)(*(const uint8_t* const*)(pFrame + 0xe8) + 0x10c);
+                p[0x18] = (float)(int32_t)light[0x62];
+                ((uint32_t*)p)[0x19] = rangeCount[slot];
+                ((uint32_t*)p)[0x1a] = stride;
+                p[0x1b] = 1.0f / (float)(int32_t)stride;
+                _mm_storeu_ps(p + 0x20, Lrw_TexScale(cam));
+                const uint32_t cnt = rangeCount[slot];
+                _mm_storeu_ps(p + 0x10, _mm_setr_ps(angle / (float)cnt, 0.0f, cos2, cosH));
+                void* alloc2 = *(void**)(g_1a75f30 + 0x638);
+                sub_0b437d0(&alloc2, pCtx, p, 0x100);
+
+                // Pixel block, 0xd0 bytes.
+                void* alloc3 = *(void**)(g_1a75f30 + 0x648);
+                float* q = (float*)sub_0b436b0(&alloc3, 0xd0, &psConsts[slot]);
+                Lrw_CamHeader(q, pView, cam, 0);
+                _mm_storeu_ps(q + 0x10, _mm_blend_ps(pos, _mm_set1_ps(reach), 8));
+                _mm_storeu_ps(q + 0x14, _mm_blend_ps(dir, _mm_set1_ps(cosH), 8));
+                _mm_storeu_ps(q + 0x18, basis0);
+                _mm_storeu_ps(q + 0x1c, basis1);
+                const float fc = (float)rangeCount[slot];
+                q[0x20] = 1.0f / angle;
+                q[0x21] = -0.0f / angle - 0.5f / fc;
+                q[0x22] = 0.0f;
+                q[0x23] = fc;
+                const float k = g_181a770[0x212] != 0 ? Lrw_Fld(light, 0x78) : 1.0f;
+                _mm_storeu_ps(q + 0x30, _mm_mul_ps(_mm_set1_ps(k), colour));
+                void* alloc4 = *(void**)(g_1a75f30 + 0x648);
+                sub_0b437d0(&alloc4, pCtx, q, 0xd0);
+            }
+
+            const void* texObj = *(const void* const*)(light + 0xd0);
+            const bool hasTex = (Lrw_LightFlags2(light) & 0x18) != 0x18 && texObj != NULL &&
+                                *(const void* const*)((const uint8_t*)texObj + 0x10) != NULL;
+            void* nullTex[4] = { NULL, NULL, NULL, NULL };
+            if (hasTex || (Lrw_LightFlags(light) & 0x70) != 0) {
+                void* nullUav[3] = { NULL, NULL, NULL };
+                if (pass == 0 || pass == 1) {
+                    void* cb = csConsts[slot];
+                    sub_0b31df0(pCtx, 0, 1, &cb);
+                }
+                if (pass == 0) {
+                    void* uav = Lrw_Pick(0x27c0, 0x27d2, slot);
+                    sub_0b32230(pCtx, 0, 1, &uav);
+                    sub_0b327b0(pCtx, *(void**)(g_1a75f30 + 0x280));
+                    sub_0b30340(pCtx, 1, 1, 1, &doneLabel0[slot]);
+                    sub_0b32230(pCtx, 0, 1, nullUav);
+                }
+                if (pass == 1) {
+                    sub_0b2ecb0(pCtx, doneLabel0[slot], 1);
+                    void* uav = Lrw_Pick(0x28c8, 0x28da, slot);
+                    sub_0b32230(pCtx, 0, 1, &uav);
+                    sub_0a86a40(pCtx);
+                    void* tex[3];
+                    tex[0] = *(void**)(g_17a1290 + 0x3f70);
+                    const uint8_t* obj = (const uint8_t*)sub_0abb420(pView);
+                    uint32_t v = *(const uint32_t*)(obj + 0x784);
+                    const uint32_t vf = *(const uint32_t*)(pFrame + 0x868);
+                    if (v < vf)
+                        v = vf;
+                    uint64_t set;
+                    if ((int32_t)v < 2)
+                        set = 7;
+                    else if (v == 2)
+                        set = 0x11;
+                    else if ((int32_t)v < 5)
+                        set = 0x12;
+                    else
+                        set = 0x13 + ((int32_t)v > 8 ? 1u : 0u);
+                    tex[1] = *(void**)(g_17a1290 + 0x3eb0 + set * 0x60);
+                    tex[2] = Lrw_Pick(0x2798, 0x27d2, slot);
+                    sub_0b32210(pCtx, 0, 3, tex);
+                    uint64_t shader = 0x4d;
+                    if (hasTex) {
+                        tex[0] = *(void* const*)((const uint8_t*)texObj + 0x10);
+                        sub_0b32210(pCtx, 3, 1, tex);
+                        shader = 0x4e | ((Lrw_LightFlags(light) & 0x70) == 0 ? 1u : 0u);
+                    }
+                    sub_0b327b0(pCtx, *(void**)(g_1a75f30 + shader * 8));
+                    sub_0b30340(pCtx, 1, rangeCount[slot], 1, &doneLabel1[slot]);
+                    sub_0b32210(pCtx, 0, 4, nullTex);
+                    sub_0b32230(pCtx, 0, 1, nullUav);
+                }
+            }
+            if (drawPass) {
+                if (hasTex || (Lrw_LightFlags(light) & 0x70) != 0)
+                    sub_0b2ecb0(pCtx, doneLabel1[slot], 1);
+                void* cb = psConsts[slot];
+                SetPsConstantBuffers(pCtx, 2, 1, &cb);
+                void* tex[3] = { *(void**)(g_17a1290 + 0x3f70), Lrw_Pick(0x2798, 0x27d2, slot),
+                                 Lrw_Pick(0x28a0, 0x28da, slot) };
+                SetPsTextures(pCtx, 0, 3, tex);
+                sub_0a869f0(pCtx);
+                sub_0b4b920(pCtx, g_179fb98.m_1a0[2], 0);
+                sub_0b4b980(pCtx, g_179fb98.m_108[2]);
+                sub_0b4b840(pCtx, g_179fb98.m_130[3], NULL, NULL, 0xff);
+                uint64_t tech = 0x23;
+                if (g_181a770[0x212] != 0)
+                    tech = (Lrw_LightFlags(light) & 0x70) != 0 ? 0x25 : 0x25 + (hasTex ? 0u : 1u);
+                void* const* pair = Lrw_ShaderPair(tech * 0x18);
+                sub_0b4c540(pCtx, pair[0]);
+                sub_0b4c580(pCtx, pair[1]);
+                sub_0b93b70((Unk_PostGeometry*)g_1a793c0, pCtx, *(const Unk_PostGeoItem* const*)(light + 0x250));
+                SetPsTextures(pCtx, 0, 3, nullTex);
+            }
+            n++;
+        }
+
+        // ---- Loop B ----
+        const uint32_t count2 = g_181a770[0x21b] == 0 ? *(const uint32_t*)(L + 0x78c) : 0;
+        for (uint64_t i = 0; (uint32_t)i != count2; i++) {
+            const uint32_t only = *(const uint32_t*)(*(const uint8_t* const*)(pFrame + 0xe8) + 0x1f0);
+            if (only != 0xffffffffu && i != only)
+                continue;
+            if (n > 0x1f || *(const uint32_t*)(sh + 0xb0) == 0) {
+                n++;
+                continue;
+            }
+            const uint32_t slot = n;
+            const uint32_t frameKind = *(const uint32_t*)(pFrame + 0x170);
+            const uint8_t* light = (*(const uint8_t* const* const*)(L + 0x428))[i];
+            const uint8_t* cam = (const uint8_t*)sub_0abb180(pView);
+            const bool full = (&g_1a7b050)[1] != 0;
+            if (pass == 0) {
+                const __m128 d = Lrw_XformDir(Lrw_Vld(sh, 0x10), cam);
+                const __m128 p0 = Lrw_Vld(light, 0x1a0);
+                const __m128 p1 = Lrw_Vld(light, 0x1b0);
+                const __m128 p2 = Lrw_Vld(light, 0x1c0);
+                const __m128 p3 = Lrw_Vld(light, 0x1d0);
+                const __m128 l = Lrw_Vld(light, 0x220);
+                const __m128 zero = _mm_setzero_ps();
+                const __m128 n0 = _mm_sub_ps(zero, Lrw_Normalize(Lrw_Cross(_mm_sub_ps(p1, p0), _mm_sub_ps(p2, p0))));
+                const __m128 n1 = _mm_sub_ps(zero, Lrw_Normalize(Lrw_Cross(l, _mm_sub_ps(p1, p0))));
+                const __m128 n2 = _mm_sub_ps(zero, Lrw_Normalize(Lrw_Cross(l, _mm_sub_ps(p2, p1))));
+                const __m128 pl0 = Lrw_Plane(n0, p0);
+                const __m128 pl1 = Lrw_Plane(n1, p0);
+                const __m128 pl2 = Lrw_Plane(n2, p1);
+                const __m128 s12 = Lrw_HAdd(_mm_mul_ps(p2, pl1));
+                const __m128 s11 = Lrw_HAdd(_mm_mul_ps(pl2, p3));
+                rangeCount[slot] = 0x200;
+                const __m128 range = _mm_set1_ps(Lrw_Fld(light, 0x240));
+                const __m128 d0 = Lrw_HAdd(_mm_mul_ps(_mm_add_ps(p0, _mm_mul_ps(l, range)), pl0));
+                const __m128 negInv = _mm_xor_ps(UnkV_RecipNR(_mm_mul_ps(range, UnkV_Splat0(Lrw_HAdd(_mm_mul_ps(l, pl0))))),
+                                                 _mm_set1_ps(-0.0f));
+                const float terms[4] = { _mm_cvtss_f32(s12), _mm_cvtss_f32(s11), _mm_cvtss_f32(d0),
+                                         _mm_cvtss_f32(negInv) };
+                const bool behind = _mm_movemask_ps(UnkV_Splat3(pl1)) != 0 && _mm_movemask_ps(UnkV_Splat3(pl2)) != 0 &&
+                                    _mm_movemask_ps(UnkV_Splat0(s12)) != 0 && _mm_movemask_ps(UnkV_Splat0(s11)) != 0;
+                __m128 rowN;   // block +0x40
+                __m128 rowV;   // block +0x50
+                float span;
+                if (behind && !full) {
+                    rowN = Lrw_Normalize(Lrw_Cross(d, _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f)));
+                    rowV = Lrw_Normalize(Lrw_Cross(rowN, d));
+                    span = 3.1415927f;
+                } else {
+                    const __m128 axis = Lrw_Normalize(Lrw_Cross(d, full ? _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f)
+                                                                        : _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f)));
+                    Unk_Vec4f origin = { { 0.0f, 0.0f, 0.0f, 0.0f } };
+                    Unk_Vec4f corners[8];
+                    sub_0aaa4a0((const Unk_RenderCamera*)cam, corners, &origin, 10.0f, 100.0f);
+                    const __m128 aSin = _mm_blend_ps(_mm_setzero_ps(), axis, 7);
+                    const __m128 bCos = Lrw_Normalize(Lrw_Cross(aSin, d));
+                    float lo = 0.0f;
+                    float hi = 0.0f;
+                    float ang[4];
+                    if (!full) {
+                        for (int k = 0; k < 4; k++)
+                            ang[k] = Lrw_BasisAngle(Lrw_XformPoint(_mm_loadu_ps(corners[k].m), cam), aSin, bCos);
+                        sub_0b17710(&lo, &hi, 4, ang);   // inlined in the image
+                    }
+                    if (!behind) {
+                        for (int k = 0; k < 4; k++)
+                            ang[k] = Lrw_BasisAngle(Lrw_Vld(light, 0x1a0 + k * 0x10), aSin, bCos);
+                        float lo2;
+                        float hi2;
+                        sub_0b17710(&lo2, &hi2, 4, ang);   // inlined in the image
+                        if (full) {
+                            lo = lo2;
+                            hi = hi2;
+                        } else {
+                            if (lo2 > hi) {
+                                lo2 = lo2 + -6.2831855f;
+                                hi2 = hi2 + -6.2831855f;
+                            } else if (lo > hi2) {
+                                lo2 = lo2 + 6.2831855f;
+                                hi2 = hi2 + 6.2831855f;
+                            }
+                            if (hi > lo2 || hi2 > lo) {
+                                hi = LRW_MIN(hi, hi2);
+                                lo = LRW_MAX(lo, lo2);
+                            }
+                        }
+                    }
+                    const float cLo = _FSin(lo, 1);
+                    const float sLo = _FSin(lo, 0);
+                    rowV = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(sLo), aSin), _mm_mul_ps(_mm_set1_ps(cLo), bCos));
+                    rowN = Lrw_Normalize(Lrw_Cross(d, rowV));
+                    span = hi - lo;
+                    float t = span / 1.5707964f;
+                    t = t + t;
+                    t = t * 512.0f;
+                    uint32_t c = (uint32_t)(int64_t)t;
+                    if (c >= 0x200)
+                        c = 0x200;
+                    c = (c + 0x3f) & 0xffffffc0u;
+                    if (c <= 1)
+                        c = 1;
+                    rangeCount[slot] = c;
+                }
+
+                void* alloc = *(void**)(g_1a75f30 + 0x640);
+                float* q = (float*)sub_0b436b0(&alloc, 0x480, &csConsts[slot]);
+                Lrw_CamHeader(q, pView, cam, *(const uint32_t*)(sh + 0xb0));
+                _mm_storeu_ps(q + 0x0c, d);
+                _mm_storeu_ps(q + 0x1c, _mm_mul_ps(_mm_mul_ps(_mm_mul_ps(_mm_loadu_ps(pColor->m), Lrw_Vld(light, 0x230)),
+                                                              _mm_set1_ps(Lrw_Fld(light, 0x78))),
+                                                   _mm_set1_ps(0.05f)));
+                Lrw_FrustumPlanes(q + 0x58, cam);
+                _mm_storeu_ps(q + 0x68, pl0);
+                _mm_storeu_ps(q + 0x6c, pl1);
+                _mm_storeu_ps(q + 0x70, pl2);
+                _mm_storeu_ps(q + 0x74, _mm_loadu_ps(terms));
+                for (int k = 0; k < 8; k++)
+                    _mm_storeu_ps(q + 0x38 + k * 4, Lrw_Vld(light, 0x1a0 + k * 0x10));
+                Lrw_CascadeEntries(q, cam, sh);
+                _mm_storeu_ps(q + 0x30, _mm_setr_ps(0.0f, 0.0f, Lrw_Fld(cam, 0xa8), Lrw_Fld(cam, 0xb8)));
+                _mm_storeu_ps(q + 0x10, rowN);
+                _mm_storeu_ps(q + 0x14, rowV);
+                const uint32_t cnt = rangeCount[slot];
+                ((uint32_t*)q)[0x20] = cnt;
+                q[0x21] = 0.0f;
+                q[0x22] = 0.0f;
+                q[0x23] = full ? 1.0f : 0.0f;
+                const float fc = (float)cnt;
+                _mm_storeu_ps(q + 0x34, Lrw_TexScale(cam));
+                q[0x18] = span / fc;
+                q[0x19] = 1.0f / span;
+                q[0x1a] = 128.0f / fc;
+                q[0x1b] = fc;
+                void* alloc2 = *(void**)(g_1a75f30 + 0x640);
+                sub_0b437d0(&alloc2, pCtx, q, 0x480);
+            }
+
+            void* nullTex[3] = { NULL, NULL, NULL };
+            void* nullUav[3] = { NULL, NULL, NULL };
+            if (pass == 0 || pass == 1) {
+                void* cb = csConsts[slot];
+                sub_0b31df0(pCtx, 0, 1, &cb);
+            }
+            if (pass == 0) {
+                void* uav = Lrw_Pick(0x27c0, 0x27d2, slot);
+                sub_0b32230(pCtx, 0, 1, &uav);
+                sub_0b327b0(pCtx, *(void**)(g_1a75f30 + 0x288));
+                sub_0b30340(pCtx, 1, 1, 1, &doneLabel0[slot]);
+                sub_0b32230(pCtx, 0, 1, nullUav);
+            } else if (pass == 2) {
+                sub_0b30710(pCtx, doneLabel1[slot]);
+                void* cb = csConsts[slot];
+                SetPsConstantBuffers(pCtx, 2, 1, &cb);
+                void* tex[4] = { *(void**)(g_17a1290 + 0x3f70), Lrw_Pick(0x2798, 0x27d2, slot),
+                                 Lrw_Pick(0x28a0, 0x28da, slot), *(void**)(g_17a1290 + 0x28f0) };
+                SetPsTextures(pCtx, 0, 4, tex);
+                sub_0a869f0(pCtx);
+                sub_0b4b920(pCtx, g_179fb98.m_1a0[2], 0);
+                sub_0b4b980(pCtx, g_179fb98.m_108[2]);
+                sub_0b4b840(pCtx, g_179fb98.m_130[3], NULL, NULL, 0xff);
+                void* const* pair = Lrw_ShaderPair(0x3c0);
+                sub_0b4c540(pCtx, pair[0]);
+                sub_0b4c580(pCtx, pair[1]);
+                sub_0b93b70((Unk_PostGeometry*)g_1a793c0, pCtx, *(const Unk_PostGeoItem* const*)(light + 0x250));
+                Lrw_ResolveSet(pCtx, 0);
+                SetPsTextures(pCtx, 0, 3, nullTex);
+                if (g_181a770[0x156] != 0) {
+                    // Debug draw of the light's item with a constant colour (1, 0, 0, 1).
+                    sub_0abd6e0(g_17a1290, pCtx, 0, 0, 0, false);
+                    void* pGpu = NULL;
+                    void* alloc = *(void**)(g_1a75f30 + 0x568);
+                    float* c = (float*)sub_0b436b0(&alloc, 0x10, &pGpu);
+                    _mm_storeu_ps(c, _mm_setr_ps(1.0f, 0.0f, 0.0f, 1.0f));
+                    sub_0b437d0(&alloc, pCtx, c, 0x10);
+                    void* cbd = pGpu;
+                    SetPsConstantBuffers(pCtx, 2, 1, &cbd);
+                    sub_0b4b920(pCtx, g_179fb98.m_1a0[2], 0);
+                    sub_0b4b980(pCtx, g_179fb98.m_108[1]);
+                    sub_0b4b840(pCtx, g_179fb98.m_130[7], NULL, NULL, 0xff);
+                    sub_0b4c540(pCtx, Lrw_ShaderPair(0x3c0)[0]);
+                    sub_0b4c580(pCtx, Lrw_ShaderPair(0x180)[1]);
+                    sub_0b93b70((Unk_PostGeometry*)g_1a793c0, pCtx, *(const Unk_PostGeoItem* const*)(light + 0x250));
+                }
+            } else if (pass == 1) {
+                sub_0b30710(pCtx, doneLabel0[slot]);
+                void* uav[2] = { Lrw_Pick(0x28c8, 0x28da, slot), *(void**)(g_17a1290 + 0x2918) };
+                sub_0b32230(pCtx, 0, 2, uav);
+                sub_0a86a40(pCtx);
+                void* tex[3] = { *(void**)(g_17a1290 + 0x3f70),
+                                 *(void**)(g_17a1290 + 0x3eb0 + Lrw_FrameShadowIndex(frameKind) * 0x60),
+                                 Lrw_Pick(0x2798, 0x27d2, slot) };
+                sub_0b32210(pCtx, 0, 3, tex);
+                sub_0b327b0(pCtx, *(void**)(g_1a75f30 + 0x290 + (full ? 0u : 8u)));
+                sub_0b30340(pCtx, 1, rangeCount[slot], 1, &doneLabel1[slot]);
+                sub_0b32210(pCtx, 0, 2, nullTex);
+                sub_0b32230(pCtx, 0, 1, nullUav);
+            }
+            n++;
+        }
+
+        if (pass == 1)
+            sub_0b30870(pCtx);
+        if (drawPass)
+            Lrw_ResolveSet(pCtx, 0);
+    }
+
+    // ---- Composite ----
+    if (g_181a770[0x21b] == 0)
+        return;
+    const uint8_t* settings = (const uint8_t*)pView->m_10;
+    if (!(Lrw_Fld(settings, 0x2dc) > 0.0f))
+        return;
+    if (*(const uint32_t*)(sh + 0xb0) == 0)
+        return;
+    const uint32_t frameKind = *(const uint32_t*)(pFrame + 0x170);
+    const uint8_t* cam = (const uint8_t*)sub_0abb180(pView);
+    const bool full = (&g_1a7b050)[1] != 0;
+    const __m128 d = Lrw_XformDir(Lrw_Vld(sh, 0x10), cam);
+    __m128 rowN;
+    __m128 rowV;
+    float span;
+    if (full) {
+        rowN = Lrw_Normalize(Lrw_Cross(d, _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f)));
+        rowV = Lrw_Normalize(Lrw_Cross(rowN, d));
+        span = 3.1415927f;
+    } else {
+        const __m128 aSin = Lrw_Normalize(Lrw_Cross(d, _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f)));
+        const __m128 bCos = Lrw_Normalize(Lrw_Cross(aSin, d));
+        Unk_Vec4f origin = { { 0.0f, 0.0f, 0.0f, 0.0f } };
+        Unk_Vec4f corners[8];
+        sub_0aaa4a0((const Unk_RenderCamera*)cam, corners, &origin, 10.0f, 100.0f);
+        float ang[4];
+        for (int k = 0; k < 4; k++)
+            ang[k] = Lrw_BasisAngle(Lrw_XformPoint(_mm_loadu_ps(corners[k].m), cam), aSin, bCos);
+        float lo;
+        float hi;
+        sub_0b17710(&lo, &hi, 4, ang);   // inlined in the image
+        const float cLo = _FSin(lo, 1);
+        const float sLo = _FSin(lo, 0);
+        rowV = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(sLo), aSin), _mm_mul_ps(_mm_set1_ps(cLo), bCos));
+        rowN = Lrw_Normalize(Lrw_Cross(d, rowV));
+        span = hi - lo;
+    }
+
+    void* pGpu = NULL;
+    void* alloc = *(void**)(g_1a75f30 + 0x640);
+    float* q = (float*)sub_0b436b0(&alloc, 0x480, &pGpu);
+    Lrw_CamHeader(q, pView, cam, *(const uint32_t*)(sh + 0xb0));
+    _mm_storeu_ps(q + 0x0c, d);
+    _mm_storeu_ps(q + 0x1c, _mm_loadu_ps(pColor->m));
+    _mm_storeu_ps(q + 0x38, Lrw_XformPoint(_mm_setr_ps(*(const float*)(g_181a770 + 0x458), *(const float*)(g_181a770 + 0x45c),
+                                                       *(const float*)(g_181a770 + 0x460), 0.0f), cam));
+    const float g464 = *(const float*)(g_181a770 + 0x464);
+    const float g468 = *(const float*)(g_181a770 + 0x468);
+    const float g46c = *(const float*)(g_181a770 + 0x46c);
+    _mm_storeu_ps(q + 0x3c, _mm_setr_ps(1.0f / (0.001953125f * g464), 1.0f / (g468 * -0.0009765625f),
+                                        1.0f / (0.001953125f * g46c), 1.0f));
+    _mm_storeu_ps(q + 0x40, Lrw_XformDir(_mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f), cam));
+    _mm_storeu_ps(q + 0x44, Lrw_XformDir(_mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f), cam));
+    _mm_storeu_ps(q + 0x48, Lrw_XformDir(_mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f), cam));
+    Lrw_FrustumPlanes(q + 0x58, cam);
+    Lrw_CascadeEntries(q, cam, sh);
+    _mm_storeu_ps(q + 0x30, _mm_setr_ps(0.001953125f, 0.001953125f, Lrw_Fld(cam, 0xa8), Lrw_Fld(cam, 0xb8)));
+    _mm_storeu_ps(q + 0x10, rowN);
+    _mm_storeu_ps(q + 0x14, rowV);
+    _mm_storeu_ps(q + 0x20, _mm_setr_ps(8.0f, Lrw_Fld(settings, 0x2e0), Lrw_Fld(sh, 0xd4), full ? 1.0f : 0.0f));
+    _mm_storeu_ps(q + 0x24, _mm_setr_ps(-Lrw_Fld(settings, 0x2e4), Lrw_Fld(settings, 0x2e8),
+                                        *(const float*)(g_181a770 + 0x45c) - Lrw_Fld(settings, 0x2f8),
+                                        Lrw_Fld(settings, 0x2fc)));
+    _mm_storeu_ps(q + 0x28, _mm_setr_ps(Lrw_Fld(settings, 0x30c), Lrw_Fld(settings, 0x2dc), g468 * -0.0009765625f,
+                                        Lrw_Fld(settings, 0x314)));
+    _mm_storeu_ps(q + 0x2c, _mm_setr_ps(Lrw_Fld(settings, 0x300), Lrw_Fld(settings, 0x304), Lrw_Fld(settings, 0x308), 0.0f));
+    _mm_storeu_ps(q + 0x34, Lrw_TexScale(cam));
+    _mm_storeu_ps(q + 0x18, _mm_setr_ps(span * 0.001953125f, 1.0f / span, -0.0009765625f, 512.0f));
+    void* alloc2 = *(void**)(g_1a75f30 + 0x640);
+    sub_0b437d0(&alloc2, pCtx, q, 0x480);
+
+    sub_0b30860(pCtx);
+    // A 0x10-byte block (0, 0, 0, g_1526298) for compute constant buffer 2; g_1526298 advances by
+    // settings +0x310 once per frame stamp while sub_09b1f00() +0x20 is non-zero.
+    void* nullTex5[5] = { NULL, NULL, NULL, NULL, NULL };
+    void* nullUav3[3] = { NULL, NULL, NULL };
+    void* pGpu2 = NULL;
+    void* allocT = *(void**)(g_1a75f30 + 0x5d0);
+    float* tq = (float*)sub_0b436b0(&allocT, 0x10, &pGpu2);
+    _mm_storeu_ps(tq, _mm_setr_ps(0.0f, 0.0f, 0.0f, g_1526298));
+    const float frameTime = *(const float*)(sub_09b1f00() + 0x20);
+    static Lrw_FrameStamp s_lastStamp;
+    if (frameTime != 0.0f) {
+        const uint32_t stamp = *(const uint32_t*)(g_179fe00 + 0x1488);
+        if (s_lastStamp.m_value != stamp) {
+            s_lastStamp.m_value = stamp;
+            g_1526298 = Lrw_Fld(settings, 0x310) + g_1526298;
+        }
+    }
+    void* allocT2 = *(void**)(g_1a75f30 + 0x5d0);
+    sub_0b437d0(&allocT2, pCtx, tq, 0x10);
+    void* cbT = pGpu2;
+    sub_0b31df0(pCtx, 2, 1, &cbT);
+
+    void* label = NULL;
+    void* uav = *(void**)(*(const uint8_t* const*)(g_1a75f30 + 0x790) + 0x20);
+    sub_0b322f0(pCtx, 0, 1, &uav, NULL);
+    sub_0b327b0(pCtx, *(void**)(g_1a75f30 + 0x120));
+    sub_0b30340(pCtx, 0x20, 8, 0x20, &label);
+    sub_0b30710(pCtx, label);
+    sub_0b32230(pCtx, 0, 1, nullUav3);
+
+    void* cbQ = pGpu;
+    sub_0b31df0(pCtx, 0, 1, &cbQ);
+    void* uav1 = *(void**)(g_17a1290 + 0x2708);
+    sub_0b32230(pCtx, 0, 1, &uav1);
+    sub_0b327b0(pCtx, *(void**)(g_1a75f30 + 0x2a0));
+    label = NULL;
+    sub_0b30340(pCtx, 1, 1, 1, &label);
+    sub_0b30710(pCtx, label);
+    sub_0b32230(pCtx, 0, 1, nullUav3);
+
+    void* uav2[2] = { *(void**)(g_17a1290 + 0x2810), *(void**)(g_17a1290 + 0x2918) };
+    sub_0b32230(pCtx, 0, 2, uav2);
+    sub_0a86a40(pCtx);
+    void* const shadowTex = *(void**)(g_17a1290 + 0x3eb0 + (g_181a770[0x216] != 0 ? 1 : 2) * 0x60);
+    void* tex4[4] = { shadowTex, *(void**)(g_17a1290 + 0x3eb0 + Lrw_FrameShadowIndex(frameKind) * 0x60),
+                      *(void**)(g_17a1290 + 0x26e0), *(void**)(*(const uint8_t* const*)(g_1a75f30 + 0x790) + 0x18) };
+    sub_0b32210(pCtx, 0, 4, tex4);
+    sub_0b327b0(pCtx, *(void**)(g_1a75f30 + 0x2a8 + (full ? 0u : 8u)));
+    label = NULL;
+    sub_0b30340(pCtx, 1, 0x200, 1, &label);
+    sub_0b30710(pCtx, label);
+    sub_0b32210(pCtx, 0, 4, nullTex5);
+    sub_0b32230(pCtx, 0, 2, nullUav3);
+    sub_0b30870(pCtx);
+
+    sub_0abd6e0(g_17a1290, pCtx, 0x4d, 0, 0, false);
+    void* cbP = pGpu;
+    SetPsConstantBuffers(pCtx, 2, 1, &cbP);
+    void* tex5[5] = { shadowTex, *(void**)(g_17a1290 + 0x26e0), *(void**)(g_17a1290 + 0x27e8), NULL, NULL };
+    SetPsTextures(pCtx, 0, 3, tex5);
+    sub_0a869f0(pCtx);
+    sub_0b4b920(pCtx, g_179fb98.m_1a0[0], 0);
+    sub_0b4b980(pCtx, g_179fb98.m_108[0]);
+    sub_0b4b840(pCtx, g_179fb98.m_130[7], NULL, NULL, 0xff);
+    sub_0b90ea0(g_1a79368, pCtx, 0x2a, 0, 0, 1.0f, 1.0f, 0.0f, 0.0f);
+    Lrw_ResolveSet(pCtx, 0x4d);
+    SetPsTextures(pCtx, 0, 3, nullTex5);
+
+    // Chain over sets 0x4e..0x51, each reading the texture of the previous set (table +0xab0,
+    // 0x58 per set, 16-bit size at +0x96 / +0x98); skipped during capture passes.
+    const int32_t capture = *(const int32_t*)(g_181a770 + 0x490);
+    if (!(capture > 0 && (uint32_t)capture < (uint32_t)sub_0aebcd0((const Unk_RenderOptions*)g_181a770))) {
+        for (uint64_t set = 0x4d; set != 0x51; set++) {
+            sub_0abd6e0(g_17a1290, pCtx, (uint32_t)(set + 1), 0, 0, false);
+            const uint8_t* src = g_17a1290 + set * 0x58 - 0xfc8;
+            void* t = *(void* const*)src;
+            SetPsTextures(pCtx, 0, 1, &t);
+            void* pGpu3 = NULL;
+            void* allocS = *(void**)(g_1a75f30 + 0x650);
+            float* sq = (float*)sub_0b436b0(&allocS, 0x10, &pGpu3);
+            float tx = 0.125f;
+            const uint16_t w = *(const uint16_t*)(src + 0x96);
+            if (w != 0)
+                tx = 1.0f / ((float)(int32_t)w * 8.0f);
+            float ty = 0.125f;
+            const uint16_t h = *(const uint16_t*)(src + 0x98);
+            if (h != 0)
+                ty = 1.0f / ((float)(int32_t)h * 8.0f);
+            _mm_storeu_ps(sq, _mm_setr_ps(tx, ty, 0.0f, 0.0f));
+            void* allocS2 = *(void**)(g_1a75f30 + 0x650);
+            sub_0b437d0(&allocS2, pCtx, sq, 0x10);
+            void* cbS = pGpu3;
+            SetPsConstantBuffers(pCtx, 2, 1, &cbS);
+            sub_0b90ea0(g_1a79368, pCtx, 0x2b, 0, 0, 1.0f, 1.0f, 0.0f, 0.0f);
+            Lrw_ResolveSet(pCtx, (uint32_t)(set + 1));
+        }
+    }
+    if (g_181db24[0x3e] != 0)
+        sub_0abdd50(g_17a1290, pCtx, 0x74, 0, 0);
+    sub_0abd6e0(g_17a1290, pCtx, 0x2c, 0, 0, false);
+    SetPsConstantBuffers(pCtx, 2, 1, &cbP);
+    void* tex6[5] = { shadowTex, *(void**)(g_17a1290 + 0x26e0), *(void**)(g_17a1290 + 0x27e8),
+                      *(void**)(g_17a1290 + 0xc10), *(void**)(g_17a1290 + 0x28f0) };
+    SetPsTextures(pCtx, 0, 5, tex6);
+    sub_0a869f0(pCtx);
+    sub_0b4b920(pCtx, g_179fb98.m_1a0[0], 0);
+    sub_0b4b980(pCtx, g_179fb98.m_108[0]);
+    sub_0b4b840(pCtx, g_179fb98.m_130[7], NULL, NULL, 0xff);
+    sub_0b90ea0(g_1a79368, pCtx, 0x29, 0, 0, 1.0f, 1.0f, 0.0f, 0.0f);
+    Lrw_ResolveSet(pCtx, 0x2c);
+    SetPsTextures(pCtx, 0, 5, nullTex5);
+    sub_0abd6e0(g_17a1290, pCtx, 0, 0, 0, false);
+    void* t0 = *(void**)(g_17a1290 + 0x3658);
+    SetPsTextures(pCtx, 0, 1, &t0);
+    sub_0a869f0(pCtx);
+    sub_0b4b920(pCtx, g_179fb98.m_1a0[0], 0);
+    sub_0b4b980(pCtx, g_179fb98.m_108[0]);
+    sub_0b4b840(pCtx, g_179fb98.m_130[2], NULL, NULL, 0xff);
+    sub_0b90ea0(g_1a79368, pCtx, 0, 0, 0, 1.0f, 1.0f, 0.0f, 0.0f);
+    Lrw_ResolveSet(pCtx, 0);
+    SetPsTextures(pCtx, 0, 1, nullTex5);
 }

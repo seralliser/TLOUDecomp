@@ -863,4 +863,10 @@ bool sub_0a7fb20(const Process* p);
 // send an event to a process (same prototype as the definition).
 bool sub_0a72050(Unk_Event* ev, Process* target, bool flag);
 
+// ---- render-84 (gamelib particle.cpp) ----
+// tu_1205.cpp (event.cpp area): send an event now to a process.  Same prototype as the local
+// copies in ss-manager.cpp and deferred-event.cpp.  [V call 0x8c90bf: rdi event, rsi process, edx 0]
+bool sub_0a72050(Unk_Event* ev, Process* target, bool flag);   // 0xa72050
+// ---- end render-84 ----
+
 #endif // UNK_PROCESS_H

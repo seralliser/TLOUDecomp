@@ -1,8 +1,8 @@
 // shared/src/gamelib/render/particle/module-pool.cpp (TU 913, 0x8c1cd0..0x8c504e, 36 functions;
-// 33 reconstructed here).
+// all reconstructed here).
 // Path: the assert file string 'c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/render/
 // particle/module-pool.cpp' (OnSymbolImported 0x8c43b9, OnModuleImported 0x8c4872).
-// Reconstruction by o55-glib-1.
+// Reconstruction by o55-glib-1; 0x8c1f70, 0x8c3280, 0x8c35a0 by render-86.
 //
 // The particle module pool: a block of the particle heap (allocator context 0x23) split into up to
 // 32 module slots ('mp.m_numModules <= kMaxNumModules' [N]).  Script modules of particle data are
@@ -23,10 +23,10 @@
 // Out-of-line header code in this TU: Unk_HashTable::Insert for three value types (0x8c49f0,
 // 0x8c4b70, 0x8c4ed0) and the multi-table Insert for two (0x8c4cf0, 0x8c4de0).
 //
-// Not reconstructed (claims released): 0x8c1f70 (pool Init, 3663 bytes: seven inlined
-// hash-table Inits and observer registration), 0x8c3280 (unload of a slot's symbols, 790
-// bytes), 0x8c35a0 (load / update, 2597 bytes).  All names other than the [N] ones are
-// placeholders; roles INFERRED.
+// Per frame 0x8c35a0 collects the wanted modules (references + region tags), schedules the others
+// for unload in table +0x050, unloads the expired ones (0x8c3280), merges free slots and requests
+// at most one missing module.  0x8c1f70 sets the pool up.
+// All names other than the [N] ones are placeholders; roles INFERRED.
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -37,7 +37,9 @@
 #include "unk/level.h"           // sub_0bbdd90, sub_0bbe3d0 (ScriptManager::RemoveModule)
 #include "unk/startup.h"         // Unk_AllocContext, sub_0c7d170, sub_0c84610
 #include "unk/corelib-memory.h"  // sub_0c7ec20
-#include "unk/msg.h"             // sub_0c84640 (PrintToActiveMsgOutput)
+#include "unk/msg.h"             // sub_0c84640 (PrintToActiveMsgOutput), ScopedTempAllocator
+#include "unk/ndlib-util.h"      // GetCurrentFrameNumber
+#include "unk/region.h"          // sub_07ff760, g_1647396
 #include "unk/memory.h"          // HeapArena
 #include "unk/render.h"          // sub_0b82420
 #include "unk/particle-ngen.h"   // sub_0b7b480
@@ -284,6 +286,31 @@ public:
 
 // ---------------------------------------------------------------------------
 
+// ---- render-86: helpers of sub_08c1f70, sub_08c3280 and sub_08c35a0 (INFERRED) ----
+enum { kMpNumSymbolsB = 900 };   // nodes of m_symbolsB; printed as the 'ModulePool size' limit [V]
+
+// Members the layouts above leave as padding, by byte offset.
+template <typename T>
+static inline T& MpAt(void* p, uint32_t off) { return *(T*)((uint8_t*)p + off); }
+// Key of an effect in m_effects [V 0x8c32b0] and of a B symbol in m_symbolsB [V 0x8c3460].
+static inline uint32_t MpEffectName(Unk_ParticleEffectDesc* d) { return MpAt<uint32_t>(d, 0x20); }
+static inline uint32_t MpSymbolBName(Unk_ParticleSymbolB* s) { return MpAt<uint32_t>(s, 0x08); }
+
+// Table +0x050 maps a module id to the frame number at which the module became unwanted: its
+// entries are inserted through 0x8c4b70 (int64 values) [V 0x8c3d70].
+typedef Unk_PoolTable<uint32_t, int64_t> MpFrameTable;
+static inline MpFrameTable& MpUnloadTable(ModulePool* p) { return (MpFrameTable&)p->m_050; }
+
+// Slot index of a loaded module, m_numModules when none.
+static inline uint32_t MpFindSlot(const ModulePool* p, uint32_t moduleId)
+{
+    uint32_t i;
+    for (i = 0; i < p->m_numModules; ++i)
+        if (p->m_slots[i].m_moduleId == moduleId)
+            break;
+    return i;
+}
+
 // @func 0x008c1cd0 sym=_ZN23Unk_ModulePoolObserverAC2EP10ModulePool
 Unk_ModulePoolObserverA::Unk_ModulePoolObserverA(ModulePool* pPool)
     : Unk_ScriptObserver("", 0, "", 0x4fec6221), m_pPool(pPool)
@@ -312,6 +339,49 @@ Unk_ModulePoolObserverD::Unk_ModulePoolObserverD(ModulePool* pPool)
 ModulePool::ModulePool()
     : m_observerA(this), m_observerB(this), m_observerC(this), m_observerD(this)
 {
+}
+
+// @func 0x008c1f70
+// INFERRED: initialisation (caller 0x8c5200, particle.cpp).  Allocates the tables, opens the whole
+// block of the particle heap as one free slot (and allows SetHeapCurrent on its arena), registers
+// the observers, loads the base module 0x25795a01 once and removes it again, then resets the
+// references.  Not touched: the tables +0x170 and +0x1b8, the counts of slot 0, m_pLastSymbolB.
+void sub_08c1f70(ModulePool* p)
+{
+    p->m_moduleRefs.Init(0x20, "", 0, "");
+    p->m_050.Init(0x20, "", 0, "");
+    p->m_effects.Init(0xb00, "", 0, "");
+    p->m_symbolsB.Init(kMpNumSymbolsB, "", 0, "");
+    p->m_symbolsC.Init(0x20, "", 0, "");
+    p->m_000 = 0;
+
+    Unk_AllocContext heapCtx = { 0x23 };
+    HeapArena* pArena = ((AllocatorHeap*)sub_0c7d170(&heapCtx))->sub_0c7ebb0();
+    pArena->field_18 |= 2;   // 'IsExternalModificationAllowed()' [N heaparena.h]
+    uint8_t* const pStart = pArena->field_10;
+    MpAt<uint8_t*>(p, 0x840) = pStart;
+    uint8_t* const pEnd = pStart + pArena->field_18_size;
+    MpAt<uint8_t*>(p, 0x848) = pEnd;
+    p->m_numModules = 0;
+    Unk_ModulePoolSlot& slot = p->m_slots[0];
+    slot.m_moduleId = 0xffffffffu;
+    slot.m_pEffects = NULL;
+    slot.m_pSymbolsB = NULL;
+    slot.m_pStart = pStart;
+    slot.m_pEnd = pEnd;
+    p->m_pLastEffect = NULL;
+
+    sub_0bba720(&p->m_observerA);
+    sub_0bba720(&p->m_observerB);
+    sub_0bba720(&p->m_observerC);
+    sub_0bba720(&p->m_observerD);
+    p->m_curSlot = (int32_t)p->m_numModules;
+
+    Unk_AllocContext ctx = { 0x23 };
+    sub_0bbdc50(0x25795a01, &ctx);
+    sub_0bbe3d0(0x25795a01, false);
+    sub_0bc1770();
+    p->sub_08c2dc0();   // inlined [V 0x8c2ccd..0x8c2dac]
 }
 
 // @func 0x008c2dc0
@@ -414,6 +484,166 @@ bool ModulePool::sub_08c3190(uint32_t moduleId)
     Unk_AllocContext loadCtx = { 0x23 };
     sub_0bbdd90(moduleId, &loadCtx);
     return true;
+}
+
+// Next node with the same key in a multi-table, or the end node.  INFERRED helper (same walk as
+// Unk_NextSameKey below; here the image has no NULL test of the start node).
+template <typename Table>
+static inline typename Table::Node* MpNextSameKey(const Table& table, typename Table::Node* n,
+                                                  uint32_t key)
+{
+    for (n = n->next; n; n = n->next)
+        if (n->key == key)
+            return n;
+    return table.EndNode();
+}
+
+// @func 0x008c3280
+// INFERRED: unload the symbols of a slot and free the slot (its memory range is kept).  Of the
+// entries with the name of an effect, the one of this module leaves m_effects; the first
+// remaining effect of that name takes over the B-symbol name +0x38.  The draw record of every
+// effect is freed.
+void sub_08c3280(ModulePool* p, Unk_ModulePoolSlot* pSlot)
+{
+    typedef Unk_PoolMultiTable<uint32_t, Unk_ParticleEffectDesc*> EffectTable;
+    typedef Unk_PoolMultiTable<uint32_t, Unk_ParticleSymbolB*>    SymbolBTable;
+
+    for (Unk_ParticleEffectDesc* d = pSlot->m_pEffects; d; d = d->m_pNext) {
+        EffectTable::Iter it = p->m_effects.Find(MpEffectName(d));
+        while (it.node != p->m_effects.EndNode()) {
+            if (it.node->value->m_moduleId == pSlot->m_moduleId) {
+                p->m_effects.Erase(it);
+                EffectTable::Iter other = p->m_effects.Find(MpEffectName(d));
+                if (other.node != p->m_effects.EndNode())
+                    other.node->value->m_38 = d->m_38;
+                break;
+            }
+            it.node = MpNextSameKey(p->m_effects, it.node, MpEffectName(d));
+        }
+        sub_0b82460(d->m_08);
+        d->m_08 = NULL;
+    }
+    for (Unk_ParticleSymbolB* s = pSlot->m_pSymbolsB; s; s = s->m_pNext) {
+        SymbolBTable::Iter it = p->m_symbolsB.Find(MpSymbolBName(s));
+        while (it.node != p->m_symbolsB.EndNode()) {
+            if (it.node->value->m_moduleId == pSlot->m_moduleId) {
+                p->m_symbolsB.Erase(it);
+                break;
+            }
+            it.node = MpNextSameKey(p->m_symbolsB, it.node, MpSymbolBName(s));
+        }
+    }
+    pSlot->m_moduleId = 0xffffffffu;
+    pSlot->m_pEffects = NULL;
+    pSlot->m_pSymbolsB = NULL;
+    pSlot->m_numEffects = 0;
+    pSlot->m_numSymbolsB = 0;
+}
+
+// @func 0x008c35a0
+// INFERRED: per-frame update (callers 0x8cc530, 0x8cfe30; prototype of unk/particle-ngen.h).
+// a = array of b pointers to game views; the position is at +0x230 of the object at view +0x08.
+// Wanted modules = the referenced ones plus the tags 0xedcb503e of the regions of kind 0x89335b6e
+// within 0.1 of each position.  Wanted modules leave table +0x050 (module id -> frame it became
+// unwanted); loaded unwanted ones enter it with the current frame number; entries whose stamp
+// passes the test against the counter are unloaded.  Unless a load is pending (m_000 == 1) or
+// noLoad is set, free slots are merged and the first wanted module that is not loaded and can be
+// requested is requested.  Returns whether a module entered table +0x050.
+bool sub_08c35a0(void* pModules, void* a, uint32_t b, Unk_JobHandle* pCounter, bool noLoad)
+{
+    typedef Unk_PoolTable<uint32_t, uint32_t>      WantedTable;
+    typedef Unk_PoolTable<uint32_t, Unk_ModuleRef> RefTable;
+
+    ModulePool* const p = (ModulePool*)pModules;
+    const uint8_t* const pDebug = sub_08d01a0();
+    ScopedTempAllocator tempAlloc("", 0, "");
+    if (pDebug[0x5d]) {
+        int32_t numFree = 0;
+        for (Unk_HashTable<uint32_t, Unk_ParticleSymbolB*>::Node* n = p->m_symbolsB.m_pDeadList; n;
+             n = n->next)
+            ++numFree;
+        sub_0c84610(2);
+        sub_0c84640("ModulePool size = %u / %d\n", p->m_symbolsB.m_numNodes - numFree, kMpNumSymbolsB);
+    }
+
+    WantedTable wanted;
+    wanted.Init(0x20, "", 0, "");
+    for (RefTable::Iter it = p->m_moduleRefs.Begin(); it.node != p->m_moduleRefs.EndNode();
+         RefTable::Advance(it))
+        wanted.Insert(it.node->value.m_moduleId, it.node->value.m_moduleId, 0);
+
+    const uint8_t* const* const ppViews = (const uint8_t* const*)a;
+    for (uint32_t i = 0; i != b; ++i) {
+        const Unk_ParamEntry* tags[0x20];
+        const uint8_t* const pObject = *(const uint8_t* const*)(ppViews[i] + 0x08);
+        int n = sub_07ff760(g_1647396, tags, 0x20, (const Unk_Vec4*)(pObject + 0x230), 0x89335b6e,
+                            0xedcb503e, 0.1f);
+        for (const Unk_ParamEntry** ppTag = tags; n != 0; --n, ++ppTag) {
+            const uint32_t id = (*ppTag)->m_value.sid;
+            wanted.Insert(id, id, 0);
+        }
+    }
+
+    // Wanted modules are no longer scheduled for unload.
+    MpFrameTable& unload = MpUnloadTable(p);
+    for (MpFrameTable::Iter it = unload.Begin(); it.node != unload.EndNode();) {
+        if (wanted.Find(it.node->key).node == wanted.EndNode()) {
+            MpFrameTable::Advance(it);
+            continue;
+        }
+        MpFrameTable::Iter next = it;
+        MpFrameTable::Advance(next);
+        unload.Erase(it);
+        it = next;
+    }
+
+    bool changed = false;
+    for (uint32_t i = 0; i < p->m_numModules; ++i) {
+        const Unk_ModulePoolSlot& slot = p->m_slots[i];
+        if (slot.m_moduleId == 0xffffffffu)
+            continue;
+        if (wanted.Find(slot.m_moduleId).node != wanted.EndNode())
+            continue;
+        if (unload.Find(slot.m_moduleId).node != unload.EndNode())
+            continue;
+        const uint32_t id = slot.m_moduleId;
+        unload.Insert(id, GetCurrentFrameNumber(), 0);
+        changed = true;
+    }
+
+    for (MpFrameTable::Iter it = unload.Begin(); it.node != unload.EndNode();) {
+        // UNRESOLVED: signed test 'counter value > -stamp' [V 0x8c3e27..0x8c3e34]; the stamp is a
+        // frame number, so the counter is expected to run negative, and why is not visible here.
+        if ((int64_t)pCounter->field_20 > -it.node->value) {
+            MpFrameTable::Advance(it);
+            continue;
+        }
+        const uint32_t slot = MpFindSlot(p, it.node->key);
+        if (slot != p->m_numModules)
+            sub_08c3280(p, &p->m_slots[slot]);
+        MpFrameTable::Iter next = it;
+        MpFrameTable::Advance(next);
+        unload.Erase(it);
+        it = next;
+    }
+
+    // Cleared here only; role UNRESOLVED.
+    MpAt<uint64_t>(p, 0x860) = 0;
+    MpAt<uint64_t>(p, 0x868) = 0;
+    MpAt<uint64_t>(p, 0x870) = 0;
+
+    if (p->m_000 != 1 && !noLoad) {
+        p->sub_08c3fd0();
+        for (WantedTable::Iter it = wanted.Begin(); it.node != wanted.EndNode();
+             WantedTable::Advance(it)) {
+            const uint32_t id = it.node->value;
+            if (MpFindSlot(p, id) == p->m_numModules && p->sub_08c3190(id)) {
+                p->m_000 = 1;
+                break;
+            }
+        }
+    }
+    return changed;
 }
 
 // @func 0x008c3fd0

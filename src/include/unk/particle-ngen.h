@@ -1884,4 +1884,12 @@ void sub_0b7ac20(void* pRootData, uint32_t maxRecords, uint32_t size);
 // reconstructed).  [V 0xb7b480] rdi = particle definition (+0xa8/+0xb0 read), xmm0 in and out.
 float    sub_0b7b480(const void* pDef, float t);                         // 0xb7b480
 
+// ---- render-84 (gamelib particle.cpp UpdateEvents 0x8c8630) ----
+// TU 928 (path-less, not reconstructed; also called by nd-player-collision.cpp 0x7fdcf0 and
+// 0x935a80): writes the names of the bits 8..0x2f set in *pBits (name table 0x14e7890, format
+// '%s%s' with a separator) into pBuf of 'size' bytes, always terminated.  [V 0x8eb290]; the size
+// is 32-bit (dec edx); the return value is unused at 0x8c982e (void [I]).
+void sub_08eb290(const uint64_t* pBits, char* pBuf, uint32_t size);   // 0x8eb290
+// ---- end render-84 ----
+
 #endif // UNK_PARTICLE_NGEN_H

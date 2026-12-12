@@ -1467,4 +1467,67 @@ const I32* sub_06bf320(StringId32 id);                          // 0x6bf320
 // Return type [I]: shell-casing.cpp reads its BoundFrame (+0xd0).  [V abi: edi in, rax out]
 NdGameObject* sub_04ab0c0(I32 index);   // 0x4ab0c0
 
+// ---- render-74: nearby-object-searcher.cpp (TU 510) callees of the interaction-icon draw (TU 611
+// 0x61a980), not reconstructed.  Prototypes from abi [V]; roles UNRESOLVED.
+bool     sub_04e6dc0(Process* p, uint32_t screen);   // 0x4e6dc0 (al)
+uint32_t sub_04e6ba0(Process* p);                    // 0x4e6ba0 (eax)
+uint32_t sub_04e6c70(uint32_t id);                   // 0x4e6c70 (eax)
+// ---- end render-74 ----
+
+// ---- render-72 (TU 617) ----
+// player-aim.cpp (TU 523) 0x510f50, not reconstructed: calls the aim object's slot +0xb8 with
+// (b | 0x1000000), stores the 16-byte result's first vector in *pOut and returns the process of
+// the handle that follows it (access-checked), or NULL [V].  Roles [I].
+Process* sub_0510f50(void* pAim, Unk_Vec4* pOut, bool b);
+// player-base.cpp (TU 465) 0x46ef40, not reconstructed: p when its type bit (g_15dfea8 +0x14) is
+// set in its type table (+0x38), else NULL; NULL for NULL [V].  Checked downcast [I].
+Character* sub_046ef40(Process* p);
+// player-inventory.cpp (TU 464) 0x45a160, not reconstructed: item record of id (edi), or NULL; TU 617
+// reads +0x10 (text id) and +0x18 (icon cell) [V 0x623abf..0x623ce1].
+void*      sub_045a160(uint32_t id);
+// player-inventory.cpp (TU 464) 0x45a0d0, not reconstructed: takes an id (edi) and returns a value
+// in rax that TU 617 0x624375 ignores [abi].
+void*      sub_045a0d0(uint32_t id);
+// treasuremanager.cpp 0x69180, not reconstructed: record of id (esi); rdi is passed (TU 617 passes
+// *g_156abe0) but never read [abi].  TU 617 reads +0x04, +0x2c (kind 2 / 4), +0x40.
+void*      sub_0069180(void* p, uint32_t id);
+// ---- end render-72 ----
+
+// ---- render-78: player-base.cpp (TU 465) 0x4695b0, not reconstructed: float result in xmm0
+// (rdi = character, rsi = net player tracker) [V abi, 0x469689].  TU 623 compares it with 1.0.
+struct Unk_NetPlayerTracker;
+float sub_04695b0(Character* p, Unk_NetPlayerTracker* t);
+// ---- end render-78 ----
+
+// ---- render-79: player-targeting.cpp (TU 483), called by TU 616 0x61e200 [V abi] ----
+const void* sub_04b4140(const U8* pTable, void* pTargetable, bool b);   // 0x4b4140 record (+0x8c flags) or NULL
+// ---- end render-79 ----
+
+// ---- render-93: runtime-lights-collector.cpp (TU 24) ----
+// Light fields of a flashlight slot.  Same 0x70-byte object as Unk_FlashlightSlot above (to be
+// merged by its owner), read through the pointer at frame block +0x1b0 (sub_09b1f00) [V 0x31d8d].
+// Roles [I].
+struct Unk_FlashlightSlotLight
+{
+    float   m_00[4];     // +0x00 position (xyz used)
+    float   m_10[4];     // +0x10 direction (xyz used)
+    float   m_20[4];     // +0x20 colour
+    float   m_30;        // +0x30 near distance
+    float   m_34;        // +0x34 cone angle, degrees
+    float   m_38;        // +0x38 inner cone angle, degrees
+    float   m_3c;        // +0x3c radius
+    uint8_t pad_40[0x10];
+    uint8_t m_50;        // +0x50 also lights the particles (sub_08cfc70)
+    uint8_t pad_51;
+    uint8_t m_52;        // +0x52 light on
+    uint8_t m_53;        // +0x53 torch: point light with the 'flashlightInfo' [N] record
+    uint8_t pad_54[4];
+    float   m_58;        // +0x58
+    float   m_5c;        // +0x5c
+    float   m_60;        // +0x60
+    float   m_64;        // +0x64 intensity
+    uint8_t pad_68[8];
+};
+// ---- end render-93 ----
+
 #endif // UNK_GAME_PLAYER_H

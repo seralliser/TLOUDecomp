@@ -17,14 +17,9 @@
 // as `uint8_t g_1a999a0[]`).  For the same reason 0xc18790 and 0xc19650 keep the free-function
 // prototypes of unk/render.h.
 //
-// Not reconstructed (the layouts they need are not known well enough):
-//   0xc17510 the constructor (about 60 member stores, member constructors of TUs 1421 / 1461 /
-//            1462) and 0xc19680, the static initialiser that runs it;
-//   0xc187e0 level reset (function-static point with a guarded initialiser, TU 1419 / 1422 calls);
-//   0xc18af0 per-frame copy of the 0xf0-byte block at +0x310 to +0x400 (memberwise copy with
-//            padding holes that unk/render.h's Unk_Obj53980 does not describe);
-//   0xc18eb0, 0xc18fc0 (quaternion transforms of a plane, debug draw through 0xaa6500..), and
-//   0xc193e0 (point-in-body query with a triangle walk and sub_0c50d10).
+// By render-99, on the layout Unk_FxWaterMgr of unk/ndlib-fx.h: the constructor 0xc17510 and the static
+// initialiser 0xc19680 as plain functions, the reset 0xc187e0, the per-frame hand-over 0xc18af0, the plane
+// transforms 0xc18eb0 / 0xc18fc0 and the surface query 0xc193e0.
 #include "unk/nd-tu-statics.h"
 #include "unk/assert.h"          // RECON_ASSERT
 #include "unk/startup.h"         // Unk_AllocContext, PushAllocator, PopAllocator, sub_0c84a70, g_1524a70, g_177f750
@@ -32,6 +27,10 @@
 #include "unk/process.h"         // Unk_1524a70_18 (Clock field_90)
 #include "unk/render.h"          // Unk_177f750, g_1aa2560, g_1aa07a8, Unk_FloatBlock15, MsgSetThreadChannel, ...
 #include "unk/script.h"          // LookupPointer, sub_0bba720
+#include "unk/bound-frame.h"     // Locator
+#include "unk/ndphys.h"          // g_1a999a0
+#include "unk/ndlib-util.h"
+#include "unk/ndlib-fx.h"        // Unk_FxWaterMgr, Unk_WaterUnit
 #include "unk/ndlib-water.h"
 
 #include <math.h>
@@ -617,4 +616,351 @@ float sub_0c19650(const uint8_t* p)
 void Unk_WaterMgr::sub_0c19670(bool on)
 {
     m_3601 = on;
+}
+
+// ---- Functions by render-99: the same manager through the fields of unk/ndlib-fx.h ----
+#define WATER_MGR_AT(member, offset) static_assert(offsetof(Unk_FxWaterMgr, member) == offset, "Unk_FxWaterMgr::" #member)
+WATER_MGR_AT(m_used, 0x108);
+WATER_MGR_AT(m_013c, 0x13c);
+WATER_MGR_AT(m_0278, 0x278);
+WATER_MGR_AT(m_028c, 0x28c);
+WATER_MGR_AT(m_02c0, 0x2c0);
+WATER_MGR_AT(m_0300, 0x300);
+WATER_MGR_AT(m_0310, 0x310);
+WATER_MGR_AT(m_05e8, 0x5e8);
+WATER_MGR_AT(m_0600, 0x600);
+WATER_MGR_AT(m_061c, 0x61c);
+WATER_MGR_AT(m_0628, 0x628);
+WATER_MGR_AT(m_0640, 0x640);
+WATER_MGR_AT(m_34c4, 0x34c4);
+WATER_MGR_AT(m_34e4, 0x34e4);
+WATER_MGR_AT(m_3518, 0x3518);
+WATER_MGR_AT(m_3580, 0x3580);
+WATER_MGR_AT(m_35d0, 0x35d0);
+WATER_MGR_AT(m_35e8, 0x35e8);
+WATER_MGR_AT(m_3610, 0x3610);
+WATER_MGR_AT(m_36b0, 0x36b0);
+WATER_MGR_AT(m_36c0, 0x36c0);
+WATER_MGR_AT(m_36f0, 0x36f0);
+WATER_MGR_AT(m_38b0, 0x38b0);
+WATER_MGR_AT(m_38cc, 0x38cc);
+WATER_MGR_AT(m_38ec, 0x38ec);
+WATER_MGR_AT(m_3939, 0x3939);
+WATER_MGR_AT(m_3ba8, 0x3ba8);
+WATER_MGR_AT(m_3bc1, 0x3bc1);
+WATER_MGR_AT(m_3bd8, 0x3bd8);
+WATER_MGR_AT(m_3d30, 0x3d30);
+
+// The ring anchors have the first two members of a unit.
+static inline Unk_WaterUnit* RingEnd(Unk_WaterUnitRing* pRing) { return (Unk_WaterUnit*)pRing; }
+
+static inline Unk_WaterMesh* UnitMesh(const Unk_WaterUnit* p) { return (Unk_WaterMesh*)p->m_50; }
+
+static inline void Store4(float* p, float x, float y, float z, float w) { _mm_storeu_ps(p, _mm_setr_ps(x, y, z, w)); }
+static inline void Copy4(float* pDst, const float* pSrc) { _mm_storeu_ps(pDst, _mm_loadu_ps(pSrc)); }
+
+// @func 0x00c17510
+// Constructor of the manager (called by the static initialiser 0xc19680).  m_0278 is not written.
+void sub_0c17510(Unk_FxWaterMgr* pMgr)
+{
+    pMgr->m_0100 = true;
+    pMgr->m_0101 = false;
+    pMgr->m_used.m_pNext = RingEnd(&pMgr->m_used);
+    pMgr->m_used.m_pPrev = RingEnd(&pMgr->m_used);
+    pMgr->m_units = NULL;
+    pMgr->m_unitCapacity = 0;
+    pMgr->m_free.m_pNext = NULL;
+    pMgr->m_free.m_pPrev = NULL;
+    pMgr->m_usedCount = 0;
+    pMgr->m_027c = false;
+    pMgr->m_0280 = 0;
+    pMgr->m_05e8 = 0.0f;
+    pMgr->m_05f0 = 0.0f;
+    pMgr->m_05f4 = 0.0f;
+    pMgr->m_05f8 = 0;
+    pMgr->m_05fc = false;
+    pMgr->m_061c = false;
+    pMgr->m_0638 = 0;
+    pMgr->m_063c = 0;
+    for (int i = 0; i < 2; ++i) {
+        Unk_FxWaterMgrView* pView = &pMgr->m_0640[i];
+        pView->m_0250 = false;
+        pView->m_1708 = false;
+        pView->m_16b0 = false;
+        pView->m_16b1 = false;
+        pView->m_16b2 = false;
+        for (int k = 0; k < 4; ++k)
+            pView->m_1710[k] = 0;
+        pView->m_1730 = 0;
+    }
+    pMgr->m_34c4[0] = -1;
+    pMgr->m_34c4[1] = 0;
+    pMgr->m_34c4[2] = -1;
+    pMgr->m_34c4[3] = 0;
+    pMgr->m_34e4 = 1;
+    pMgr->m_3580[0] = -1;
+    pMgr->m_3580[1] = 0;
+    pMgr->m_3580[2] = -1;
+    pMgr->m_3580[3] = 0;
+    pMgr->m_35d0 = false;
+    pMgr->m_35d1 = false;
+    pMgr->m_35d8 = NULL;
+    pMgr->m_35e8[0] = NULL;
+    pMgr->m_35e8[1] = NULL;
+    pMgr->m_3600 = false;
+    pMgr->m_3601 = false;
+    pMgr->m_36b0 = NULL;
+    pMgr->m_38b0 = 0;
+    pMgr->m_38cc = false;
+    pMgr->m_38dc = true;
+    pMgr->m_3bd8 = false;
+    sub_0c536d0(pMgr->m_3d30);
+    sub_0c198a0(&pMgr->m_013c);
+    pMgr->m_0300 = 0;
+    sub_0c53980((Unk_Obj53980*)pMgr->m_0310[0], 0, pMgr->m_05e8);
+    sub_0c53980((Unk_Obj53980*)pMgr->m_0310[1], (uint32_t)pMgr->m_0300, pMgr->m_05e8);
+    sub_0c53980((Unk_Obj53980*)pMgr->m_0310[2], (uint32_t)pMgr->m_0300, pMgr->m_05e8);
+    for (int i = 0; i < 4; ++i)
+        pMgr->m_3bc8[i] = false;
+}
+
+static inline void ClearWaves(Unk_FxWaterMgr* pMgr)
+{
+    for (int i = 0; i < 7; ++i) {
+        pMgr->m_36f0[i].m_00 = false;
+        memset(pMgr->m_36f0[i].pad_20, 0, 0x20);   // +0x20 grid position
+    }
+}
+
+// Type of the function-local static below.  The image constructs it at run time, so its constructor
+// was not a constant expression.
+struct Unk_1a9d700
+{
+    float x, y, z;
+    Unk_1a9d700(float ax, float ay, float az)
+    {
+        x = ax;
+        y = ay;
+        z = az;
+    }
+};
+
+// @func 0x00c187e0
+// Resets the state that gameplay and scripts change.
+void sub_0c187e0(Unk_FxWaterMgr* pMgr)
+{
+    static Unk_1a9d700 s_1a9d700(0.0f, 0.0f, 0.0f);   // guard 0x1a9d710
+    const Locator loc(UnkR_Load3(&s_1a9d700.x), _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f));
+    pMgr->m_02d0.m_pos.m = _mm_setzero_ps();
+    pMgr->m_02d0.m_rot.m = _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    for (Unk_WaterUnit* pUnit = pMgr->m_used.m_pNext; pUnit != RingEnd(&pMgr->m_used); pUnit = pUnit->m_pNext) {
+        sub_0c17250(pUnit);
+        sub_0c17310(pUnit);
+        sub_0c16e00(pUnit);
+        pUnit->m_f0.x = s_1a9d700.x;
+        pUnit->m_f0.y = s_1a9d700.y;
+        pUnit->m_f0.z = s_1a9d700.z;
+        sub_0c1a240(pMgr, pUnit->m_1c, &loc);
+    }
+    ClearWaves(pMgr);
+    Store4(pMgr->m_3610, 1e5f, 1e5f, 1e5f, 1e5f);
+    Store4(pMgr->m_3620, -1e5f, -1e5f, -1e5f, -1e5f);
+    pMgr->m_36e8 = 0;
+    pMgr->m_3601 = false;
+    pMgr->m_38cc = false;
+    pMgr->m_38d0[0] = 1.0f;
+    pMgr->m_38d0[1] = 0.0f;
+    pMgr->m_38d0[2] = 0.0f;
+    pMgr->m_35d0 = false;
+    pMgr->m_35d1 = false;
+    float* pGrid0 = pMgr->m_35e8[0];
+    float* pGrid1 = pMgr->m_35e8[1];
+    if (pGrid0 && pGrid1) {
+        for (int i = 0; i < 0x1000; ++i) {
+            Store4(pGrid0 + i * 8, 0.0f, 0.0f, 0.0f, 0.0f);
+            Store4(pGrid1 + i * 8, 0.0f, 0.0f, 0.0f, 0.0f);
+        }
+    }
+    pMgr->m_38e0 &= 0xf440;   // clears bits 0..5, 7, 8, 9, 11
+    pMgr->m_38e4 = 1.0f;
+    pMgr->m_38e8 = 1.0f;
+    pMgr->m_38ec = false;
+    sub_0c18af0(pMgr);
+    ((Unk_WaterMgr*)pMgr)->sub_0c18cf0();
+    pMgr->m_05e8 = 0.0f;
+    pMgr->m_05ec = 1.0f / 30.0f;
+    pMgr->m_05f0 = 0.0f;
+    pMgr->m_05f8 = 0;
+    pMgr->m_013c.m_064 = true;
+}
+
+// Assignment of one Unk_Obj53980 block; the padding at +0x34, +0x98 and +0xe5 is not copied [V].
+static inline void CopyBlock310(uint8_t* pDst, const uint8_t* pSrc)
+{
+    memcpy(pDst, pSrc, 0x34);
+    memcpy(pDst + 0x40, pSrc + 0x40, 0x58);
+    memcpy(pDst + 0xa0, pSrc + 0xa0, 0x45);
+}
+
+// @func 0x00c18af0
+// While time runs: hands the current state to the "previous" copies and resets the accumulators.
+// Otherwise drops the requests m_3bc1 and m_3bc8.
+void sub_0c18af0(Unk_FxWaterMgr* pMgr)
+{
+    if (WaterTimeRuns()) {
+        CopyBlock310(pMgr->m_0310[1], pMgr->m_0310[0]);
+        for (int i = 0; i < 6; ++i)
+            pMgr->m_3590[i] = 1.0f;
+        for (Unk_WaterUnit* pUnit = pMgr->m_used.m_pNext; pUnit != RingEnd(&pMgr->m_used); pUnit = pUnit->m_pNext) {
+            pUnit->m_22c = false;
+            pUnit->m_2f8 = false;
+        }
+        Copy4(pMgr->m_02f0, pMgr->m_02c0);
+        pMgr->m_36b8 = pMgr->m_3601;
+        Copy4(pMgr->m_36c0, pMgr->m_3610);
+        Copy4(pMgr->m_36d0, pMgr->m_3620);
+        Store4(pMgr->m_3610, 1e5f, 1e5f, 1e5f, 1e5f);
+        Store4(pMgr->m_3620, -1e5f, -1e5f, -1e5f, -1e5f);
+        pMgr->m_36e8 = 0;
+        pMgr->m_3601 = false;
+        Store4(pMgr->m_02c0, 0.0f, 0.0f, 0.0f, 0.0f);
+        pMgr->m_02d0.m_pos.m = _mm_setzero_ps();
+        pMgr->m_02d0.m_rot.m = _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    } else if (pMgr->m_3bc1) {
+        pMgr->m_3bc1 = false;
+        for (int i = 0; i < 4; ++i)
+            pMgr->m_3bc8[i] = false;
+    }
+}
+
+static inline __m128 Yzx(__m128 v) { return _mm_permute_ps(v, 9); }
+
+// v rotated by the quaternion q: v + 2 * (w * (q x v) + q x (q x v)).  Lane 3 is not meaningful.
+static inline __m128 RotateVec(__m128 q, __m128 v)
+{
+    const __m128 c = Yzx(_mm_sub_ps(_mm_mul_ps(q, Yzx(v)), _mm_mul_ps(Yzx(q), v)));
+    const __m128 cc = Yzx(_mm_sub_ps(_mm_mul_ps(q, Yzx(c)), _mm_mul_ps(Yzx(q), c)));
+    const __m128 t = _mm_add_ps(_mm_mul_ps(UnkV_Splat3(q), c), cc);
+    return _mm_add_ps(v, _mm_add_ps(t, t));
+}
+
+// Plane (normal, d) moved by a locator: the point normal * -d and the normal are transformed and d
+// is recomputed (inlined in 0xc18eb0 and 0xc18fc0).
+static inline __m128 TransformPlane(const Locator& loc, __m128 plane)
+{
+    const __m128 zero = _mm_setzero_ps();
+    const __m128 point = _mm_mul_ps(_mm_sub_ps(zero, UnkV_Splat3(plane)),
+                                    _mm_blend_ps(plane, _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f), 8));
+    const __m128 newPoint = _mm_add_ps(RotateVec(loc.m_rot.m, point), loc.m_pos.m);
+    const __m128 newNormal = RotateVec(loc.m_rot.m, _mm_blend_ps(plane, zero, 8));
+    return _mm_blend_ps(newNormal, _mm_sub_ps(zero, UnkV_Dot3(newNormal, newPoint)), 8);
+}
+
+// @func 0x00c18eb0
+// Moves a plane by the manager's frame m_02d0.  No caller.
+void sub_0c18eb0(const Unk_FxWaterMgr* pMgr, Unk_Vec4* pPlane)
+{
+    pPlane->m = TransformPlane(pMgr->m_02d0, pPlane->m);
+}
+
+// @func 0x00c18fc0
+// Opens one record of the reflection plane manager per active unit with m_38 set.  No caller.
+void sub_0c18fc0(Unk_FxWaterMgr* pMgr)
+{
+    uint32_t value = 1;
+    for (Unk_WaterUnit* pUnit = pMgr->m_used.m_pNext; pUnit != RingEnd(&pMgr->m_used); pUnit = pUnit->m_pNext) {
+        Unk_Vec4 plane;
+        Unk_Vec4 boxMin;
+        Unk_Vec4 boxMax;
+        if (!sub_0c16cd0(pUnit, &plane, &boxMin, &boxMax) || !pUnit->m_2c || !pUnit->m_38)
+            continue;
+        plane.m = TransformPlane(pMgr->m_02d0, plane.m);
+        const uint32_t idx = sub_0aa6500(g_179ca70);
+        sub_0aa66c0(g_179ca70, idx, &plane);
+        sub_0aa6880(g_179ca70, idx, value++);
+        const uint32_t id = (uint32_t)pUnit->m_1c;
+        sub_0aa68e0(g_179ca70, idx, 1, &id);
+        sub_0aa6a90(g_179ca70, idx, &boxMin, &boxMax);
+        const Unk_Vec4 center(_mm_mul_ps(_mm_add_ps(boxMax.m, boxMin.m), UnkV_RecipNR(_mm_set1_ps(2.0f))));
+        sub_0aa6a70(g_179ca70, idx, &center);
+        sub_0aa68c0(g_179ca70, idx);
+    }
+}
+
+static inline uint32_t FloatBits(float f)
+{
+    uint32_t u;
+    memcpy(&u, &f, 4);
+    return u;
+}
+static inline float VertexX(const Unk_PackedWaterVertex* p) { return ((const float*)p->m_00)[0]; }
+static inline float VertexZ(const Unk_PackedWaterVertex* p) { return ((const float*)p->m_00)[2]; }
+
+// @func 0x00c193e0
+// Surface parameters under a position: the first active unit whose box holds it, then the first of
+// its triangles around (x, z).  Returns false with the defaults when no unit holds the point, and
+// false with *pOut untouched when that unit has no triangle there.  No caller.
+//
+// Kept as compiled: the triangle test ANDs the bits of the three edge products and takes any common
+// bit as a hit, not only the sign; the blend weights are 0.5 each, so they add up to 1.5; sub_0c50d10
+// does not write the position of *pOut.
+bool sub_0c193e0(Unk_FxWaterMgr* pMgr, const Unk_Float3* pPos, Unk_FloatBlock15* pOut)
+{
+    const float x = pPos->x;
+    const float y = pPos->y;
+    const float z = pPos->z;
+    const Unk_WaterUnit* pUnit = pMgr->m_used.m_pNext;
+    for (; pUnit != RingEnd(&pMgr->m_used); pUnit = pUnit->m_pNext) {
+        if (pUnit->m_2c && x >= pUnit->m_1a4.x && pUnit->m_1b0.x >= x && y >= pUnit->m_1a4.y &&
+            pUnit->m_1b0.y >= y && z >= pUnit->m_1a4.z && pUnit->m_1b0.z >= z)
+            break;
+    }
+    if (pUnit == RingEnd(&pMgr->m_used)) {
+        sub_0c19370(pOut);
+        float* pOutPos = (float*)pOut;
+        pOutPos[0] = x;
+        pOutPos[1] = y;
+        pOutPos[2] = z;
+        return false;
+    }
+    const Unk_WaterMesh* pMesh = UnitMesh(pUnit);
+    const uint32_t count = pMesh->m_4c;
+    const uint16_t* pIndex = pMesh->m_60;
+    const Unk_PackedWaterVertex* pVertices = pMesh->m_50;
+    for (uint32_t i = 0; i < count; ++i, pIndex += 3) {
+        const Unk_PackedWaterVertex* pV0 = &pVertices[pIndex[0]];
+        const Unk_PackedWaterVertex* pV1 = &pVertices[pIndex[1]];
+        const Unk_PackedWaterVertex* pV2 = &pVertices[pIndex[2]];
+        const float ax = VertexX(pV0) - x;
+        const float az = VertexZ(pV0) - z;
+        const float bx = VertexX(pV1) - x;
+        const float bz = VertexZ(pV1) - z;
+        const float cx = VertexX(pV2) - x;
+        const float cz = VertexZ(pV2) - z;
+        const float ab = ax * bz - az * bx;
+        const float bc = bx * cz - bz * cx;
+        const float ca = az * cx - ax * cz;
+        if ((FloatBits(bc) & FloatBits(ab) & FloatBits(ca)) != 0) {
+            Unk_FloatBlock15 v0;
+            Unk_FloatBlock15 v1;
+            Unk_FloatBlock15 v2;
+            sub_0c1abb0(&v0, pV0);
+            sub_0c1abb0(&v1, pV1);
+            sub_0c1abb0(&v2, pV2);
+            sub_0c50d10(pOut, &v0, &v1, &v2, 0.5f, 0.5f, 0.5f);
+            return true;
+        }
+    }
+    return false;
+}
+
+// INFERRED: the image passes the destructor 0xc17720 itself; C++ cannot take its address.
+static void WaterMgrDestroy(void* p) { ((Unk_WaterMgr*)p)->~Unk_WaterMgr(); }
+
+// @func 0x00c19680
+// Static initialiser: constructs g_1a999a0 and registers its destructor.
+void sub_0c19680()
+{
+    sub_0c17510((Unk_FxWaterMgr*)g_1a999a0);
+    __cxa_atexit(WaterMgrDestroy, g_1a999a0, g_1520448);
 }

@@ -1,5 +1,6 @@
 // Reconstruction of TU 1432 (0xc1e760..0xc1ea24, 4 functions): the laser list that fxmgr.cpp
-// keeps at g_172e520 + 0xf980.  Reconstruction by render-65 (partial: only sub_0c1e940 so far).
+// keeps at g_172e520 + 0xf980.  Reconstruction by render-65
+// (sub_0c1e940) and render-105 (the rest).
 //
 // Path UNRESOLVED.  The TU has no path string and no strings at all.  It follows
 // ndlib/anim/anim-snapshot-layer.cpp (TU 1431); db/curated/tu_modules.csv gives "ndlib"
@@ -8,16 +9,19 @@
 // fx, not render: the only callers of sub_0c1e940 are fxmgr.cpp (TU 1162) sub_0a34ac0,
 // sub_0a34e10 and sub_0a367f0, all on g_172e520 + 0xf980 [V]; the laser records it fills are
 // read back by fxmgr.cpp ComputeLaserVertexStream (Unk_FxLaser there).  The other function
-// (0xc1e9a0, not yet reconstructed) only draws the list through the compiled-out immediate-mode
+// (0xc1e9a0) only draws the list through the compiled-out immediate-mode
 // API of TU 1359 (line width 3.0, begin primitive 2, colour (1, 0, 0), two vertices per laser,
 // end) [V 0xc1e9aa..0xc1ea1f].
-//
-// Not yet reconstructed (released): the per-TU helper pair 0xc1e760 / 0xc1e820 (191 / 285
-// bytes: ND_TU_STATIC_HELPERS) and 0xc1e9a0.
 #include <stddef.h>
 #include <stdint.h>
 
+#include "unk/nd-tu-statics.h"
 #include "unk/ndlib-fx.h"   // sub_0c1e940 (render-42 section), U32, I32
+#include "unk/render.h"     // Unk_Vec4f, sub_0ba9c10..sub_0ba9cf0
+
+// @func 0x00c1e760 sym=_ZL11sub_0c1e760PcmPKcz
+// @func 0x00c1e820 sym=_ZL11sub_0c1e820PKcibS0_z
+ND_TU_STATIC_HELPERS(sub_0c1e760, sub_0c1e820)
 
 // File-local overlay of the laser list [V 0xc1e940].  INFERRED layout from the stores only;
 // fxmgr.cpp reads the same records through its own Unk_FxLaser.  Proposal: move one shared
@@ -60,4 +64,20 @@ void sub_0c1e940(void* pObj, U32 index, const void* a, const void* b, const void
     __builtin_memcpy(l->m_30, d, 16);
     l->m_40 = f;
     l->m_48 = (U8)e;
+}
+
+// @func 0x00c1e9a0
+// Debug drawing of the list (no caller): a red line of width 3 from m_00 to m_10 of each laser.  All
+// the calls are empty functions in this build.  The count is compared unsigned here [V 0xc1ea13].
+void sub_0c1e9a0(const void* pObj)
+{
+    const Unk_T1432LaserList* p = (const Unk_T1432LaserList*)pObj;
+    sub_0ba9cf0(3.0f);
+    sub_0ba9c10(2);
+    sub_0ba9cc0(1.0f, 0.0f, 0.0f);
+    for (uint32_t i = 0; i < (uint32_t)p->m_count; ++i) {
+        sub_0ba9c40((const Unk_Vec4f*)p->m_lasers[i].m_00);
+        sub_0ba9c40((const Unk_Vec4f*)p->m_lasers[i].m_10);
+    }
+    sub_0ba9c20();
 }

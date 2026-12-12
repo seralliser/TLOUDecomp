@@ -23,6 +23,7 @@ float expf(float x);                       // libc::expf (PLT 0x1086370)
 float powf(float x, float y);              // libc::powf (PLT 0x1085fc0)
 float exp2f(float x);                      // libc::exp2f (PLT 0x1086380; render-46)
 float tanf(float x);                       // libc::tanf (PLT 0x10861e0; render-1)
+double fmod(double x, double y);           // libc::fmod (PLT 0x1085ea0; render-90)
 
 #ifdef __cplusplus
 }

@@ -184,4 +184,21 @@ int32_t  sub_0af3030(Unk_181dc20* self, const char* text);                  // 0
 // sub_0af1550, sub_0af1c30 and sub_0af1e30 are declared in unk/movie.h.
 // ---- end render-55 ----
 
+// ---- render-72: HudDrawQueue item of type 0x303f (0xb0 bytes), built by TU 617 0x624ce0 and
+// pushed through the out-of-line PushItem copy 0x625300.  Draw (0xaf0f70) passes +0x18, +0x20,
+// +0x40, +0x84, +0xa0 and the float +0x80 to sub_0bb3850.  The push copies +0x00..+0x93 and
+// +0xa0..+0xaf (not +0x94..+0x9f) [V 0x625391..0x625428].  Roles [I].
+struct Unk_HudDrawItem303f : Unk_HudDrawItem {
+    void*    m_tex;            // +0x18 LookupPointerOrDefault result
+    uint32_t m_20[2];          // +0x20 0
+    float    m_28;             // +0x28 HudGameState +0x0c
+    uint32_t m_2c[2];          // +0x2c 0
+    uint8_t  pad_34[0xc];      // copied, never written
+    Unk_Vec4 m_rows[4];        // +0x40 4x4 matrix (scale and translation)
+    float    m_80;             // +0x80 1.5
+    float    m_color[4];       // +0x84
+    Unk_Vec4 m_a0;             // +0xa0
+};
+// ---- end render-72 ----
+
 #endif // UNK_NDLIB_GUI_H

@@ -500,4 +500,33 @@ int   sub_096de80(void *a0, uint32_t a1, void *a2, void *a3, void *a4, void *a5,
 void  sub_096e770(void *a0, void *a1, uint32_t a2, void *a3);        // 0x96e770 (TU 993) [I]
 extern uint8_t g_164ab38;                  // .bss byte read by 0x839690 [V]
 
+// ---- render-104: callees and globals of common-drawscript.cpp (TU 4) outside the renderer ----
+// None of these functions is reconstructed, except PrepareNewRenderFrame and sub_09b2640
+// (frame-params.cpp).  Prototypes from abi and the call sites; roles [I].
+struct Unk_GfxContext;       // unk/render.h
+struct Unk_WindowContext;    // unk/render.h
+struct Unk_CameraManager;    // unk/camera.h
+class  CameraControl;        // unk/camera.h
+void  sub_0030580(Unk_WindowContext* pWin);             // 0x30580 TU 21: debug text
+void  sub_0088a30(uint8_t* p);                          // 0x88a30 TU 91: ages a list of 0x30-byte entries (count +0x600)
+void* sub_031c010(void* pMh);                           // 0x31c010 TU 382: *(pMh +0x60) +0x1708
+bool  sub_031c080(void* pMh);                           // 0x31c080 TU 382: tail-calls 0x373940 on g_15965c0
+void  sub_031c0c0(void* pMh);                           // 0x31c0c0 TU 382: tail-calls 0x373960 on g_15965c0
+uint32_t sub_0317300(const void* pMenuHost);            // 0x317300 menuhost.cpp: id of the current menu, 0 when none
+void  RenderEmblem(Unk_GfxContext* pCtx, void* pEmblem);   // 0x37f640 emblem-manager.cpp [N assert function]
+void* sub_04ab1a0(void);                                // 0x4ab1a0 player.cpp: returns 0
+void  sub_04f6bc0(uint8_t* p, Unk_WindowContext* pWin);  // 0x4f6bc0 player-stat-manager.cpp, empty (so are the next three)
+void  sub_04f6bd0(uint8_t* p, Unk_WindowContext* pWin);  // 0x4f6bd0
+void  sub_04f6be0(uint8_t* p, Unk_WindowContext* pWin);  // 0x4f6be0
+void  sub_04f6bf0(uint8_t* p, Unk_WindowContext* pWin);  // 0x4f6bf0
+CameraControl* sub_0748420(Unk_CameraManager* pMgr, bool b);   // 0x748420 camera-manager.cpp: a camera of the list at +0xc8 or NULL
+void  sub_0939580(int32_t frame);                       // 0x939580 cloth.cpp
+void* PrepareNewRenderFrame(int64_t frameNumber);       // 0x9b1a60 frame-params.cpp (sub_09b1a60 above is the old name)
+void  sub_09b2640(void);                                // 0x9b2640 frame-params.cpp
+extern uint8_t g_156efa0[];           // object of sub_0088a30
+extern uint8_t g_1a926b0[];           // TU 1413 object (water animation channels)
+extern uint8_t g_17aaa22;             // 1 while RenderFrameJob runs [V 0xe601, 0xef6d]
+extern Unk_JobHandle* g_17150b0;      // render job counter, created by sub_000ef90; owner UNRESOLVED
+// ---- end render-104 ----
+
 #endif // UNK_STARTUP_H

@@ -1,5 +1,5 @@
 // shared/src/gamelib/render/gui/nd-message-manager.cpp (TU 856, 0x840f50..0x8452cc, 61 functions).
-// Reconstructed by render-43 (partial: see "Not reconstructed" below).  Path from the
+// Reconstructed by render-43; constructor 0x840f90 by render-84.  Path from the
 // unique-cpp-path-string of the TU (tlou.py func).
 //
 // The on-screen message manager: the object at g_1524a70 +0x78 (type Unk_NdMessageManager,
@@ -16,13 +16,9 @@
 // The manager, message and definition types are in unk/nd-message-manager.h (moved there by
 // render-1 for the game's derived manager in TU 607; unk/movie.h forward-declares the manager).
 //
-// Not reconstructed (1 of 61):
-//   0x840f90  constructor of Unk_NdMessageManager.  It runs the Unk_PlayerJoypad constructor
-//             (0x7bd720) on +0xd0 between the member stores, and that class is defined only
-//             inside nd-player-joypad.cpp (another agent's file), so it is incomplete here.
-//             Writing it would need the class in a shared header.  Stores seen [V]: vtables
-//             vt_14e43e0 / vt_14e4390 (observer at +0x68, key 0xa869c2ad, name ""), slots and
-//             flags zeroed, m_9b = 1, m_b8 = -1.0, m_1c0 = 0xc0000000.
+// The constructor 0x840f90 was added by render-84: the joypad member (+0xd0) is constructed
+// through the Unk_PlayerJoypad constructor symbol (declared in unk/gamelib-player.h) because the
+// class is still file-local to nd-player-joypad.cpp (TU 800).  All 61 functions are present.
 // The text-draw parameters are the shared Unk_HudTextParams (unk/ndlib-gui.h), whose +0xa0
 // holds a glyph callback here (0x843695); the shared view splits it as m_94[3] / m_a4.
 #include <stddef.h>
@@ -157,6 +153,30 @@ Unk_ScriptValue sub_0844be0(int argc, Unk_ScriptValue* argv, const void* self);
 // @func 0x00840f50 sym=_ZN21Unk_NdMessageObserverC2Ev
 Unk_NdMessageObserver::Unk_NdMessageObserver() : Unk_ScriptObserver("", 0, "", 0xa869c2ad)
 {
+}
+
+// @func 0x00840f90 sym=_ZN20Unk_NdMessageManagerC2Ev
+// Constructor (render-84).  Called by the TU 607 derived constructors [V 0x6133a9, 0x6147a0].
+// The observer constructor (0x840f50) is inlined [V 0x841036..0x841051]; the slots are built
+// first by the inline Unk_NdMessageSlot constructor (unk/nd-message-manager.h).
+// The joypad at +0xd0 is constructed through its symbol (unk/gamelib-player.h, render-84): the
+// class is file-local to nd-player-joypad.cpp.  UNRESOLVED: once Unk_PlayerJoypad is in a shared
+// header, make m_joypad a Unk_PlayerJoypad member (the call then comes from the member
+// initialisation, between m_bc and m_1b0, as in the image).
+Unk_NdMessageManager::Unk_NdMessageManager()
+    : m_98(false), m_99(0), m_9a(0), m_9b(1), m_9c(0), m_ac(0), m_b0(0), m_b4(0), m_b8(-1.0f),
+      m_bc(0.0f)
+{
+    sub_07bd720(m_joypad);   // Unk_PlayerJoypad::Unk_PlayerJoypad [V call 0x84109a]
+    m_1b0 = 0;
+    m_1b8 = 0;
+    m_1c0 = 0xc0000000;      // "not frozen" marker (compared by sub_08421f0)
+    m_1c4 = false;
+    for (uint32_t i = 0; i < 4; i++)
+        m_slots[i].m_pMsg = NULL;
+    m_a8 = 0;
+    m_a4 = 0;
+    m_a0 = 0;
 }
 
 // @func 0x00841110

@@ -15,9 +15,36 @@
 // 0x627730, 0x628a40 (batch 7).  render-51 added 0x6367c0 (draws DrawBuffs' Hinv_BuffInfo) and
 // 0x631170 (page 0xf5c07c3a), with the helpers Hinv_Word / Hinv_SlotN; both compile, neither
 // byte-matches with stock clang 3.8.1 (same call sequence, different block layout and frame).
-// Not reconstructed (left open, not claimed):
-//   Over about 8 KB (skipped by the assignment): 0x637a90 (8140, Unk_14c80a8 +0x18), 0x62c2d0
-//   (9610), 0x62eb40 (9774), 0x6298f0 (10712), 0x6327d0 (11768).
+// render-66 added 0x637a90 (Unk_14c80a8 +0x18: four-slot wheel (role INFERRED) with frame quarters, slot counts and
+// fitted icons, a scrolling carousel on the selected slot, side lists A / B and their markers) with
+// the inlined helpers Hinv_FindEntry / Hinv_FindRec / Hinv_ListHasRec / Hinv_SlotOffset /
+// Hinv_DrawFitIcon (one switch serves both the selected slot and slots 0..3: jump tables 0x10fd948
+// and 0x10fd958).  Its list B loop is bounded by list A's count, as in the image.
+// render-66 also added 0x62c2d0 (page 0xeab3b071): it draws from a 0xa48-byte stack copy of
+// LookupPointerInModule(0x9353ed16, 0x863652c5) +0x5e8 -> +0xe90 (memcpy), with the helpers
+// Hinv_Mul4 / Hinv_DrawRect / Hinv_DrawColorRect.  Callees sub_06c2540 / sub_045b4a0 are declared
+// in unk/game-net.h (render-66 section).  Kept as in the image: sub_06c2540 is called only when
+// the selected record's index (not a pointer) is non-zero, and the selected inventory record
+// (pSelRec) is read without a NULL test.
+// render-66 also added 0x62eb40 (page 0xae4531e0: record columns, booster columns and the rows of
+// the current record), with Hinv_DrawUvRect / Hinv_Fade / Hinv_DrawCursorLayer; Hinv_FindEntry
+// moved up to its helpers.  Booster-manager callees sub_0403a70 / sub_04052b0 are declared in
+// unk/game-net.h (render-66 section).  Kept as in the image: the row bar of the current record is
+// drawn from an unwritten local when its +0x10 is not positive (UNRESOLVED in the body).
+// render-76 added 0x6298f0 (page 0x730d98ff: frame and panel of layout P, the selected entry's
+// rects and two fill bars split at two x thresholds (a solid part, a four-vertex gradient, the rest),
+// nine-slice cells of layout Q, the entry icons of sheet 0xc24a083e with counts and texts, level
+// pips of sheet 0x68cd459 drawn twice (sub_0626e30 quarters, then sub_06274b0 cells, inlined), row
+// bars and labels), with the helpers Hinv_Prod4 / Hinv_SetVertex / Hinv_DrawFillBar /
+// Hinv_DrawLerpRect / Hinv_LevelColor.  Callees sub_0459fc0 / sub_0459fe0 are declared in
+// unk/game-net.h (render-76 section).  Kept as in the image: an unused second quad state, an unused
+// sinf, and the base position computed twice.
+// render-80 added 0x6327d0 (closed-inventory page: lerped frames, the count dial with shader
+// params, record slots through 0x635a70, network count / stat / "+%d" lines, and the two animated
+// pickup panels of L +0x5c8 / +0x5d0 with sounds), with the helpers Hinv_LerpClamp / Hinv_Rec2c /
+// Hinv_ScaleBox / Hinv_IconTex.  Net callees are declared in unk/game-net.h (render-80 section).
+// The two network flash quads and the two icon rect passes are written as loops (two copies in
+// the image).
 #include <stddef.h>
 #include <stdint.h>
 
@@ -31,6 +58,11 @@
 #include "unk/text.h"           // sub_0be50f0, g_1a89460
 #include "unk/startup.h"        // g_156a480
 #include <math.h>               // sinf (_FSin)
+#include <stdio.h>              // sprintf (0x6327d0, render-80)
+#include "unk/game-interactable.h"   // g_15198f8 (0x6327d0, render-80)
+#include "unk/sfx-process.h"     // sub_07033f0 (0x6327d0, render-80)
+#include <string.h>             // memcpy (0x62c2d0)
+#include "unk/sce-net.h"        // g_16e6300 icon manager (0x62c2d0)
 
 #define HINV_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/render/gui/hud-inventory.cpp"
 
@@ -47,6 +79,8 @@ void DrawBuffs(void* a0, void* pBatch, float alpha);
 void sub_062eb40(void* a0, void* pBatch, float alpha);
 void sub_0631170(void* a0, void* pBatch, float alpha);
 void sub_06327d0(void* pElem, void* pBatch, float alpha);   // rdi is read [abi]
+void sub_0635a70(void* pBatch, const void* pItemV, const Unk_HudVec2* pOffset, const Unk_Vec4f* pTint,
+                 float s);   // defined below; called by 0x6327d0 (render-80)
 // hud-quad.cpp defines 0xaf9ce0 as void; the image tests al after the call [V 0x6286b5], which is
 // sub_0af9830's result left in rax (see sub_0af9d10 in unk/render.h).
 bool sub_0af9ce0(Unk_HudQuadState* pState, void* tex0, void* tex1, const Unk_Vec4f* pColor);
@@ -760,6 +794,1052 @@ void sub_0628a40(void* a0, void* pBatch, const void* pLayoutV, float alpha)
     }
 }
 
+/// ---- render-76: helpers of 0x6298f0 ----
+// Component-wise product of two colours (vmulps).
+static inline Unk_Vec4f Hinv_Prod4(const Unk_Vec4f& a, const Unk_Vec4f& b)
+{
+    Unk_Vec4f r;
+    for (int i = 0; i < 4; ++i)
+        r.m[i] = a.m[i] * b.m[i];
+    return r;
+}
+// Fills a HUD vertex of the gradient quad of Hinv_DrawFillBar (+0x14 is written as 0 here).
+static inline void Hinv_SetVertex(Unk_HudVertex* pV, float x, float y, float u, float v, const Unk_Vec4f& c0,
+                                  const Unk_Vec4f& c1)
+{
+    pV->m_pos[0] = x;
+    pV->m_pos[1] = y;
+    pV->m_pos[2] = 0.0f;
+    pV->m_uv.x = u;
+    pV->m_uv.y = v;
+    pV->m_14[0] = 0.0f;
+    pV->m_14[1] = 0.0f;
+    pV->m_color0 = Unk_Vec4(_mm_loadu_ps(c0.m));
+    pV->m_color1 = Unk_Vec4(_mm_loadu_ps(c1.m));
+}
+// One fill bar of 0x6298f0, inlined twice (sprite P +0x98 with rects +0xa8 / +0xc8, and sprite
+// P +0xe8 with rects +0xf8 / +0x118) [V 0x629e98..0x62a3b2, 0x62a3c1..0x62a8d7].  The rect is lerped
+// by t; with obj +0x24c8 > 0 it is drawn in three parts split at x2 and x1 (a solid part up to x2,
+// a gradient quad from there to x1 with grey / black second colours, and the rest), otherwise whole
+// with colF as the second colour.
+static inline void Hinv_DrawFillBar(Unk_HudQuadState* pState, const uint8_t* pP, uint32_t off, const uint8_t* pObj,
+                                    float t, const Unk_HudVec2& pos, const Unk_Vec4f& col, float x1, float x2,
+                                    const Unk_Vec4f& colF)
+{
+    if (!sub_0af9d10(pState, (void*)(pP + off), NULL))
+        return;
+    const Unk_NdHudLerp20 r = sub_0af7cb0((const Unk_NdHudLerp20*)(pP + off + 0x10),
+                                          (const Unk_NdHudLerp20*)(pP + off + 0x30), t);
+    const Unk_Vec4f c = Hinv_Prod4(col, r.m_color);
+    Unk_HudVec2 a;
+    Unk_HudQuad quad;
+    if (*(const float*)(pObj + 0x24c8) > 0.0f) {
+        a.x = pos.x + r.m_pairs[1].x;
+        a.y = pos.y + r.m_pairs[1].y;
+        const float rw = r.m_pairs[0].x;
+        const float rh = r.m_pairs[0].y;
+        const Unk_HudVec2 uv0 = {0.0f, 0.0f};
+        const float w = Hinv_Min(Hinv_Max(x2 - a.x, 0.0f), rw);
+        Unk_HudVec2 uv1;
+        uv1.x = w / rw + 0.0f;
+        uv1.y = 1.0f;
+        Unk_HudVec2 p1;
+        p1.x = w + a.x;
+        p1.y = rh + a.y;
+        const Unk_Vec4f grey = {{0.5f, 0.5f, 0.5f, 1.0f}};    // rodata 0x10fd6c0
+        sub_0af8000(&quad, &a, &p1, &c, &c, &uv0, &uv1, &grey);
+        sub_0af9970(pState, &quad, 1.0f);
+
+        const float xL = w + a.x;
+        const float u2 = uv1.x + (x1 - xL) / rw;
+        const float yB = a.y + rh;
+        const Unk_Vec4f black = {{0.0f, 0.0f, 0.0f, 1.0f}};   // rodata 0x10fd6d0
+        Unk_HudVertex v[4];
+        Hinv_SetVertex(&v[0], xL, a.y, uv1.x, uv0.y, c, grey);
+        Hinv_SetVertex(&v[1], x1, a.y, u2, uv0.y, c, black);
+        Hinv_SetVertex(&v[2], x1, yB, u2, 1.0f, c, black);
+        Hinv_SetVertex(&v[3], xL, yB, uv1.x, 1.0f, c, grey);
+        sub_0af7f30(&quad, &v[0], &v[1], &v[2], &v[3]);
+        sub_0af9970(pState, &quad, 1.0f);
+
+        const Unk_HudVec2 q0 = {x1, a.y};
+        const Unk_HudVec2 uv2 = {u2, uv0.y};
+        const Unk_HudVec2 uv3 = {1.0f, 1.0f};
+        Unk_HudVec2 q1;
+        q1.x = (pos.x + r.m_pairs[1].x + rw - x1) + x1;   // the right edge recomputed from pos [V 0x62a29d..0x62a2b1]
+        q1.y = yB;
+        const Unk_Vec4f white = {{1.0f, 1.0f, 1.0f, 1.0f}};   // rodata 0x10fd6a0
+        sub_0af8000(&quad, &q0, &q1, &c, &c, &uv2, &uv3, &white);
+    } else {
+        a.x = pos.x + r.m_pairs[1].x;
+        a.y = pos.y + r.m_pairs[1].y;
+        Unk_HudVec2 p1;
+        p1.x = r.m_pairs[0].x + a.x;
+        p1.y = r.m_pairs[0].y + a.y;
+        const Unk_HudVec2 uv0 = {0.0f, 0.0f};
+        const Unk_HudVec2 uv1 = {1.0f, 1.0f};
+        sub_0af8000(&quad, &a, &p1, &c, &c, &uv0, &uv1, &colF);
+    }
+    sub_0af9970(pState, &quad, 1.0f);
+    sub_0af9ab0(pState, false);
+}
+// Rect P + off (0x20 bytes) lerped to Q, drawn at pos + its offset with UVs (0, 0) .. (1, 1).
+static inline void Hinv_DrawLerpRect(Unk_HudQuadState* pState, const uint8_t* pA, const uint8_t* pB, float t,
+                                     const Unk_HudVec2& pos, const Unk_Vec4f& col, const Unk_Vec4f& col1)
+{
+    const Unk_NdHudLerp20 r = sub_0af7cb0((const Unk_NdHudLerp20*)pA, (const Unk_NdHudLerp20*)pB, t);
+    const Unk_Vec4f c = Hinv_Prod4(col, r.m_color);
+    Unk_HudVec2 a;
+    a.x = pos.x + r.m_pairs[1].x;
+    a.y = pos.y + r.m_pairs[1].y;
+    Unk_HudVec2 p1;
+    p1.x = r.m_pairs[0].x + a.x;
+    p1.y = r.m_pairs[0].y + a.y;
+    const Unk_HudVec2 uv0 = {0.0f, 0.0f};
+    const Unk_HudVec2 uv1 = {1.0f, 1.0f};
+    Unk_HudQuad quad;
+    sub_0af8000(&quad, &a, &p1, &c, &c, &uv0, &uv1, &col1);
+    sub_0af9970(pState, &quad, 1.0f);
+}
+// Level colour of 0x6298f0's level rows: Q +0x230 + t (Q +0x220 - Q +0x230), alpha times `alpha`.
+static inline Unk_Vec4f Hinv_LevelColor(const uint8_t* pQ, float t, float alpha)
+{
+    const Unk_Vec4f* pHi = (const Unk_Vec4f*)(pQ + 0x220);
+    const Unk_Vec4f* pLo = (const Unk_Vec4f*)(pQ + 0x230);
+    Unk_Vec4f c;
+    for (int i = 0; i < 4; ++i)
+        c.m[i] = pLo->m[i] + (pHi->m[i] - pLo->m[i]) * t;
+    c.m[3] = c.m[3] * alpha;
+    return c;
+}
+
+// @func 0x006298f0
+// Page 0x730d98ff (called by vf_18 after the frame drawer; a0 is not read).  L =
+// LookupPointer(0x9353ed16) +0x5e8; P = L +0x10 and Q = L +0x18 are two layout blocks, origin =
+// (L +0x20)->+8.  idx = obj +0x1740 is the selected entry; bit idx of obj +0x24d0 marks entries that
+// are available (INFERRED from the 0.7 dimming and the per-entry tests).
+//  * Frame P +0x3a0 (rect P +0x3b0), panel P +8 (P +0x20 .. +0x18, UVs P +0x28 / +0x30).
+//  * The selected entry's rects, lerped by t = obj +0x17f4[idx]: P +0x48, two fill bars split at
+//    x1 = pos.x + P +0x120 + P +0x118 (obj +0x24c8 * 38 + 13) / 64 and x2 = x1 - P +0x2f8, and P +0x138
+//    when the entry's bit is set.
+//  * Q: nine-slice cells for each record of LookupPointer(0x8bd8c48) (one cell for id 0xad62aa44,
+//    else three), lerped by obj +0x2188[j] between two pairs chosen by obj +0x17b4[j] >= 4.
+//  * The entries of sub_0459fe0's list (0x30-byte records): icon cells of the sheet
+//    LookupPointer(0xc24a083e) (cell +0x18, or 7 / 8 / 0xa / 0xb / 0xe by obj +0x24c4 for type 2),
+//    the obj +0x178c count as "%d", and for the selected entry a marker and texts +0x10 / +0x14 (and
+//    P +0x2f4 when obj +0x17a4[idx] is set).  The two sinf phases pulse the rect P +0x208 / +0x228
+//    and the obj +0x1184 entry's colour.
+//  * Per entry with obj +0x17a4[i] > 0, the rect P +0x330 / +0x350.
+//  * For obj +0x24d2 rows: level pips (sheet LookupPointer(0x68cd459): four quarters per pip via
+//    sub_0626e30, then the same cells as plain sheet cells with the cell of sub_0459fc0's 0x58-byte
+//    record obj +0x17ac[j]), an extra pip when obj +0x24f6 is set, row bars Q +0x280 and the row
+//    labels (text +4 of LookupPointer(0x8bd8c48)'s records).
+//  * Finally the colour rect P +0x380 under sprite P +0x370.
+void sub_06298f0(void* a0, void* pBatch, float alpha)
+{
+    (void)a0;
+    Unk_HudQuadState state;
+    state.m_batch = pBatch;
+    *(uint64_t*)state.pad_08 = 0;
+    sub_0af8800(&state.m_textures, NULL, NULL, NULL, NULL);
+    // UNRESOLVED: a second quad state is built here and never used [V 0x629933..0x62994f].
+    Unk_HudQuadState state2;
+    state2.m_batch = NULL;
+    *(uint64_t*)state2.pad_08 = 0;
+    sub_0af8800(&state2.m_textures, NULL, NULL, NULL, NULL);
+
+    const uint8_t* pObj = *(const uint8_t* const*)((const uint8_t*)g_15ffd00 + 0x568);
+    const uint8_t* pL = *(const uint8_t* const*)((const uint8_t*)LookupPointer(0x9353ed16) + 0x5e8);
+    const uint8_t* pL20 = *(const uint8_t* const*)(pL + 0x20);
+    // UNRESOLVED: this phase's sine is computed and not used [V 0x6299a5].
+    sinf((float)*(const int32_t*)((const uint8_t*)g_156a480 + 0xa0) / 300.0f * 6.2831855f /
+         *(const float*)(pL + 0x70));
+    const Unk_HudVec2 origin = *(const Unk_HudVec2*)(pL20 + 8);
+    const uint32_t* pTabs = (const uint32_t*)LookupPointer(0x8bd8c48);
+    const uint8_t* pListA = (const uint8_t*)sub_0459fc0();
+    const int32_t* pListB = (const int32_t*)sub_0459fe0();
+    const uint8_t* pP = *(const uint8_t* const*)(pL + 0x10);
+    const uint8_t* pQ = *(const uint8_t* const*)(pL + 0x18);
+    const int32_t idx = *(const int32_t*)(pObj + 0x1740);
+    const int32_t bit = 1 << idx;
+    const Unk_HudVec2* pStepP = (const Unk_HudVec2*)(pP + 0x24c);
+    Unk_HudVec2 pos;
+    pos.x = (((const Unk_HudVec2*)pP)->x + origin.x) + (float)idx * pStepP->x;
+    pos.y = (((const Unk_HudVec2*)pP)->y + origin.y) + (float)idx * pStepP->y;
+    float x1 = pos.x + *(const float*)(pP + 0x120);
+    float k = *(const float*)(pObj + 0x24c8) * 38.0f + 13.0f;
+    const float pP118 = *(const float*)(pP + 0x118);
+    const float pP2f8 = *(const float*)(pP + 0x2f8);
+    const float c = Hinv_Min(Hinv_Max(*(const float*)(pObj + 0x24cc), 0.0f), 1.0f);
+    float ang = c * 1.5707964f + (1.0f - c) * -0.5235988f;
+    ang = Hinv_Min(Hinv_Max(ang, -0.5235988f), 1.5707964f);
+    const float s = sinf(ang);
+
+    const Unk_Vec4f colBase = {{1.0f, 1.0f, 1.0f, alpha}};
+    const Unk_Vec4f white = {{1.0f, 1.0f, 1.0f, 1.0f}};   // rodata 0x10fd6a0
+    const Unk_HudVec2 uv0 = {0.0f, 0.0f};
+    const Unk_HudVec2 uv1 = {1.0f, 1.0f};
+    Unk_Vec4f col = colBase;
+    Unk_HudQuad quad;
+    if (sub_0af9d10(&state, (void*)(pP + 0x3a0), NULL)) {
+        sub_0af8210(&quad, (const Unk_HudRect*)(pP + 0x3b0), &origin, &col, &uv0, &uv1, &white);
+        sub_0af9970(&state, &quad, 1.0f);
+        sub_0af9ab0(&state, false);
+    }
+    k = pP118 * k;
+    if (sub_0af9d10(&state, (void*)(pP + 8), NULL)) {
+        const Unk_Vec4f c2 = Hinv_Prod4(col, *(const Unk_Vec4f*)(pP + 0x38));
+        const Unk_HudVec2* p0 = (const Unk_HudVec2*)(pP + 0x20);
+        Unk_HudVec2 p1;
+        p1.x = p0->x + ((const Unk_HudVec2*)(pP + 0x18))->x;
+        p1.y = p0->y + ((const Unk_HudVec2*)(pP + 0x18))->y;
+        sub_0af8000(&quad, p0, &p1, &c2, &c2, (const Unk_HudVec2*)(pP + 0x28), (const Unk_HudVec2*)(pP + 0x30),
+                    &white);
+        sub_0af9970(&state, &quad, 1.0f);
+        sub_0af9ab0(&state, false);
+    }
+    const float kx = k * 0.015625f;
+    if (((int32_t)*(const int8_t*)(pObj + 0x24d0) & bit) == 0) {
+        const Unk_Vec4f dim = {{0.7f, 0.7f, 0.7f, 0.7f}};   // rodata 0x10fd6b0
+        col = Hinv_Prod4(col, dim);
+    }
+    x1 = kx + x1;
+
+    const float* pT = (const float*)(pObj + 0x17f4 + (int64_t)idx * 4);
+    if (sub_0af9d10(&state, (void*)(pP + 0x48), NULL)) {
+        Hinv_DrawLerpRect(&state, pP + 0x58, pP + 0x78, *pT, pos, col, white);
+        sub_0af9ab0(&state, false);
+    }
+    const float x2 = x1 - pP2f8;
+    const float f = 0.5f * *pT + 0.5f;
+    const Unk_Vec4f colF = {{f, f, f, 1.0f}};
+    Hinv_DrawFillBar(&state, pP, 0x98, pObj, *pT, pos, col, x1, x2, colF);
+    Hinv_DrawFillBar(&state, pP, 0xe8, pObj, *pT, pos, col, x1, x2, colF);
+    if (((int32_t)*(const int8_t*)(pObj + 0x24d0) & bit) != 0 && sub_0af9d10(&state, (void*)(pP + 0x138), NULL)) {
+        Hinv_DrawLerpRect(&state, pP + 0x148, pP + 0x168, *pT, pos, col, colF);
+        sub_0af9ab0(&state, false);
+    }
+    col = colBase;
+
+    // The byte obj +0x17a4[idx] when idx is below the entry count P +0x2fc.
+    bool sel = false;
+    for (uint32_t i = 0; i < *(const uint32_t*)(pP + 0x2fc); ++i) {
+        if (i == (uint32_t)idx)
+            sel = *(pObj + 0x17a4 + (uint32_t)idx) != 0;
+    }
+
+    // Nine-slice cells of Q, one row per record of LookupPointer(0x8bd8c48).
+    if (sub_0af9d10(&state, (void*)pQ, NULL)) {
+        for (uint32_t j = 0; j < *pTabs; ++j) {
+            const uint32_t id = *(const uint32_t*)(*(const uint8_t* const*)(pTabs + 2) + (uint64_t)j * 8);
+            const uint32_t n = id == 0xad62aa44 ? 1 : 3;
+            const uint32_t first = 3 - n;   // n ^ 3 in the image
+            const float fj = (float)j;
+            for (uint32_t i = 0; i < n; ++i) {
+                Unk_NdHudLerp40 cell;
+                if (i == 0) {
+                    const float t = *(const float*)(pObj + 0x2188 + (uint64_t)j * 4);
+                    if (*(const int8_t*)(pObj + 0x17b4 + j) >= 4)
+                        cell = sub_0af7bd0((const Unk_NdHudLerp40*)(pQ + 0x10), (const Unk_NdHudLerp40*)(pQ + 0x90), t);
+                    else
+                        cell = sub_0af7bd0((const Unk_NdHudLerp40*)(pQ + 0x50), (const Unk_NdHudLerp40*)(pQ + 0xd0), t);
+                } else {
+                    cell = *(const Unk_NdHudLerp40*)(pQ + 0x10);
+                }
+                const Unk_HudVec2* pBase = (const Unk_HudVec2*)(pQ + 0x248);
+                const Unk_HudVec2* pStep = (const Unk_HudVec2*)(pQ + 0x240);
+                Unk_HudVec2 p;
+                p.x = (pBase->x + origin.x) + (float)(first + i) * pStep->x;
+                p.y = (pBase->y + origin.y) + fj * pStep->y;
+                const Unk_Vec4f cc = colBase;
+                sub_0afa380(&state, (const Unk_HudSliceRect*)&cell, &p, &cc);
+            }
+        }
+        sub_0af9ab0(&state, false);
+    }
+
+    // Recomputed twice in the image [V 0x62aca1..0x62acca].
+    pos.x = ((const Unk_HudVec2*)pP)->x + origin.x;
+    pos.y = ((const Unk_HudVec2*)pP)->y + origin.y;
+    pos.x = ((const Unk_HudVec2*)pP)->x + origin.x;
+    pos.y = ((const Unk_HudVec2*)pP)->y + origin.y;
+    const Unk_6274b0Sheet* pSheetA = (const Unk_6274b0Sheet*)LookupPointer(0xc24a083e);
+    if (sub_0af9d10(&state, (void*)pSheetA, NULL)) {
+        const uint32_t rows = pSheetA->m_rows;
+        const uint32_t cols = pSheetA->m_cols;
+        const float ph = sinf((float)*(const int32_t*)((const uint8_t*)g_156a480 + 0xa0) / 300.0f * 6.2831855f *
+                              *(const float*)(pP + 0x248));
+        const Unk_NdHudLerp20 pulse = sub_0af7cb0((const Unk_NdHudLerp20*)(pP + 0x208),
+                                                  (const Unk_NdHudLerp20*)(pP + 0x228), ph * 0.5f + 0.5f);
+        if (*pListB > 0) {
+            const float g = s * -0.57735026f + 1.0f;
+            const Unk_Vec4f colG = {{g, g, g, 1.0f}};
+            const float invW = 1.0f / (float)(uint64_t)cols;
+            const float invH = 1.0f / (float)(uint64_t)rows;
+            for (int64_t i = 0; i < *pListB; ++i) {
+                if ((((int32_t)*(const int8_t*)(pObj + 0x24d0) >> (int32_t)i) & 1) != 0) {
+                    const uint8_t* pEnt = *(const uint8_t* const*)(pListB + 2);
+                    uint32_t cell = *(const uint32_t*)(pEnt + i * 0x30 + 0x18);
+                    if (*(const int32_t*)(pEnt + i * 0x30 + 0x20) == 2) {
+                        switch (*(const int32_t*)(pObj + 0x24c4)) {
+                        case 0x226d348e: cell = 7; break;
+                        case 0x37ed08bb: cell = 0xb; break;
+                        case 0x4419ee1d: cell = 0xe; break;
+                        case (int32_t)0x8cf13d78: cell = 8; break;
+                        case (int32_t)0xed1ca185: cell = 0xa; break;
+                        default: break;
+                        }
+                    }
+                    Unk_HudVec2 cuv0;
+                    cuv0.x = invW * (float)(int32_t)(cell % pSheetA->m_cols);
+                    cuv0.y = invH * (float)(int32_t)(cell / pSheetA->m_cols);
+                    Unk_HudVec2 cuv1;
+                    cuv1.x = invW + cuv0.x;
+                    cuv1.y = invH + cuv0.y;
+                    const Unk_NdHudLerp20 r = sub_0af7cb0((const Unk_NdHudLerp20*)(pP + 0x1e8), &pulse,
+                                                          *(const float*)(pObj + 0x17f4 + i * 4));
+                    const Unk_Vec4f c0 = colBase;
+                    const Unk_Vec4f c1 = colBase;
+                    Unk_Vec4f c2;
+                    if ((uint64_t)i == *(const uint32_t*)(pObj + 0x1184))
+                        c2 = colG;
+                    else if ((uint64_t)(uint32_t)idx == (uint64_t)i)
+                        c2 = colF;
+                    else
+                        c2 = white;
+                    sub_0af8320(&quad, (const Unk_HudColorRect*)&r, &pos, &c1, &cuv0, &cuv1, &c2);
+                    sub_0af9970(&state, &quad, 1.0f);
+                    const Unk_NdHudTextBox box = sub_0af7a70((const Unk_NdHudTextBox*)(pP + 0x188),
+                                                             (const Unk_NdHudTextBox*)(pP + 0x1b8),
+                                                             *(const float*)(pObj + 0x17f4 + i * 4));
+                    if (*(const int8_t*)(pObj + 0x178c + i) >= 0)
+                        sub_0af5c70(&box, &pos, alpha, "%d", (int32_t)*(const int8_t*)(pObj + 0x178c + i));
+                    if ((uint64_t)(uint32_t)idx == (uint64_t)i) {
+                        Unk_HudVec2 p0;
+                        p0.x = origin.x + ((const Unk_HudVec2*)(pP + 0x2ec))->x;
+                        p0.y = origin.y + ((const Unk_HudVec2*)(pP + 0x2ec))->y;
+                        Unk_HudVec2 p1;
+                        p1.x = p0.x + ((const Unk_HudVec2*)(pP + 0x2e4))->x;
+                        p1.y = p0.y + ((const Unk_HudVec2*)(pP + 0x2e4))->y;
+                        sub_0af8000(&quad, &p0, &p1, &c0, &c0, &cuv0, &cuv1, &white);
+                        sub_0af9970(&state, &quad, 1.0f);
+                        const uint8_t* pSel = pEnt + (uint64_t)(uint32_t)idx * 0x30;
+                        const char* s1 = sub_0be50f0(&g_1a89460, *(const uint32_t*)(pSel + 0x10));
+                        sub_0af5c70((const Unk_NdHudTextBox*)(pP + 0x254), &origin, alpha, s1, s1);
+                        const char* s2 = sub_0be50f0(&g_1a89460, *(const uint32_t*)(pSel + 0x14));
+                        sub_0af5c70((const Unk_NdHudTextBox*)(pP + 0x284), &origin, alpha, s2, s2);
+                        if (sel) {
+                            const char* s3 = sub_0be50f0(&g_1a89460, *(const uint32_t*)(pP + 0x2f4));
+                            sub_0af5c70((const Unk_NdHudTextBox*)(pP + 0x2b4), &origin, alpha, s3, s3);
+                        }
+                    }
+                }
+                pos.x = pStepP->x + pos.x;
+                pos.y = pStepP->y + pos.y;
+            }
+        }
+        sub_0af9ab0(&state, false);
+    }
+
+    pos.x = ((const Unk_HudVec2*)pP)->x + origin.x;
+    pos.y = ((const Unk_HudVec2*)pP)->y + origin.y;
+    if (sub_0af9d10(&state, (void*)(pP + 0x320), NULL)) {
+        for (uint32_t i = 0; i < *(const uint32_t*)(pP + 0x2fc); ++i) {
+            if (*(const int8_t*)(pObj + 0x17a4 + i) > 0)
+                Hinv_DrawLerpRect(&state, pP + 0x330, pP + 0x350, *(const float*)(pObj + 0x17f4 + (uint64_t)i * 4),
+                                  pos, colBase, white);
+            pos.x = pStepP->x + pos.x;
+            pos.y = pStepP->y + pos.y;
+        }
+        sub_0af9ab0(&state, false);
+    }
+
+    // Level rows.  Each pip has four quarters: obj +0x17b4[j] / 4 full pips, then a partial one
+    // (quarter masks 1 / 3 / 7 for a remainder of 1 / 2 / 3).
+    const Unk_HudVec2* pBaseQ = (const Unk_HudVec2*)(pQ + 0x248);
+    const Unk_HudVec2* pStepQ = (const Unk_HudVec2*)(pQ + 0x240);
+    pos.x = pBaseQ->x + origin.x;
+    pos.y = pBaseQ->y + origin.y;
+    const Unk_6274b0Sheet* pSheetB = (const Unk_6274b0Sheet*)LookupPointer(0x68cd459);
+    uint32_t j = 0;
+    if (sub_0af9d10(&state, (void*)((const uint8_t*)pSheetB + 0x1c), NULL)) {
+        Unk_HudVec2 base;
+        base.x = origin.x + pBaseQ->x;
+        base.y = origin.y + pBaseQ->y;
+        for (j = 0; j < (uint32_t)(int32_t)*(const int8_t*)(pObj + 0x24d2); ++j) {
+            const int32_t lvl = *(const int8_t*)(pObj + 0x17b4 + j);
+            const float fj = (float)j;
+            const int32_t full = lvl / 4;
+            bool hasPart = true;
+            uint8_t part = 0;
+            switch (lvl % 4) {
+            case 1: part = 1; break;
+            case 2: part = 3; break;
+            case 3: part = 7; break;
+            default: hasPart = false; break;
+            }
+            for (uint32_t i = 0; i < 3; ++i) {
+                const float t = *(const float*)(pObj + 0x2188 + (uint64_t)j * 4);
+                const Unk_NdHudRect4 rr = sub_0af7b00((const Unk_NdHudRect4*)(pQ + 0x210),
+                                                      (const Unk_NdHudRect4*)(pQ + (i == 0 ? 0x1f0 : 0x200)), t);
+                const Unk_Vec4f lc = Hinv_LevelColor(pQ, *(const float*)(pObj + 0x2188 + (uint64_t)j * 4), alpha);
+                Unk_HudVec2 p;   // rr is (size, offset)
+                p.x = ((float)i * pStepQ->x + base.x) + rr.m_w;
+                p.y = (fj * pStepQ->y + base.y) + rr.m_h;
+                uint8_t mask;
+                if (i < (uint32_t)full)
+                    mask = 0xf;
+                else if (hasPart && (uint32_t)full == i)
+                    mask = part;
+                else
+                    continue;
+                sub_0626e30(&state, pSheetB, mask, 0, (const Unk_HudVec2*)&rr, &p, &lc, 0.0f);
+            }
+        }
+        if (*(pObj + 0x24f6) != 0) {
+            const float t = *(const float*)(pObj + 0x2188 + (uint64_t)j * 4);
+            const Unk_NdHudRect4 rr = sub_0af7b00((const Unk_NdHudRect4*)(pQ + 0x210),
+                                                  (const Unk_NdHudRect4*)(pQ + 0x1f0), t);
+            const Unk_Vec4f lc = Hinv_LevelColor(pQ, *(const float*)(pObj + 0x2188 + (uint64_t)j * 4), alpha);
+            Unk_HudVec2 p;
+            p.x = (2.0f * pStepQ->x + base.x) + rr.m_w;
+            p.y = ((float)j * pStepQ->y + base.y) + rr.m_h;
+            sub_0626e30(&state, pSheetB, 0xf, 0, (const Unk_HudVec2*)&rr, &p, &lc, 0.0f);
+        }
+        sub_0af9ab0(&state, false);
+    }
+
+    // The same pips as single cells of the sheet: the cell is +0x18 of sub_0459fc0's 0x58-byte record
+    // obj +0x17ac[j] (6 for the extra pip).  sub_06274b0 is inlined here.
+    // UNRESOLVED: its a3 / a4 / f arguments are not read, so the inlined code does not show them.
+    j = 0;
+    if (sub_0af9d10(&state, (void*)pSheetB, NULL)) {
+        Unk_HudVec2 base;
+        base.x = origin.x + pBaseQ->x;
+        base.y = origin.y + pBaseQ->y;
+        for (j = 0; j < (uint32_t)(int32_t)*(const int8_t*)(pObj + 0x24d2); ++j) {
+            const uint8_t* pRec = *(const uint8_t* const*)(pListA + 8) +
+                                  (int64_t)*(const int8_t*)(pObj + 0x17ac + j) * 0x58;
+            const int32_t lvl = *(const int8_t*)(pObj + 0x17b4 + j);
+            const float fj = (float)j;
+            const int32_t full = lvl / 4;
+            const int32_t rem = lvl % 4;
+            for (uint32_t i = 0; i < 3; ++i) {
+                const float t = *(const float*)(pObj + 0x2188 + (uint64_t)j * 4);
+                const Unk_NdHudRect4 rr = sub_0af7b00((const Unk_NdHudRect4*)(pQ + 0x210),
+                                                      (const Unk_NdHudRect4*)(pQ + (i == 0 ? 0x1f0 : 0x200)), t);
+                Unk_HudVec2 p;
+                p.x = rr.m_w + ((float)i * pStepQ->x + base.x);
+                p.y = rr.m_h + (fj * pStepQ->y + base.y);
+                if (i < (uint32_t)full || ((uint32_t)(rem - 1) < 3 && (uint32_t)full == i)) {
+                    const Unk_Vec4f lc = Hinv_LevelColor(pQ, *(const float*)(pObj + 0x2188 + (uint64_t)j * 4), alpha);
+                    sub_06274b0(&state, pSheetB, *(const uint32_t*)(pRec + 0x18), false, false,
+                                (const Unk_HudVec2*)&rr, &p, &lc, 0.0f);
+                }
+            }
+        }
+        if (*(pObj + 0x24f6) != 0) {
+            const float t = *(const float*)(pObj + 0x2188 + (uint64_t)j * 4);
+            const Unk_NdHudRect4 rr = sub_0af7b00((const Unk_NdHudRect4*)(pQ + 0x210),
+                                                  (const Unk_NdHudRect4*)(pQ + 0x1f0), t);
+            const Unk_Vec4f lc = Hinv_LevelColor(pQ, *(const float*)(pObj + 0x2188 + (uint64_t)j * 4), alpha);
+            Unk_HudVec2 p;
+            p.x = rr.m_w + (2.0f * pStepQ->x + base.x);
+            p.y = rr.m_h + ((float)j * pStepQ->y + base.y);
+            sub_06274b0(&state, pSheetB, 6, false, false, (const Unk_HudVec2*)&rr, &p, &lc, 0.0f);
+        }
+        sub_0af9ab0(&state, false);
+    }
+
+    // Row bars: rect Q +0x280 per row, tinted Q +0x2a0 (level > 3) or Q +0x2b0, alpha * obj +0x2188[j].
+    if (sub_0af9d10(&state, (void*)(pQ + 0x270), NULL)) {
+        const Unk_HudRect* pR = (const Unk_HudRect*)(pQ + 0x280);
+        const float h = pR->m_h;
+        const Unk_HudVec2 ruv0 = pR->m_uv0;
+        const Unk_HudVec2 ruv1 = pR->m_uv1;
+        if (*(pObj + 0x24d2) != 0) {
+            const float yb = pR->m_y + origin.y + pBaseQ->y;
+            const float x0 = ((pR->m_x + origin.x) + pBaseQ->x) + 0.0f;
+            const float xe = pR->m_w + x0;
+            for (uint32_t r = 0; r < (uint32_t)(int32_t)*(const int8_t*)(pObj + 0x24d2); ++r) {
+                const float y0 = (float)r * pStepQ->y + yb;
+                const Unk_HudVec2 p0 = {x0, y0};
+                Unk_Vec4f cr = {{1.0f, 1.0f, 1.0f, alpha * *(const float*)(pObj + 0x2188 + (uint64_t)r * 4)}};
+                const Unk_Vec4f* pTint = (const Unk_Vec4f*)(pQ + (*(const int8_t*)(pObj + 0x17b4 + r) > 3 ? 0x2a0 : 0x2b0));
+                cr = Hinv_Prod4(cr, *pTint);
+                const Unk_HudVec2 p1 = {xe, y0 + h};
+                sub_0af8000(&quad, &p0, &p1, &cr, &cr, &ruv0, &ruv1, &white);
+                sub_0af9970(&state, &quad, 1.0f);
+            }
+        }
+        sub_0af9ab0(&state, false);
+    }
+
+    // Row labels: text +4 of each LookupPointer(0x8bd8c48) record, box lerped like the cells; the
+    // last label's box is widened by twice Q +0x240.
+    for (uint32_t i = 0; i < *pTabs; ++i) {
+        const float t = *(const float*)(pObj + 0x2188 + (uint64_t)i * 4);
+        Unk_NdHudTextBox box;
+        if (*(const int8_t*)(pObj + 0x17b4 + i) >= 4)
+            box = sub_0af7a70((const Unk_NdHudTextBox*)(pQ + 0x130), (const Unk_NdHudTextBox*)(pQ + 0x160), t);
+        else
+            box = sub_0af7a70((const Unk_NdHudTextBox*)(pQ + 0x190), (const Unk_NdHudTextBox*)(pQ + 0x1c0), t);
+        if (i == *pTabs - 1)
+            box.m_w = (pStepQ->x + pStepQ->x) + box.m_w;
+        const uint32_t id = *(const uint32_t*)(*(const uint8_t* const*)(pTabs + 2) + (uint64_t)i * 8 + 4);
+        const char* sl = sub_0be50f0(&g_1a89460, id);
+        sub_0af5c70(&box, &pos, alpha, sl, sl);
+        pos.x = 0.0f + pos.x;
+        pos.y = pStepQ->y + pos.y;
+    }
+
+    if (sub_0af9d10(&state, (void*)(pP + 0x370), NULL)) {
+        pos.x = ((const Unk_HudVec2*)pP)->x + origin.x;
+        pos.y = ((const Unk_HudVec2*)pP)->y + origin.y;
+        const Unk_HudColorRect* pR = (const Unk_HudColorRect*)(pP + 0x380);
+        Unk_HudVec2 p0;
+        p0.x = pos.x + pR->m_x;
+        p0.y = pos.y + pR->m_y;
+        Unk_HudVec2 p1;
+        p1.x = pR->m_w + p0.x;
+        p1.y = pR->m_h + p0.y;
+        const Unk_Vec4f cr = {{pR->m_color.m[0], pR->m_color.m[1], pR->m_color.m[2], pR->m_color.m[3] * alpha}};
+        sub_0af8000(&quad, &p0, &p1, &cr, &cr, &uv0, &uv1, &white);
+        sub_0af9970(&state, &quad, 1.0f);
+        sub_0af9ab0(&state, false);
+    }
+}
+
+// ---- render-66: helpers of 0x62c2d0 ----
+// Component-wise product (vmulps).
+static inline void Hinv_Mul4(Unk_Vec4f* pOut, const Unk_Vec4f* pA, const Unk_Vec4f* pB)
+{
+    for (int i = 0; i < 4; ++i)
+        pOut->m[i] = pA->m[i] * pB->m[i];
+}
+// Vector views of the stack copy of 0x62c2d0's layout block.
+#define HINV_V2(p, off) ((const Unk_HudVec2*)((p) + (off)))
+#define HINV_V4(p, off) ((const Unk_Vec4f*)((p) + (off)))
+#define HINV_BOX(p, off) ((const Unk_NdHudTextBox*)((p) + (off)))
+#define HINV_L20(p, off) ((const Unk_NdHudLerp20*)((p) + (off)))
+// Colour-rect quad with UVs (0, 0) .. (1, 1) and a white second colour, pushed with weight 1.
+static inline void Hinv_DrawColorRect(Unk_HudQuadState* pState, const void* pRect, const Unk_HudVec2* pOff,
+                                      const Unk_Vec4f* pCol)
+{
+    const Unk_HudVec2 uv0 = {0.0f, 0.0f};
+    const Unk_HudVec2 uv1 = {1.0f, 1.0f};
+    const Unk_Vec4f white = {{1.0f, 1.0f, 1.0f, 1.0f}};   // rodata 0x10fd6e0
+    Unk_HudQuad quad;
+    sub_0af8320(&quad, (const Unk_HudColorRect*)pRect, pOff, pCol, &uv0, &uv1, &white);
+    sub_0af9970(pState, &quad, 1.0f);
+}
+static inline void Hinv_DrawRect(Unk_HudQuadState* pState, const void* pRect, const Unk_HudVec2* pOff,
+                                 const Unk_Vec4f* pCol)
+{
+    const Unk_Vec4f white = {{1.0f, 1.0f, 1.0f, 1.0f}};   // rodata 0x10fd6e0
+    Unk_HudQuad quad;
+    sub_0af8100(&quad, (const Unk_HudRect*)pRect, pOff, pCol, &white);
+    sub_0af9970(pState, &quad, 1.0f);
+}
+
+// @func 0x0062c2d0
+// Page 0xeab3b071 (called by vf_18 instead of the frame drawer; a0 is not read).  B is a 0xa48-byte
+// stack copy of LookupPointerInModule(0x9353ed16, 0x863652c5) +0x5e8 -> +0xe90; offsets below are
+// into B.  colA = (1, 1, 1, alpha * HUD alpha table entry); texts use the raw alpha.  o1 / o2 / o3 =
+// B +0 plus B +0x110 / +0x280 / +0x864.
+//  * Frame (B +8, rect B +0x18, colour B +0x38) and five panels (B +0xdc); title B +0x78, the
+//    0x975fecf string with obj +0x24d3, "%d|PARTS|" with obj +0x24d8 and caption 0x79d5a272.
+//  * A row of the B +0x158 records (0x40 bytes at B +0x160) centred by half their widths (+0x3c).
+//    A record whose id is in obj +0x21a8 / +0x2328 (0x30-byte records) is lit (sel = the
+//    obj +0x1758-th such, counted from 1, its inventory record pSelRec); lit icons are scaled by
+//    lerp(B +0x1a0..+0x1a8) and rotated by +0x38 degrees, the others drawn as B +0x260.
+//  * Selected record: name, the nine-slice B +0x780 at slot obj +0x1760, and its 11 categories
+//    (sub_06c2540; without it the two counts obj +0x24f1 / +0x24f0): a cursor (B +0x810) and pips.
+//  * Categories / recipe rows (LookupPointer(0x770c7ede) names): "%s - %d/%d", tools and parts
+//    requirements against obj +0x24d3 / +0x24d8; without sub_06c2540 the two sub_045b4a0 recipes
+//    0x6d3f69a5 / 0x656d9371.
+//  * Item picture: LookupPointer(0xc72f0b69) map entry of the selected id, a g_16e6300 texture.
+// "%s - %d/%d" passes have + 1 and the count; the row-name call passes the name as the format.
+void sub_062c2d0(void* a0, void* pBatch, float alpha)
+{
+    (void)a0;
+    Unk_HudQuadState state;
+    state.m_batch = pBatch;
+    *(uint64_t*)state.pad_08 = 0;
+    sub_0af8800(&state.m_textures, NULL, NULL, NULL, NULL);
+    uint8_t B[0xa48];
+    memcpy(B, *(const uint8_t* const*)((const uint8_t*)LookupPointerInModule(0x9353ed16, 0x863652c5) + 0x5e8) + 0xe90,
+           0xa48);
+    const uint8_t* pObj = *(const uint8_t* const*)((const uint8_t*)g_15ffd00 + 0x568);
+    const Unk_Vec4f colA = {{1.0f, 1.0f, 1.0f,
+                             alpha * (&g_1526220)[*(const uint32_t*)((const uint8_t*)g_15ffd00 + 0x508)]}};
+    const Unk_HudVec2* pB0 = HINV_V2(B, 0);
+    Unk_HudVec2 o1, o2, o3;
+    o1.x = pB0->x + HINV_V2(B, 0x110)->x;
+    o1.y = pB0->y + HINV_V2(B, 0x110)->y;
+    o2.x = pB0->x + HINV_V2(B, 0x280)->x;
+    o2.y = pB0->y + HINV_V2(B, 0x280)->y;
+    o3.x = pB0->x + HINV_V2(B, 0x864)->x;
+    o3.y = pB0->y + HINV_V2(B, 0x864)->y;
+
+    if (sub_0af9d10(&state, B + 8, NULL)) {
+        Unk_Vec4f col;
+        Hinv_Mul4(&col, &colA, HINV_V4(B, 0x38));
+        Hinv_DrawRect(&state, B + 0x18, pB0, &col);
+        sub_0af9ab0(&state, false);
+    }
+    if (sub_0af9d10(&state, B + 0xdc, NULL)) {
+        Hinv_DrawRect(&state, B + 0xec, pB0, &colA);
+        Hinv_DrawRect(&state, B + 0x138, &o1, &colA);
+        Hinv_DrawRect(&state, B + 0x118, &o1, &colA);
+        Hinv_DrawRect(&state, B + 0x2b8, &o2, &colA);
+        Hinv_DrawRect(&state, B + 0x89c, &o3, &colA);
+        sub_0af9ab0(&state, false);
+    }
+    {
+        const char* s = sub_0be50f0(&g_1a89460, *(const uint32_t*)(B + 0x78));
+        sub_0af5c70(HINV_BOX(B, 0x48), pB0, alpha, s, s);
+        char buf[0x100];
+        sub_0be5380(&g_1a89460, buf, 0x100, 0x975fecf, *(const int8_t*)(pObj + 0x24d3), 5);
+        sub_0af5c70(HINV_BOX(B, 0x7c), pB0, alpha, buf);
+        sub_0af5c70(HINV_BOX(B, 0xac), pB0, alpha, "%d|PARTS|", *(const int32_t*)(pObj + 0x24d8));
+        Unk_HudVec2 pos;
+        pos.x = pB0->x + 0.0f;    // rodata 0x10fd6f0 (0, 30)
+        pos.y = pB0->y + 30.0f;
+        const char* s2 = sub_0be50f0(&g_1a89460, 0x79d5a272);
+        sub_0af5c70(HINV_BOX(B, 0xa14), &pos, alpha, s2, s2);
+    }
+
+    // The record row: lit mask, selection and total width.
+    const uint32_t n = *(const uint32_t*)(B + 0x158);
+    const uint8_t* pRecs = *(const uint8_t* const*)(B + 0x160);
+    uint32_t mask = 1;
+    int32_t sel = 0;
+    const uint8_t* pSelRec = NULL;
+    float width = 0.0f;
+    {
+        const uint32_t countA = *(const uint32_t*)(pObj + 0x24a8);
+        const uint32_t countB = *(const uint32_t*)(pObj + 0x24ac);
+        uint32_t c = 1;
+        for (uint64_t i = 0; i < n; ++i) {
+            width = width + *(const float*)(pRecs + i * 0x40 + 0x3c);
+            const uint32_t id = *(const uint32_t*)(pRecs + i * 0x40);
+            for (uint32_t j = 0; j < countA; ++j) {
+                const uint8_t* pInv = pObj + 0x21a8 + (uint64_t)j * 0x30;
+                if (*(const uint32_t*)pInv == id) {
+                    if (c == *(const uint32_t*)(pObj + 0x1758)) {
+                        sel = (int32_t)i;
+                        pSelRec = pInv;
+                    }
+                    mask |= 1u << (i & 31);
+                    ++c;
+                    break;
+                }
+            }
+            for (uint32_t j = 0; j < countB; ++j) {
+                const uint8_t* pInv = pObj + 0x2328 + (uint64_t)j * 0x30;
+                if (*(const uint32_t*)pInv == id) {
+                    if (c == *(const uint32_t*)(pObj + 0x1758)) {
+                        sel = (int32_t)i;
+                        pSelRec = pInv;
+                    }
+                    mask |= 1u << (i & 31);
+                    ++c;
+                    break;
+                }
+            }
+        }
+    }
+    Unk_HudVec2 rowPos;
+    rowPos.x = (width * -0.5f + o1.x) + *(const float*)(B + 0x168);
+    rowPos.y = o1.y + *(const float*)(B + 0x16c);
+    const int32_t timer = *(const int32_t*)((const uint8_t*)g_156a480 + 0xa0);
+    float t1 = (float)(timer - *(const int32_t*)(pObj + 0x1764)) / 300.0f / *(const float*)(B + 0x860);
+    t1 = Hinv_Min(Hinv_Max(t1, 0.0f), 1.0f);
+    t1 = t1 + (1.0f - t1) * 0.0f;
+    t1 = Hinv_Max(t1, 0.0f);
+    if (n != 0) {
+        float t2 = (float)(timer - *(const int32_t*)(pObj + 0x175c)) / 300.0f / *(const float*)(B + 0x24c);
+        t2 = Hinv_Min(Hinv_Max(t2, 0.0f), 1.0f);
+        t2 = t2 + (1.0f - t2) * 0.0f;
+        t2 = Hinv_Min(Hinv_Max(t2, 0.0f), 1.0f);
+        uint32_t i = 0;
+        do {
+            const uint8_t* pRec = *(const uint8_t* const*)(B + 0x160) + (uint64_t)i * 0x40;
+            Unk_Vec4f colR = colA;
+            float sc;
+            if ((uint32_t)sel == i) {
+                if (sub_0af9d10(&state, B + 0x1ac, NULL)) {
+                    const Unk_NdHudLerp20 r = sub_0af7cb0(HINV_L20(B, 0x1bc), HINV_L20(B, 0x1dc), t2);
+                    Unk_HudVec2 p;
+                    p.x = rowPos.x + 0.5f * *(const float*)(pRec + 0x18);
+                    p.y = rowPos.y + 0.0f;
+                    Hinv_DrawColorRect(&state, &r, &p, &colA);
+                    sub_0af9ab0(&state, false);
+                }
+                if (sub_0af9d10(&state, B + 0x1fc, NULL)) {
+                    const Unk_NdHudLerp20 r = sub_0af7cb0(HINV_L20(B, 0x20c), HINV_L20(B, 0x22c), t2);
+                    Unk_HudVec2 p;
+                    p.x = rowPos.x + 0.5f * *(const float*)(pRec + 0x18);
+                    p.y = rowPos.y + 0.0f;
+                    Hinv_DrawColorRect(&state, &r, &p, &colA);
+                    sub_0af9ab0(&state, false);
+                }
+                const Unk_Vec4f* pC0 = HINV_V4(B, 0x180);
+                const Unk_Vec4f* pC1 = HINV_V4(B, 0x190);
+                for (int c = 0; c < 4; ++c)
+                    colR.m[c] = (pC0->m[c] + (pC1->m[c] - pC0->m[c]) * t2) * colR.m[c];
+                sc = (1.0f - t2) * *(const float*)(B + 0x1a4) + t2 * *(const float*)(B + 0x1a8);
+            } else {
+                Hinv_Mul4(&colR, &colR, HINV_V4(B, 0x170));
+                sc = *(const float*)(B + 0x1a0);
+            }
+            if ((mask >> (i & 31)) & 1) {
+                if (sub_0af9d10(&state, (void*)(pRec + 8), NULL)) {
+                    // Icon scaled by sc about its centre, rotated by +0x38 degrees.
+                    Unk_HudRect rect = *(const Unk_HudRect*)(pRec + 0x18);
+                    const float k = (1.0f - sc) * 0.5f;
+                    rect.m_x = k * rect.m_w + rect.m_x;
+                    rect.m_y = k * rect.m_h + rect.m_y;
+                    rect.m_w = sc * rect.m_w;
+                    rect.m_h = sc * rect.m_h;
+                    const Unk_Vec4f white = {{1.0f, 1.0f, 1.0f, 1.0f}};
+                    Unk_HudQuad quad;
+                    sub_0af8100(&quad, &rect, &rowPos, &colR, &white);
+                    Unk_HudVec2 centre;
+                    centre.x = (0.5f * rect.m_w + rect.m_x) + rowPos.x;
+                    centre.y = (0.5f * rect.m_h + rect.m_y) + rowPos.y;
+                    sub_0af8420(&quad, &centre, 6.2831855f * *(const float*)(pRec + 0x38) / 360.0f);
+                    sub_0af9970(&state, &quad, 1.0f);
+                    sub_0af9ab0(&state, false);
+                }
+            } else if (sub_0af9d10(&state, B + 0x250, NULL)) {
+                // Placeholder B +0x260 centred on the record's rect, scaled by sc.
+                Unk_HudColorRect cr = *(const Unk_HudColorRect*)(B + 0x260);
+                const Unk_HudRect* pR = (const Unk_HudRect*)(pRec + 0x18);
+                const float k = (1.0f - sc) * 0.5f;
+                const float bx = sc * pR->m_w * 0.5f + (k * pR->m_w + pR->m_x);
+                const float by = sc * pR->m_h * 0.5f + (k * pR->m_h + pR->m_y);
+                cr.m_w = sc * cr.m_w;
+                cr.m_h = sc * cr.m_h;
+                cr.m_x = bx - cr.m_w * 0.5f;
+                cr.m_y = by - cr.m_h * 0.5f;
+                Hinv_DrawColorRect(&state, &cr, &rowPos, &colR);
+                sub_0af9ab0(&state, false);
+            }
+            rowPos.x = rowPos.x + *(const float*)(pRec + 0x3c);
+            rowPos.y = 0.0f + rowPos.y;
+            ++i;
+        } while (i < *(const uint32_t*)(B + 0x158));
+    }
+
+    // Selected record.
+    const float tA = Hinv_Min(t1, 1.0f);
+    const uint8_t* pSel = pRecs + (int64_t)sel * 0x40;
+    {
+        const char* s = sub_0be50f0(&g_1a89460, *(const uint32_t*)(pSel + 4));
+        sub_0af5c70(HINV_BOX(B, 0x288), &o2, alpha, s, s);
+    }
+    Unk_HudVec2 base;
+    base.x = o2.x + HINV_V2(B, 0x2f8)->x;
+    base.y = o2.y + HINV_V2(B, 0x2f8)->y;
+    const Unk_HudVec2* pStep = HINV_V2(B, 0x300);
+    const Unk_HudVec2* pPip = HINV_V2(B, 0x328);
+    if (sub_0af9d10(&state, B + 0x780, NULL)) {
+        const Unk_NdHudLerp40 r = sub_0af7bd0((const Unk_NdHudLerp40*)(B + 0x790), (const Unk_NdHudLerp40*)(B + 0x7d0), tA);
+        const float f = (float)*(const int32_t*)(pObj + 0x1760);
+        Unk_HudVec2 off;
+        off.x = pStep->x * f + base.x;
+        off.y = pStep->y * f + base.y;
+        sub_0afa380(&state, (const Unk_HudSliceRect*)&r, &off, &colA);
+        sub_0af9ab0(&state, false);
+    }
+    const uint8_t* pInfo = NULL;
+    if (sel != 0)   // the index, not a pointer, is tested [V 0x62d0d7]
+        pInfo = (const uint8_t*)sub_06c2540(*(const uint32_t*)pSel);
+
+    // Cursor on the current category.
+    if (*(const float*)(pObj + 0x24c8) > 0.0f && sub_0af9d10(&state, B + 0x810, NULL)) {
+        const Unk_HudRect rr = sub_0af7b40((const Unk_HudRect*)(B + 0x820), (const Unk_HudRect*)(B + 0x840),
+                                           *(const float*)(pObj + 0x24c8));
+        int32_t idx = *(const int32_t*)(pObj + 0x1760);
+        int8_t have = 0;
+        if (pInfo == NULL) {
+            have = *(const int8_t*)(pObj + (idx == 0 ? 0x24f1 : 0x24f0));
+        } else {
+            int32_t pos = 0;
+            for (int k = 0; k < 11; ++k) {
+                if (*(const int32_t*)(pInfo + k * 0x10) <= 0)
+                    continue;
+                if (pos == idx) {
+                    // pSelRec is not tested for NULL here (as in the image).
+                    have = *(const int8_t*)(pSelRec + 8 + k);
+                    break;
+                }
+                ++pos;
+            }
+        }
+        const float f = (float)idx;
+        const float h = (float)have;
+        Unk_HudVec2 off;
+        off.x = (base.x + f * pStep->x) + h * pPip->x;
+        off.y = (base.y + f * pStep->y) + h * pPip->y;
+        Hinv_DrawRect(&state, &rr, &off, &colA);
+        sub_0af9ab0(&state, false);
+    }
+
+    // Pips of the categories.
+    if (sub_0af9d10(&state, B + 0x308, NULL)) {
+        Unk_NdHudLerp20 rr;
+        if (pInfo != NULL) {
+            uint32_t pos = 0;
+            for (int k = 0; k < 11; ++k) {
+                if (*(const int32_t*)(pInfo + k * 0x10) <= 0)
+                    continue;
+                if (pos == *(const uint32_t*)(pObj + 0x1760))
+                    rr = sub_0af7cb0(HINV_L20(B, 0x4d0), HINV_L20(B, 0x640), tA);
+                else
+                    rr = *HINV_L20(B, 0x360);
+                const int32_t nb = *(const int8_t*)(pSelRec + 8 + k);
+                if (nb != 0) {
+                    Unk_HudVec2 b3;
+                    b3.x = (float)pos * pStep->x + base.x;
+                    b3.y = (float)pos * pStep->y + base.y;
+                    for (uint32_t m = 0; m < (uint32_t)nb; ++m) {
+                        Unk_HudVec2 off;
+                        off.x = (float)m * pPip->x + b3.x;
+                        off.y = (float)m * pPip->y + b3.y;
+                        Hinv_DrawColorRect(&state, &rr, &off, &colA);
+                    }
+                }
+                ++pos;
+            }
+        } else {
+            if (*(const int32_t*)(pObj + 0x1760) != 0)
+                rr = *HINV_L20(B, 0x360);
+            else
+                rr = sub_0af7cb0(HINV_L20(B, 0x4d0), HINV_L20(B, 0x640), tA);
+            const uint32_t n1 = *(pObj + 0x24f1);
+            if (n1 != 0) {
+                Unk_HudVec2 b3;
+                b3.x = pStep->x * 0.0f + base.x;
+                b3.y = pStep->y * 0.0f + base.y;
+                for (uint32_t m = 0; m != n1; ++m) {
+                    Unk_HudVec2 off;
+                    off.x = (float)m * pPip->x + b3.x;
+                    off.y = (float)m * pPip->y + b3.y;
+                    Hinv_DrawColorRect(&state, &rr, &off, &colA);
+                }
+            }
+            if (*(const int32_t*)(pObj + 0x1760) == 1)
+                rr = sub_0af7cb0(HINV_L20(B, 0x4d0), HINV_L20(B, 0x640), tA);
+            else
+                rr = *HINV_L20(B, 0x360);
+            const uint32_t n0 = *(pObj + 0x24f0);
+            if (n0 != 0) {
+                Unk_HudVec2 b3;
+                b3.x = pStep->x + base.x;
+                b3.y = pStep->y + base.y;
+                for (uint32_t m = 0; m != n0; ++m) {
+                    Unk_HudVec2 off;
+                    off.x = (float)m * pPip->x + b3.x;
+                    off.y = (float)m * pPip->y + b3.y;
+                    Hinv_DrawColorRect(&state, &rr, &off, &colA);
+                }
+            }
+        }
+        sub_0af9ab0(&state, false);
+    }
+
+    // Category rows.
+    const uint8_t* pNames = (const uint8_t*)LookupPointer(0x770c7ede);
+    if (pNames == NULL)
+        return;
+    if (sub_0af9d10(&state, B + 0x318, NULL)) {
+        const int32_t partsHave = *(const int32_t*)(pObj + 0x24d8);
+        const int32_t toolsHave = *(const int8_t*)(pObj + 0x24d3);
+        if (pInfo != NULL) {
+            uint32_t row = 0;
+            for (uint64_t k = 0; k < 11; ++k) {
+                const uint8_t* pEntry = pInfo + k * 0x10;
+                const int32_t cnt = *(const int32_t*)pEntry;
+                if (cnt <= 0)
+                    continue;
+                const int32_t have = *(const int8_t*)(pSelRec + 8 + k);
+                const uint8_t* pSub = NULL;
+                bool okParts = false;
+                bool okTools = false;
+                bool valid = false;
+                if (have < cnt) {
+                    pSub = *(const uint8_t* const*)(pEntry + 8) + (int64_t)have * 0x20;
+                    if (pSub != NULL) {
+                        okParts = *(const int32_t*)(pObj + 0x24d8) >= *(const int32_t*)pSub;
+                        okTools = *(const int8_t*)(pObj + 0x24d3) >= *(const int32_t*)(pSub + 0x1c);
+                        valid = true;
+                    }
+                }
+                const char* name = sub_0be50f0(&g_1a89460, *(const uint32_t*)(*(const uint8_t* const*)(pNames + 8) + k * 8));
+                Unk_NdHudLerp20 bgCur, bg;
+                Unk_NdHudTextBox nameBox, toolsBox, partsBox;
+                bool cur = false;
+                bool drawCounts;
+                if (row == *(const uint32_t*)(pObj + 0x1760)) {
+                    const bool both = okParts & okTools;
+                    bgCur = both ? sub_0af7cb0(HINV_L20(B, 0x510), HINV_L20(B, 0x680), tA)
+                                 : sub_0af7cb0(HINV_L20(B, 0x4f0), HINV_L20(B, 0x660), tA);
+                    bg = sub_0af7cb0(HINV_L20(B, 0x530), HINV_L20(B, 0x6a0), tA);
+                    nameBox = sub_0af7a70(HINV_BOX(B, 0x4a0), HINV_BOX(B, 0x610), tA);
+                    toolsBox = okTools ? sub_0af7a70(HINV_BOX(B, 0x550), HINV_BOX(B, 0x6c0), tA)
+                                       : sub_0af7a70(HINV_BOX(B, 0x580), HINV_BOX(B, 0x6f0), tA);
+                    partsBox = okParts ? sub_0af7a70(HINV_BOX(B, 0x5b0), HINV_BOX(B, 0x720), tA)
+                                       : sub_0af7a70(HINV_BOX(B, 0x5e0), HINV_BOX(B, 0x750), tA);
+                    cur = have < cnt;
+                    drawCounts = valid;
+                    if (valid) {
+                        sub_0af5c70(HINV_BOX(B, 0x86c), &o3, alpha, "%s - %d/%d", name, have + 1, cnt);
+                        const char* s = sub_0be50f0(&g_1a89460, *(const uint32_t*)(pSub + 0x18));
+                        sub_0af5c70(HINV_BOX(B, 0x8bc), &o3, alpha, s, s);
+                        s = sub_0be50f0(&g_1a89460, *(const uint32_t*)(B + 0x91c));
+                        sub_0af5c70(HINV_BOX(B, 0x8ec), &o3, alpha, s, s);
+                        sub_0af5c70(HINV_BOX(B, okTools ? 0x920 : 0x950), &o3, alpha, "%d|TOOLS|",
+                                    *(const int32_t*)(pSub + 0x1c));
+                        s = sub_0be50f0(&g_1a89460, *(const uint32_t*)(B + 0x980));
+                        sub_0af5c70(HINV_BOX(B, 0x984), &o3, alpha, s, s);
+                        sub_0af5c70(HINV_BOX(B, okParts ? 0x9b4 : 0x9e4), &o3, alpha, "%d|PARTS|",
+                                    *(const int32_t*)pSub);
+                        if (both) {
+                            s = sub_0be50f0(&g_1a89460, 0xde0772bb);
+                            sub_0af5c70(HINV_BOX(B, 0xa14), pB0, alpha, s, s);
+                        }
+                    }
+                } else {
+                    bg = *HINV_L20(B, 0x3c0);
+                    nameBox = *HINV_BOX(B, 0x330);
+                    toolsBox = *HINV_BOX(B, okTools ? 0x3e0 : 0x410);
+                    partsBox = *HINV_BOX(B, okParts ? 0x440 : 0x470);
+                    drawCounts = valid;
+                }
+                Unk_HudVec2 pos;
+                pos.x = (float)row * pStep->x + base.x;
+                pos.y = (float)row * pStep->y + base.y;
+                sub_0af5c70(&nameBox, &pos, alpha, name);
+                if (drawCounts) {
+                    sub_0af5c70(&toolsBox, &pos, alpha, "%d|TOOLS|", *(const int32_t*)(pSub + 0x1c));
+                    sub_0af5c70(&partsBox, &pos, alpha, "%d|PARTS|", *(const int32_t*)pSub);
+                }
+                // Remaining pips of the category, the first one in bgCur on the current row.
+                bool first = cur;
+                for (uint32_t m = (uint32_t)have; m < *(const uint32_t*)pEntry; ++m) {
+                    Unk_HudVec2 off;
+                    off.x = (float)m * pPip->x + pos.x;
+                    off.y = (float)m * pPip->y + pos.y;
+                    Hinv_DrawColorRect(&state, first ? (const void*)&bgCur : (const void*)&bg, &off, &colA);
+                    first = false;
+                }
+                ++row;
+            }
+        } else {
+            uint32_t row = 0;
+            for (int j = 0; j < 2; ++j) {
+                uint32_t index;
+                const uint8_t* pR = (const uint8_t*)sub_045b4a0(j == 0 ? 0x6d3f69a5 : 0x656d9371, &index);
+                if (pR == NULL)
+                    continue;
+                const uint8_t done = *(pObj + (j == 0 ? 0x24f1 : 0x24f0));
+                const char* name = sub_0be50f0(&g_1a89460, *(const uint32_t*)(pR + 4));
+                int32_t partsNeed = 0;
+                int32_t toolsNeed = 0;
+                if (done == 0) {
+                    const uint8_t* pReq = *(const uint8_t* const*)(pR + 0x18);
+                    partsNeed = *(const int32_t*)(pReq + 4);
+                    toolsNeed = *(const int32_t*)(pReq + 8);
+                }
+                Unk_NdHudLerp20 bgCur, bg;
+                Unk_NdHudTextBox nameBox, toolsBox, partsBox;
+                bool useCur;
+                if (row == *(const uint32_t*)(pObj + 0x1760)) {
+                    const bool both = (toolsHave >= toolsNeed) & (partsHave >= partsNeed);
+                    bgCur = both ? sub_0af7cb0(HINV_L20(B, 0x510), HINV_L20(B, 0x680), tA)
+                                 : sub_0af7cb0(HINV_L20(B, 0x4f0), HINV_L20(B, 0x660), tA);
+                    bg = sub_0af7cb0(HINV_L20(B, 0x530), HINV_L20(B, 0x6a0), tA);
+                    nameBox = sub_0af7a70(HINV_BOX(B, 0x4a0), HINV_BOX(B, 0x610), tA);
+                    toolsBox = toolsHave >= toolsNeed ? sub_0af7a70(HINV_BOX(B, 0x550), HINV_BOX(B, 0x6c0), tA)
+                                                      : sub_0af7a70(HINV_BOX(B, 0x580), HINV_BOX(B, 0x6f0), tA);
+                    partsBox = partsHave >= partsNeed ? sub_0af7a70(HINV_BOX(B, 0x5b0), HINV_BOX(B, 0x720), tA)
+                                                      : sub_0af7a70(HINV_BOX(B, 0x5e0), HINV_BOX(B, 0x750), tA);
+                    useCur = done == 0;
+                    sub_0af5c70(HINV_BOX(B, 0x86c), &o3, alpha, name);
+                    const char* s = sub_0be50f0(&g_1a89460, *(const uint32_t*)(pR + 8));
+                    sub_0af5c70(HINV_BOX(B, 0x8bc), &o3, alpha, s, s);
+                    if (partsNeed > 0) {
+                        s = sub_0be50f0(&g_1a89460, *(const uint32_t*)(B + 0x91c));
+                        sub_0af5c70(HINV_BOX(B, 0x8ec), &o3, alpha, s, s);
+                        sub_0af5c70(HINV_BOX(B, toolsHave >= toolsNeed ? 0x920 : 0x950), &o3, alpha, "%d|TOOLS|",
+                                    *(const int32_t*)(*(const uint8_t* const*)(pR + 0x18) + 8));
+                        s = sub_0be50f0(&g_1a89460, *(const uint32_t*)(B + 0x980));
+                        sub_0af5c70(HINV_BOX(B, 0x984), &o3, alpha, s, s);
+                        sub_0af5c70(HINV_BOX(B, partsHave >= partsNeed ? 0x9b4 : 0x9e4), &o3, alpha, "%d|PARTS|",
+                                    *(const int32_t*)(*(const uint8_t* const*)(pR + 0x18) + 4));
+                        if (both) {
+                            s = sub_0be50f0(&g_1a89460, 0xedb2600e);
+                            sub_0af5c70(HINV_BOX(B, 0xa14), pB0, alpha, s, s);
+                        }
+                    }
+                } else {
+                    bg = *HINV_L20(B, 0x3c0);
+                    nameBox = *HINV_BOX(B, 0x330);
+                    toolsBox = *HINV_BOX(B, toolsHave >= toolsNeed ? 0x3e0 : 0x410);
+                    partsBox = *HINV_BOX(B, partsHave >= partsNeed ? 0x440 : 0x470);
+                    useCur = false;
+                }
+                Unk_HudVec2 pos;
+                pos.x = (float)row * pStep->x + base.x;
+                pos.y = (float)row * pStep->y + base.y;
+                sub_0af5c70(&nameBox, &pos, alpha, name);
+                if (partsNeed > 0) {
+                    sub_0af5c70(&partsBox, &pos, alpha, "%d|PARTS|", partsNeed);
+                    sub_0af5c70(&toolsBox, &pos, alpha, "%d|TOOLS|", toolsNeed);
+                }
+                if (done == 0) {
+                    Unk_HudVec2 off;
+                    off.x = pPip->x * 0.0f + pos.x;
+                    off.y = pPip->y * 0.0f + pos.y;
+                    Hinv_DrawColorRect(&state, useCur ? (const void*)&bgCur : (const void*)&bg, &off, &colA);
+                }
+                ++row;
+            }
+        }
+        sub_0af9ab0(&state, false);
+    }
+
+    // Picture of the selected record.
+    const Unk_DcMap* pMap = (const Unk_DcMap*)LookupPointer(0xc72f0b69);
+    if (pMap == NULL)
+        return;
+    const uint64_t v = sub_0bc4820(pMap, *(const uint32_t*)pSel);
+    if (v == 0)
+        return;
+    Unk_TextureMap* pTex = g_16e6300.sub_0994640(*(const char* const*)v);
+    if (pTex == NULL)
+        return;
+    void* pMat = sub_0af6920(sub_0af6800(B + 0x2d8));
+    if (!sub_0af9ce0(&state, pMat, pTex, NULL))
+        return;
+    {
+        const Unk_HudVec2 uv0 = {0.0f, 0.0f};
+        const Unk_HudVec2 uv1 = {1.0f, 1.0f};
+        const Unk_Vec4f white = {{1.0f, 1.0f, 1.0f, 1.0f}};
+        Unk_HudQuad quad;
+        sub_0af8210(&quad, (const Unk_HudRect*)(B + 0x2e8), &o2, &colA, &uv0, &uv1, &white);
+        sub_0af9970(&state, &quad, 1.0f);
+        sub_0af9ab0(&state, false);
+    }
+}
+#undef HINV_V2
+#undef HINV_V4
+#undef HINV_BOX
+#undef HINV_L20
+
 // @func 0x0062e860
 // DrawBuffs.  Fills a Hinv_BuffInfo from the player object (g_15ffd00 +0x568) and the buff array
 // LookupPointer(0x1d2671be) (asserted, line 0x9c1): for each of the first min(obj +0x24d6, 8) slots,
@@ -828,6 +1908,457 @@ void DrawBuffs(void* a0, void* pBatch, float alpha)
         info.m_b4 = 0xde0772bb;
     sub_06367c0(a0, pBatch, &info, alpha);
 }
+
+// ---- render-66: helpers of 0x62eb40 ----
+// Entry of the layout's list (+0xa8, next +0xd0) whose +8 is id, or NULL
+// [V 0x638851..0x638874, 0x62fa60..0x62faa0]..
+static inline const uint8_t* Hinv_FindEntry(const uint8_t* pLayout, uint32_t id)
+{
+    const uint8_t* pEntry = *(const uint8_t* const*)(pLayout + 0xa8);
+    while (pEntry != NULL && *(const uint32_t*)(pEntry + 8) != id)
+        pEntry = *(const uint8_t* const*)(pEntry + 0xd0);
+    return pEntry;
+}
+#define HINV_V2(p, off) ((const Unk_HudVec2*)((p) + (off)))
+#define HINV_V4(p, off) ((const Unk_Vec4f*)((p) + (off)))
+#define HINV_BOX(p, off) ((const Unk_NdHudTextBox*)((p) + (off)))
+#define HINV_L20(p, off) ((const Unk_NdHudLerp20*)((p) + (off)))
+// Textured rect quad (sub_0af8210) with UVs (0, 0) .. (1, 1) and a white second colour, pushed with
+// weight 1.
+static inline void Hinv_DrawUvRect(Unk_HudQuadState* pState, const void* pRect, const Unk_HudVec2* pOff,
+                                   const Unk_Vec4f* pCol)
+{
+    const Unk_HudVec2 uv0 = {0.0f, 0.0f};
+    const Unk_HudVec2 uv1 = {1.0f, 1.0f};
+    const Unk_Vec4f white = {{1.0f, 1.0f, 1.0f, 1.0f}};   // rodata 0x10fd750
+    Unk_HudQuad quad;
+    sub_0af8210(&quad, (const Unk_HudRect*)pRect, pOff, pCol, &uv0, &uv1, &white);
+    sub_0af9970(pState, &quad, 1.0f);
+}
+// Timer fraction of 0x62eb40: (timer - start) / 300 / duration, clamped to 0..1 (the image keeps the
+// lerp of t to t with weight 0 and the second clamp) [V 0x62ef93..0x62efe5].
+static inline float Hinv_Fade(int32_t start, float duration)
+{
+    float t = (float)(*(const int32_t*)((const uint8_t*)g_156a480 + 0xa0) - start) / 300.0f / duration;
+    t = Hinv_Min(Hinv_Max(t, 0.0f), 1.0f);
+    t = t + (1.0f - t) * 0.0f;
+    return Hinv_Min(Hinv_Max(t, 0.0f), 1.0f);
+}
+
+// Cursor layer of 0x62eb40 with one quad per row (layers L +0xe30 / +0xe40): sprite, the column
+// quad lerp(colLerp, +0x20, tA) and, while the current column is a record column, for each row k
+// the quad lerp(rowLerp, +0x20, tB) on the current row, else rowLerp +0x40 [V 0x62f2b0..0x62f539,
+// 0x62f53c..0x62f7a9, inlined twice].
+static inline void Hinv_DrawCursorLayer(Unk_HudQuadState* pState, const uint8_t* pL, const uint8_t* pObj,
+                                        uint32_t sprite, uint32_t colLerp, uint32_t rowLerp, uint32_t rows,
+                                        float tA, float tB, const Unk_HudVec2* pColPos, const Unk_Vec4f* pColA)
+{
+    if (!sub_0af9d10(pState, (void*)(pL + sprite), NULL))
+        return;
+    Unk_NdHudLerp20 r = sub_0af7cb0(HINV_L20(pL, colLerp), HINV_L20(pL, colLerp + 0x20), tA);
+    Hinv_DrawColorRect(pState, &r, pColPos, pColA);
+    if (*(const int32_t*)(pObj + 0x1770) < *(const int32_t*)(pObj + 0x258c)) {
+        const Unk_HudVec2* pRow0 = HINV_V2(pL, 0x778);
+        const Unk_HudVec2* pRowStep = HINV_V2(pL, 0x8c0);
+        const Unk_HudVec2* pRowBase = HINV_V2(pL, 0x8c8);
+        for (uint32_t k = 0; k < rows; ++k) {
+            if (k == *(const uint32_t*)(pObj + 0x1778))
+                r = sub_0af7cb0(HINV_L20(pL, rowLerp), HINV_L20(pL, rowLerp + 0x20), tB);
+            else
+                r = *HINV_L20(pL, rowLerp + 0x40);
+            Unk_HudVec2 pos = *pRow0;
+            if (k != 0) {
+                const float f = (float)k;
+                pos.x = (f * pRowStep->x + pRowBase->x) + pos.x;
+                pos.y = (f * pRowStep->y + pRowBase->y) + pos.y;
+            }
+            Hinv_DrawColorRect(pState, &r, &pos, pColA);
+        }
+    }
+    sub_0af9ab0(pState, false);
+}
+
+// @func 0x0062eb40
+// Page 0xae4531e0 (called by Unk_14c8050::Draw; a0 is not read).  Drawn only when sub_0403a70 on
+// the booster manager g_15dd368 is true and GetMeNetPlayerTracker(g_15d5d40, g_15ffd00 +0x508) is
+// not NULL.  G = LookupPointer(0x9353ed16), entry layout G +0x28, L = G +0x5e8, obj = g_15ffd00
+// +0x568, colA = (1, 1, 1, alpha).  tA / tB are fades over obj +0x1774 / +0x177c (duration
+// L +0x5a0; 1 when the start is not positive).  Column c of the list is at c * L +0x5a4 + L +0x458;
+// the current column is obj +0x1770, the current row obj +0x1778 (row r at L +0x778, offset by
+// r * L +0x8c0 + L +0x8c8 when r is not 0).  Records are obj +0x24fc + c * 0x24 (id +0, counts
+// +8, +0xc, +0x10, +0x14, +0x18, +0x1c, text base +0x20).
+//  * Frame L +0x460 / +0x470, the column strip L +0x198 / +0x218 (L +0x5ec, +0x654, +0x664, +0x644).
+//  * Four cursor layers L +0xe20 .. +0xe50 at the current column (lerps by tA) and, while the
+//    current column is a record column, at the current row (lerps by tB; layers 2 and 3 for each
+//    of the 1 or 2 rows, 2 when the record's +0x18 is positive).
+//  * Each record column: the layout entry of its id (Hinv_FindEntry), its icon fitted into lerp
+//    L +0x5ac / +0x5cc and its count +8 as "%d"; for the current column, a large icon in L +0x674,
+//    its name (G +0x58 -> +0x168 list), captions and the count +0xc.
+//  * Booster columns (obj +0x25b0 ids at obj +0x2590, after the record columns): the booster's icon
+//    for its for-sale level, height scaled by the texture aspect, dimmed by 0.5 unless
+//    sub_0403e50; for the current one, name, description (sub_04052b0) and the count sub_0404040
+//    (colour L +0xe60 when it is at most obj +0x24f8, else L +0xe70).
+//  * For the current record column, its row bar(s), pips (+0x14 / +0x18) and the level text
+//    (sub_0be8750(+0x20, min(+0x14, +0x18 - 1), 1)); last, "0x401bebca" with obj +0x24f8.
+void sub_062eb40(void* a0, void* pBatch, float alpha)
+{
+    (void)a0;
+    Unk_HudQuadState state;
+    state.m_batch = pBatch;
+    *(uint64_t*)state.pad_08 = 0;
+    sub_0af8800(&state.m_textures, NULL, NULL, NULL, NULL);
+    if (!sub_0403a70(g_15dd368))
+        return;
+    const uint32_t player = *(const uint32_t*)((const uint8_t*)g_15ffd00 + 0x508);
+    if (GetMeNetPlayerTracker(g_15d5d40, player) == NULL)
+        return;
+    const uint8_t* pG = (const uint8_t*)LookupPointer(0x9353ed16);
+    const uint8_t* pLayout = *(const uint8_t* const*)(pG + 0x28);
+    const uint8_t* pL = *(const uint8_t* const*)(pG + 0x5e8);
+    const uint8_t* pObj = *(const uint8_t* const*)((const uint8_t*)g_15ffd00 + 0x568);
+    const Unk_Vec4f colA = {{1.0f, 1.0f, 1.0f, alpha}};
+    const Unk_HudVec2* pOff63c = (const Unk_HudVec2*)(pL + 0x63c);
+    const Unk_HudVec2* pRow0 = (const Unk_HudVec2*)(pL + 0x778);
+    const Unk_HudVec2* pRowStep = (const Unk_HudVec2*)(pL + 0x8c0);
+    const Unk_HudVec2* pRowBase = (const Unk_HudVec2*)(pL + 0x8c8);
+    const Unk_HudVec2* pColStep = (const Unk_HudVec2*)(pL + 0x5a4);
+    const Unk_HudVec2* pColBase = (const Unk_HudVec2*)(pL + 0x458);
+
+    if (sub_0af9d10(&state, (void*)(pL + 0x460), NULL)) {
+        const Unk_HudVec2 zero = {0.0f, 0.0f};
+        Hinv_DrawRect(&state, pL + 0x470, &zero, &colA);
+        sub_0af9ab0(&state, false);
+    }
+    if (sub_0af9d10(&state, (void*)(pL + 0x198), NULL)) {
+        const float f = (float)*(const int32_t*)(pObj + 0x258c);
+        Unk_HudVec2 pos;
+        pos.x = pColStep->x * f + pColBase->x;
+        pos.y = pColStep->y * f + pColBase->y;
+        Hinv_DrawColorRect(&state, pL + 0x5ec, &pos, &colA);
+        Hinv_DrawUvRect(&state, pL + 0x654, pOff63c, &colA);
+        Hinv_DrawUvRect(&state, pL + 0x664, pOff63c, &colA);
+        sub_0af9ab0(&state, false);
+    }
+    if (sub_0af9d10(&state, (void*)(pL + 0x218), NULL)) {
+        Hinv_DrawUvRect(&state, pL + 0x644, pOff63c, &colA);
+        sub_0af9ab0(&state, false);
+    }
+
+    float tA = 1.0f;
+    if (*(const int32_t*)(pObj + 0x1774) > 0)
+        tA = Hinv_Fade(*(const int32_t*)(pObj + 0x1774), *(const float*)(pL + 0x5a0));
+    float tB = 1.0f;
+    if (*(const int32_t*)(pObj + 0x177c) > 0)
+        tB = Hinv_Fade(*(const int32_t*)(pObj + 0x177c), *(const float*)(pL + 0x5a0));
+    const int32_t curCol = *(const int32_t*)(pObj + 0x1770);
+    Unk_HudVec2 colPos;
+    colPos.x = pColStep->x * (float)curCol + pColBase->x;
+    colPos.y = pColStep->y * (float)curCol + pColBase->y;
+    Unk_HudVec2 rowPos = *pRow0;
+    if (*(const int32_t*)(pObj + 0x1778) > 0) {
+        const float f = (float)*(const int32_t*)(pObj + 0x1778);
+        rowPos.x = (f * pRowStep->x + pRowBase->x) + rowPos.x;
+        rowPos.y = (f * pRowStep->y + pRowBase->y) + rowPos.y;
+    }
+
+    // Cursor layers.
+    if (sub_0af9d10(&state, (void*)(pL + 0xe20), NULL)) {
+        Unk_NdHudLerp20 r = sub_0af7cb0(HINV_L20(pL, 0x4a0), HINV_L20(pL, 0x4c0), tA);
+        Hinv_DrawColorRect(&state, &r, &colPos, &colA);
+        if (*(const int32_t*)(pObj + 0x1770) < *(const int32_t*)(pObj + 0x258c)) {
+            r = sub_0af7cb0(HINV_L20(pL, 0x780), HINV_L20(pL, 0x7a0), tB);
+            Hinv_DrawColorRect(&state, &r, &rowPos, &colA);
+        }
+        sub_0af9ab0(&state, false);
+    }
+    const uint32_t rows = *(const int32_t*)(pObj + (int64_t)*(const int32_t*)(pObj + 0x1770) * 0x24 + 0x2514) > 0 ? 2 : 1;
+    Hinv_DrawCursorLayer(&state, pL, pObj, 0xe30, 0x4e0, 0x7c0, rows, tA, tB, &colPos, &colA);
+    Hinv_DrawCursorLayer(&state, pL, pObj, 0xe40, 0x520, 0x820, rows, tA, tB, &colPos, &colA);
+    if (sub_0af9d10(&state, (void*)(pL + 0xe50), NULL)) {
+        Unk_NdHudLerp20 r = sub_0af7cb0(HINV_L20(pL, 0x560), HINV_L20(pL, 0x580), tA);
+        Hinv_DrawColorRect(&state, &r, &colPos, &colA);
+        if (*(const int32_t*)(pObj + 0x1770) < *(const int32_t*)(pObj + 0x258c)) {
+            r = sub_0af7cb0(HINV_L20(pL, 0x880), HINV_L20(pL, 0x8a0), tB);
+            Hinv_DrawColorRect(&state, &r, &rowPos, &colA);
+        }
+        sub_0af9ab0(&state, false);
+    }
+
+    // Record columns.
+    const uint8_t* pSelRec = NULL;
+    const uint8_t* pSelEntry = NULL;
+    for (uint32_t i = 0; i < *(const uint32_t*)(pObj + 0x258c); ++i) {
+        const uint8_t* pRec = pObj + 0x24fc + (uint64_t)i * 0x24;
+        const uint8_t* pEntry = Hinv_FindEntry(pLayout, *(const uint32_t*)pRec);
+        if (pEntry == NULL)
+            continue;
+        void* pTex = sub_0af6920(sub_0af6720(*(const char* const*)(pEntry + 0x30), 0));
+        if (!sub_0af9ce0(&state, pTex, NULL, NULL))
+            continue;
+        const Unk_HudVec2 size = *(const Unk_HudVec2*)(pEntry + 0x44);
+        const uint32_t sel = *(const uint32_t*)(pObj + 0x1770);
+        if (sel == i) {
+            const Unk_HudVec2* pBox = (const Unk_HudVec2*)(pL + 0x674);
+            const Unk_HudVec2* pOff = (const Unk_HudVec2*)(pL + 0x67c);
+            const float s = Hinv_Min(pBox->x / size.x, pBox->y / size.y);
+            Unk_HudVec2 fit;
+            fit.x = size.x * s;
+            fit.y = size.y * s;
+            Unk_HudVec2 p0, p1;
+            p0.x = (pOff->x + pOff63c->x) + (pBox->x - fit.x) * 0.5f;
+            p0.y = (pOff->y + pOff63c->y) + (pBox->y - fit.y) * 0.5f;
+            p1.x = fit.x + p0.x;
+            p1.y = fit.y + p0.y;
+            const Unk_HudVec2 uv0 = {0.0f, 0.0f};
+            const Unk_HudVec2 uv1 = {1.0f, 1.0f};
+            const Unk_Vec4f white = {{1.0f, 1.0f, 1.0f, 1.0f}};
+            Unk_HudQuad quad;
+            sub_0af8000(&quad, &p0, &p1, &colA, &colA, &uv0, &uv1, &white);
+            sub_0af9970(&state, &quad, 1.0f);
+            for (const uint8_t* pName = *(const uint8_t* const*)(*(const uint8_t* const*)(pG + 0x58) + 0x168);
+                 pName != NULL; pName = *(const uint8_t* const*)(pName + 0xf0)) {
+                if (*(const uint32_t*)pName == *(const uint32_t*)pRec) {
+                    const char* s0 = sub_0be50f0(&g_1a89460, *(const uint32_t*)(pName + 0x94));
+                    sub_0af5c70(HINV_BOX(pL, 0x684), pOff63c, alpha, s0, s0);
+                    break;
+                }
+            }
+            pSelRec = pRec;
+            const char* s1 = sub_0be50f0(&g_1a89460, *(const int32_t*)(pRec + 0x18) != 0 ? 0x2839380c : 0xcbd570b9);
+            sub_0af5c70(HINV_BOX(pL, 0x6b4), pOff63c, alpha, s1, s1);
+            const char* s2 = sub_0be50f0(&g_1a89460, 0xe0f5a92d);
+            sub_0af5c70(HINV_BOX(pL, 0x6e4), pOff63c, alpha, s2, s2);
+            sub_0af5c70(HINV_BOX(pL, 0xa50), pRow0, alpha, "%d", *(const int32_t*)(pRec + 0xc));
+            const Unk_NdHudTextBox* pBox3 =
+                *(const int32_t*)(pObj + 0x1778) != 0 ? HINV_BOX(pL, 0x990) : HINV_BOX(pL, 0x9c0);
+            const char* s3 = sub_0be50f0(&g_1a89460, 0x1d3f7369);
+            sub_0af5c70(pBox3, pRow0, alpha, s3, s3);
+            if (*(const int32_t*)(pRec + 0x18) > 0) {
+                const Unk_NdHudTextBox* pBox4 =
+                    *(const int32_t*)(pObj + 0x1778) > 0 ? HINV_BOX(pL, 0xa20) : HINV_BOX(pL, 0x9f0);
+                const char* s4 = sub_0be50f0(&g_1a89460, 0xb1502465);
+                sub_0af5c70(pBox4, pRow0, alpha, s4, s4);
+            }
+            pSelEntry = pEntry;
+        }
+        const Unk_NdHudLerp20 r = sub_0af7cb0(HINV_L20(pL, 0x5ac), HINV_L20(pL, 0x5cc), sel == i ? tA : 1.0f);
+        const float s = Hinv_Min(r.m_pairs[0].x / size.x, r.m_pairs[0].y / size.y);
+        Unk_HudVec2 fit;
+        fit.x = size.x * s;
+        fit.y = size.y * s;
+        const float fi = (float)i;
+        Unk_HudVec2 p0, p1;
+        p0.x = ((fi * pColStep->x + pColBase->x) + r.m_pairs[1].x) + (r.m_pairs[0].x - fit.x) * 0.5f;
+        p0.y = ((fi * pColStep->y + pColBase->y) + r.m_pairs[1].y) + (r.m_pairs[0].y - fit.y) * 0.5f;
+        p1.x = fit.x + p0.x;
+        p1.y = fit.y + p0.y;
+        {
+            const Unk_HudVec2 uv0 = {0.0f, 0.0f};
+            const Unk_HudVec2 uv1 = {1.0f, 1.0f};
+            const Unk_Vec4f white = {{1.0f, 1.0f, 1.0f, 1.0f}};
+            Unk_HudQuad quad;
+            sub_0af8000(&quad, &p0, &p1, &colA, &colA, &uv0, &uv1, &white);
+            sub_0af9970(&state, &quad, 1.0f);
+        }
+        Unk_HudVec2 pos;
+        pos.x = pColStep->x * fi + pColBase->x;
+        pos.y = pColStep->y * fi + pColBase->y;
+        sub_0af5c70(HINV_BOX(pL, 0x60c), &pos, alpha, "%d", *(const int32_t*)(pRec + 8));
+        sub_0af9ab0(&state, false);
+    }
+
+    Unk_Vec4f colLow, colHigh, colNone;
+    Hinv_Mul4(&colLow, &colA, HINV_V4(pL, 0xe60));
+    Hinv_Mul4(&colHigh, &colA, HINV_V4(pL, 0xe70));
+    Hinv_Mul4(&colNone, &colA, HINV_V4(pL, 0xe80));
+
+    // Booster columns.
+    for (uint32_t j = 0; j < *(const uint32_t*)(pObj + 0x25b0); ++j) {
+        const uint32_t id = *(const uint32_t*)(pObj + 0x2590 + (uint64_t)j * 4);
+        void* pBooster = sub_0403a80(g_15dd368, player, id, -1);
+        if (pBooster == NULL)
+            continue;
+        const int32_t level = GetInGameStoreBoosterLevelForSale(g_15dd368, player, id, -1);
+        const int32_t col = (int32_t)(*(const uint32_t*)(pObj + 0x258c) + j);
+        const int32_t sel = *(const int32_t*)(pObj + 0x1770);
+        const Unk_NetBoosterIcon icon = sub_0403820(g_15dd368, pBooster, (U32)level);
+        Unk_HudTexRef ref;
+        ref.m_table = (uint64_t)icon.m_pIcon;
+        ref.m_index = (uint32_t)icon.m_index;
+        void* pTex = sub_0af6920(ref);
+        if (!sub_0af9ce0(&state, pTex, NULL, NULL))
+            continue;
+        // Texture aspect height / width, -1 without a texture or a width.
+        float aspect = -1.0f;
+        if (pTex != NULL) {
+            void** pView = (void**)sub_0409f40(pTex);
+            if (pView != NULL) {
+                void* const* pSlot = *pView != NULL ? pView : pView + 1;
+                if (sub_0b3fa80(pSlot)->m_width != 0)
+                    aspect = (float)sub_0b3fa80(pSlot)->m_height / (float)sub_0b3fa80(pSlot)->m_width;
+            }
+        }
+        if (col == sel) {
+            const bool owned = sub_0403e50(g_15dd368, player, id);
+            const char* pName = sub_0be50f0(&g_1a89460, *(const uint32_t*)((const uint8_t*)pBooster + 4));
+            const char* pHave = sub_0be50f0(&g_1a89460, 0xc8c8c07b);
+            // Only the first 16 bytes are set; sub_0af8210 takes the UVs as arguments.
+            Unk_HudRect rc;
+            memcpy(&rc, pL + 0x674, 0x10);
+            if (aspect > 0.0f) {
+                const float h = aspect * rc.m_w;
+                rc.m_y = 0.5f * rc.m_h - h * 0.5f + rc.m_y;
+                rc.m_h = h;
+            }
+            Hinv_DrawUvRect(&state, &rc, pOff63c, &colA);
+            sub_0af5c70(HINV_BOX(pL, 0x684), pOff63c, alpha, pName, pName);
+            const char* pDesc = sub_04052b0(g_15dd368, pBooster, (U32)level);
+            sub_0af5c70(HINV_BOX(pL, 0xd30), HINV_V2(pL, 0xce8), alpha, pDesc, pDesc);
+            const int32_t n = sub_0404040(g_15dd368, player, id);
+            if (n > 0) {
+                const bool low = n <= *(const int32_t*)(pObj + 0x24f8);
+                const Unk_Vec4f* pCol = low ? &colLow : &colHigh;
+                char buf[0x40];
+                sub_0be5380(&g_1a89460, buf, 0x40, 0xa7c9d53, n, 0);
+                sub_0af6470(HINV_BOX(pL, 0x714), pOff63c, pCol, 1.0f, buf);
+                sub_0af6470(HINV_BOX(pL, 0xd90), HINV_V2(pL, 0xce8), pCol, 1.0f, buf);
+                if (owned && low) {
+                    sub_0af5c70(HINV_BOX(pL, 0xdc0), HINV_V2(pL, 0xce8), alpha, pHave, pHave);
+                    sub_0af5c70(HINV_BOX(pL, 0x6e4), pOff63c, alpha, pHave, pHave);
+                }
+            }
+        }
+        Unk_NdHudLerp20 r = sub_0af7cb0(HINV_L20(pL, 0x5ac), HINV_L20(pL, 0x5cc), col == sel ? tA : 1.0f);
+        if (aspect > 0.0f) {
+            const float h = aspect * r.m_pairs[0].x;
+            r.m_pairs[1].y = 0.5f * r.m_pairs[0].y - h * 0.5f + r.m_pairs[1].y;
+            r.m_pairs[0].y = h;
+        }
+        if (!sub_0403e50(g_15dd368, player, id)) {
+            r.m_color.m[0] = 0.5f * r.m_color.m[0];
+            r.m_color.m[1] = 0.5f * r.m_color.m[1];
+            r.m_color.m[2] = 0.5f * r.m_color.m[2];
+        }
+        Unk_HudVec2 pos;
+        pos.x = (float)col * pColStep->x + pColBase->x;
+        pos.y = (float)col * pColStep->y + pColBase->y;
+        Hinv_DrawColorRect(&state, &r, &pos, &colA);
+        sub_0af9ab0(&state, false);
+    }
+
+    // The current record column's rows.
+    if (pSelRec != NULL && pSelEntry != NULL) {
+        const void* pBarTex =
+            (const void*)sub_0bc4820((const Unk_DcMap*)(pL + 0xb30), *(const uint32_t*)(pSelEntry + 8));
+        if (pBarTex != NULL && sub_0af9d10(&state, (void*)pBarTex, NULL)) {
+            // UNRESOLVED: when +0x10 is not positive, bar is not written before it is drawn (the
+            // image reads a stale stack slot).
+            Unk_NdHudLerp20 bar;
+            if (*(const int32_t*)(pSelRec + 0x10) > 0) {
+                const int32_t row = *(const int32_t*)(pObj + 0x1778);
+                char buf[0x40];
+                sub_0be5380(&g_1a89460, buf, 0x40, 0xa7c9d53, *(const int32_t*)(pSelRec + 0x10), 0);
+                const int32_t n = *(const int32_t*)(pSelRec + 0x10);
+                bool have = false;
+                if (!(n > *(const int32_t*)(pObj + 0x24f8)))
+                    have = *(const int32_t*)(pSelRec + 0xc) > 0;
+                Unk_Vec4f col = have ? colLow : colHigh;
+                if (n > 0 && *(const int32_t*)(pSelRec + 0xc) == 0)
+                    col = colNone;
+                if (row != 0) {
+                    bar = *HINV_L20(pL, 0x910);
+                    sub_0af6470(HINV_BOX(pL, 0xa80), pRow0, &col, 1.0f, buf);
+                } else {
+                    bar = sub_0af7cb0(HINV_L20(pL, 0x8d0), HINV_L20(pL, 0x8f0), tB);
+                    sub_0af6470(HINV_BOX(pL, 0xab0), pRow0, &col, 1.0f, buf);
+                    if (have) {
+                        const char* s = sub_0be50f0(&g_1a89460, 0xc8c8c07b);
+                        sub_0af5c70(HINV_BOX(pL, 0xae0), pRow0, alpha, s, s);
+                    }
+                }
+            }
+            Hinv_DrawColorRect(&state, &bar, pRow0, &colA);
+            sub_0af9ab0(&state, false);
+        }
+        const Unk_HudVec2* pB48 = HINV_V2(pL, 0xb48);
+        for (uint32_t k = 1; k != rows; ++k) {
+            Unk_HudVec2 pos;
+            pos.x = (pRow0->x + pRowBase->x) + (float)k * pRowStep->x;
+            pos.y = (pRow0->y + pRowBase->y) + (float)k * pRowStep->y;
+            const uint32_t row = *(const uint32_t*)(pObj + 0x1778);
+            if (*(const int32_t*)(pSelRec + 0x1c) > 0) {
+                char buf[0x40];
+                sub_0be5380(&g_1a89460, buf, 0x40, 0xa7c9d53, *(const int32_t*)(pSelRec + 0x1c), 0);
+                const int32_t limit = *(const int32_t*)(pObj + 0x24f8);
+                const int32_t n = *(const int32_t*)(pSelRec + 0x1c);
+                const Unk_Vec4f col = n <= limit ? colLow : colHigh;
+                if (k == row) {
+                    sub_0af6470(HINV_BOX(pL, 0xab0), &pos, &col, 1.0f, buf);
+                    sub_0af6470(HINV_BOX(pL, 0xc00), pB48, &col, 1.0f, buf);
+                    if (n <= limit) {
+                        const char* s = sub_0be50f0(&g_1a89460, 0xc8c8c07b);
+                        sub_0af5c70(HINV_BOX(pL, 0xc30), pB48, alpha, s, s);
+                        const char* s2 = sub_0be50f0(&g_1a89460, 0xc8c8c07b);
+                        sub_0af5c70(HINV_BOX(pL, 0xae0), &pos, alpha, s2, s2);
+                    }
+                } else {
+                    sub_0af6470(HINV_BOX(pL, 0xa80), &pos, &col, 1.0f, buf);
+                }
+            }
+            Unk_NdHudLerp20 bar;
+            if (k == row) {
+                int32_t level = *(const int32_t*)(pSelRec + 0x18) - 1;
+                if (*(const int32_t*)(pSelRec + 0x14) <= level)
+                    level = *(const int32_t*)(pSelRec + 0x14);
+                bar = sub_0af7cb0(HINV_L20(pL, 0x930), HINV_L20(pL, 0x950), tB);
+                char buf[0x80];
+                sub_0be5380(&g_1a89460, buf, 0x80, *(const uint32_t*)(pSelRec + 0x20), level + 1, 0);
+                sub_0af5c70(HINV_BOX(pL, 0xba0), pB48, alpha, buf);
+                const char* s = sub_0be50f0(&g_1a89460, sub_0be8750(*(const uint32_t*)(pSelRec + 0x20), level, true));
+                sub_0af5c70(HINV_BOX(pL, 0xbd0), pB48, alpha, s, s);
+            } else {
+                bar = *HINV_L20(pL, 0x970);
+            }
+            if (sub_0af9d10(&state, (void*)(pL + (*(const uint32_t*)(pSelRec + 0x14) != 0 ? 0xb20 : 0xb10)), NULL)) {
+                Hinv_DrawColorRect(&state, &bar, &pos, &colA);
+                sub_0af9ab0(&state, false);
+            }
+        }
+        if (*(const int32_t*)(pObj + 0x1778) > 0) {
+            if (sub_0af9d10(&state, (void*)(pL + 0xb50), NULL)) {
+                sub_0afa380(&state, (const Unk_HudSliceRect*)(pL + 0xb60), pB48, &colA);
+                sub_0af9ab0(&state, false);
+            }
+            const Unk_HudVec2* pPip = HINV_V2(pL, 0xce0);
+            if (sub_0af9d10(&state, (void*)(pL + 0xc60), NULL)) {
+                for (uint32_t b = 0; b < *(const uint32_t*)(pSelRec + 0x14); ++b) {
+                    Unk_HudVec2 pos;
+                    pos.x = (float)b * pPip->x + pB48->x;
+                    pos.y = (float)b * pPip->y + pB48->y;
+                    Hinv_DrawColorRect(&state, pL + 0xc80, &pos, &colA);
+                }
+                sub_0af9ab0(&state, false);
+            }
+            if (sub_0af9d10(&state, (void*)(pL + 0xc70), NULL)) {
+                for (uint32_t b = *(const uint32_t*)(pSelRec + 0x14); b < *(const uint32_t*)(pSelRec + 0x18); ++b) {
+                    Unk_HudVec2 pos;
+                    pos.x = (float)b * pPip->x + pB48->x;
+                    pos.y = (float)b * pPip->y + pB48->y;
+                    Hinv_DrawColorRect(&state, pL + (b == *(const uint32_t*)(pSelRec + 0x14) ? 0xca0 : 0xcc0),
+                                       &pos, &colA);
+                }
+                sub_0af9ab0(&state, false);
+            }
+        }
+    }
+    char buf[0x40];
+    sub_0be5380(&g_1a89460, buf, 0x40, 0x401bebca, *(const int32_t*)(pObj + 0x24f8), 0);
+    sub_0af5c70(HINV_BOX(pL, 0x744), pOff63c, alpha, buf);
+}
+#undef HINV_V2
+#undef HINV_V4
+#undef HINV_BOX
+#undef HINV_L20
 
 // Word at offset off (alt: altOff) of the g_156abe0 block, indexed by obj +0x1744 (stride 4) when
 // indexed, chosen by the sub_0626d10 test inlined [V 0x631369..0x6313a8, 0x631438..0x631464].
@@ -1161,6 +2692,701 @@ void sub_0631170(void* a0, void* pBatch, float alpha)
             sub_0af5c70((const Unk_NdHudTextBox*)(pT + 0x554), &zero, km * alpha, buf);
         }
     }
+}
+
+// render-80 helpers of 0x6327d0.  Hinv_LerpClamp: r clamped to 0..1, lerp a -> b, then clamped
+// between min(a, b) and max(a, b) (the image keeps each operand order; constants fold).
+static inline float Hinv_LerpClamp(float a, float b, float r)
+{
+    r = Hinv_Min(Hinv_Max(r, 0.0f), 1.0f);
+    const float v = r * b + (1.0f - r) * a;
+    return Hinv_Min(Hinv_Max(v, Hinv_Min(a, b)), Hinv_Max(a, b));
+}
+// The 0x2c-byte records of the player object (+0x20 [i], +0x2f0 [i]) copied whole to the stack and
+// handed to sub_0635a70 [V 0x6328b2..0x632913].  Only the touched fields are named.
+struct Hinv_Rec2c
+{
+    uint32_t m_00;          // id; 0x2ce414c0 is searched for
+    uint32_t m_04;
+    int32_t  m_08;          // drawn only when > 0 (second list)
+    uint8_t  pad_0c[0x20];
+};
+// A text box scaled by s about the point c: position c + s (p - c), size and +0x14 times s
+// [V 0x634274..0x634335].
+static inline void Hinv_ScaleBox(Unk_NdHudTextBox* pBox, const uint8_t* pSrc, float cx, float cy, float s)
+{
+    *pBox = *(const Unk_NdHudTextBox*)pSrc;
+    pBox->m_x = cx + s * (pBox->m_x - cx);
+    pBox->m_y = cy + s * (pBox->m_y - cy);
+    pBox->m_w = s * pBox->m_w;
+    pBox->m_h = s * pBox->m_h;
+    pBox->m_scale = s * pBox->m_scale;
+}
+// Texture of an icon id: kind 0, else kind 1 [V 0x634587..0x6345b4].
+static inline void* Hinv_IconTex(uint32_t id)
+{
+    void* pTex = sub_0af6920(sub_0af54e0(id, 0));
+    if (pTex == NULL)
+        pTex = sub_0af6920(sub_0af54e0(id, 1));
+    return pTex;
+}
+
+// @func 0x006327d0
+// Page drawn by vf_18 (0x6282e0) when the inventory is closed (pElem = this; pBatch the window).
+// Nothing at difficulty 5 (g_15198f8.sub_00727f0) or, outside network games, when g_156a488
+// +0x3510 is 0.  L = LookupPointer(0x9353ed16), obj = hud +0x568, C = (1, 1, 1, alpha).  Record
+// R = obj +0x20 [obj +0x2e4], or for index 5 obj +0x2f0 [obj +0x5b4] (flag A: its id is not
+// 0x2ce414c0; flag B: the index is not 4).  Passes:
+//  * L +0xa0: two pulsing lerped frames (sub_0af7cb0 of L +0xd4 / +0xf4 by sin(2 pi obj +0x119c
+//    L +0x1b4), and of L +0x1dc / +0x1fc by sin(pi frac), frac = fmod(obj +0x119c, L +0x1b4) /
+//    L +0x1b4; each then lerped towards L +0xb4 / +0x1bc by h = obj +0x118c / L +0x1b8), stored
+//    into g_1600278 as sin(pi frac) (1 - h); the rects L +0x21c / +0x24c for flags A / B.
+//  * The dial L +0x134 (shader params from pElem +0x40 eased towards obj +0x118c at L +0x27c per
+//    second, obj +0x11b0 / +0x1194 / +0x11ac), rotated by L +0xb0 degrees about L +0x98.
+//  * Below 1.0 of obj +0x11d0 (or in network games) a second dial (L +0x194 net, L +0x174 with a
+//    pulse below 0.4).  * g_15f5110 +0x33c selects one of three quads (L +0x530.. / +0x560..).
+//  * sub_0635a70 for R (L +0x3b0), record 4 (flag B, L +0x3f0) and the first +0x2f0 record with
+//    id 0x2ce414c0 (flag A, L +0x3e8, when its +0x08 > 0).  * obj +0x24f2: quad L +0x4cc.
+//  * Network games: two flashing quads (obj +0x11a0 / +0x11a4), the count text 0x401bebca of
+//    obj +0x24f8 minus up to four +0x25b8 words, the stat text 0x49ecea06 when sub_03f0420, and the
+//    sliding "+%d" lines of obj +0x25b4 / +0x25b6 / +0x25b8 (a sound the first time).
+//  * obj +0x25f8: the animated pickup panel of L +0x5c8 (slide in, fade, pop with a sound,
+//    slide out; texts 0x0a7c9d53 / 0x1c36164c and the icon of obj +0x25f8 fitted to its texture's
+//    aspect).  * obj +0x2634: the mirrored panel of L +0x5d0 ("%s %s" or "%d/%d %s" and the icon
+//    of obj +0x263c), restarted while obj +0x25f8 is set.
+// Phase layouts (P = L +0x5c8 or L +0x5d0) are read by offset; roles INFERRED.  [V]
+void sub_06327d0(void* pElem, void* pBatch, float alpha)
+{
+    Unk_14c8050* pThis = (Unk_14c8050*)pElem;
+    if (g_15198f8.sub_00727f0() == 5)
+        return;
+    if (*(const int32_t*)((const uint8_t*)g_156a488 + 0x3510) == 0 && g_15dee08[0x32] == 0)
+        return;
+    Unk_HudQuadState state;
+    state.m_batch = pBatch;
+    *(uint64_t*)state.pad_08 = 0;
+    sub_0af8800(&state.m_textures, NULL, NULL, NULL, NULL);
+    const uint8_t* pL = (const uint8_t*)LookupPointer(0x9353ed16);
+    const Unk_Vec4f color = {{1.0f, 1.0f, 1.0f, alpha}};
+    uint8_t* pObj = *(uint8_t* const*)((const uint8_t*)g_15ffd00 + 0x568);
+    const Unk_HudVec2* pOrigin = (const Unk_HudVec2*)(pL + 0x98);
+    const Unk_Vec4f white = {{1.0f, 1.0f, 1.0f, 1.0f}};   // rodata 0x10fd7f0
+    const Unk_HudVec2 uv0 = {0.0f, 0.0f};
+    const Unk_HudVec2 uv1 = {1.0f, 1.0f};
+
+    Hinv_Rec2c rec;
+    bool flagA, flagB;
+    const int64_t idx = *(const int32_t*)(pObj + 0x2e4);
+    if (idx == 5)
+    {
+        flagB = true;
+        rec = ((const Hinv_Rec2c*)(pObj + 0x2f0))[*(const int32_t*)(pObj + 0x5b4)];
+        flagA = rec.m_00 != 0x2ce414c0;
+    }
+    else
+    {
+        flagA = true;
+        flagB = idx != 4;
+        rec = ((const Hinv_Rec2c*)(pObj + 0x20))[idx];
+    }
+
+    // Frames.
+    if (sub_0af9d10(&state, (void*)(pL + 0xa0), NULL))
+    {
+        const float t = sinf(*(const float*)(pObj + 0x119c) * 6.2831855f * *(const float*)(pL + 0x1b4)) * 0.5f + 0.5f;
+        const Unk_NdHudLerp20 a = sub_0af7cb0((const Unk_NdHudLerp20*)(pL + 0xd4), (const Unk_NdHudLerp20*)(pL + 0xf4), t);
+        const float period = *(const float*)(pL + 0x1b4);
+        const float frac = fmodf(*(const float*)(pObj + 0x119c), period) / period;
+        const float s = sinf(frac * 3.1415927f);
+        const Unk_NdHudLerp20 b = sub_0af7cb0((const Unk_NdHudLerp20*)(pL + 0x1dc), (const Unk_NdHudLerp20*)(pL + 0x1fc), s);
+        g_1600278 = s;
+        const float h = Hinv_LerpClamp(0.0f, 1.0f, (float)*(const int32_t*)(pObj + 0x118c) / *(const float*)(pL + 0x1b8));
+        const Unk_NdHudLerp20 c = sub_0af7cb0(&a, (const Unk_NdHudLerp20*)(pL + 0xb4), h);
+        const Unk_NdHudLerp20 d = sub_0af7cb0(&b, (const Unk_NdHudLerp20*)(pL + 0x1bc), h);
+        {
+            Unk_HudQuad quad;
+            sub_0af8320(&quad, (const Unk_HudColorRect*)&c, pOrigin, &color, &uv0, &uv1, &white);
+            sub_0af9970(&state, &quad, 1.0f);
+        }
+        g_1600278 = (1.0f - h) * g_1600278;
+        if (!(0.5f < frac))
+        {
+            const float cnt = (float)*(const int32_t*)(pObj + 0x118c);
+            const float period2 = *(const float*)(pL + 0x1b4);
+            const float time = *(const float*)(pObj + 0x119c);
+            if (*(const float*)(pL + 0x1b8) > cnt || period2 > time)
+            {
+                Unk_HudQuad quad;
+                sub_0af8320(&quad, (const Unk_HudColorRect*)(period2 > time ? &b : &d), pOrigin, &color, &uv0, &uv1,
+                            &white);
+                sub_0af9970(&state, &quad, 1.0f);
+            }
+        }
+        if (flagA)
+        {
+            const Unk_HudVec2 off = {((const Unk_HudVec2*)(pL + 0x3e8))->x + pOrigin->x,
+                                     ((const Unk_HudVec2*)(pL + 0x3e8))->y + pOrigin->y};
+            const Unk_Vec4f* pTint = (const Unk_Vec4f*)(pL + 0x23c);
+            const Unk_Vec4f c2 = {{color.m[0] * pTint->m[0], color.m[1] * pTint->m[1], color.m[2] * pTint->m[2],
+                                   color.m[3] * pTint->m[3]}};
+            Unk_HudQuad quad;
+            sub_0af8100(&quad, (const Unk_HudRect*)(pL + 0x21c), &off, &c2, &white);
+            sub_0af9970(&state, &quad, 1.0f);
+        }
+        if (flagB)
+        {
+            const Unk_HudVec2 off = {((const Unk_HudVec2*)(pL + 0x3f0))->x + pOrigin->x,
+                                     ((const Unk_HudVec2*)(pL + 0x3f0))->y + pOrigin->y};
+            const Unk_Vec4f* pTint = (const Unk_Vec4f*)(pL + 0x26c);
+            const Unk_Vec4f c2 = {{color.m[0] * pTint->m[0], color.m[1] * pTint->m[1], color.m[2] * pTint->m[2],
+                                   color.m[3] * pTint->m[3]}};
+            Unk_HudQuad quad;
+            sub_0af8100(&quad, (const Unk_HudRect*)(pL + 0x24c), &off, &c2, &white);
+            sub_0af9970(&state, &quad, 1.0f);
+        }
+        sub_0af9ab0(&state, false);
+    }
+
+    // Dial: pElem +0x40 eases towards the count.
+    const float add = *(const float*)(pObj + 0x11b0);
+    const float cnt = (float)*(const int32_t*)(pObj + 0x118c);
+    if (*(pObj + 0x11c4) != 0)
+    {
+        pThis->m_40 = cnt;
+        sub_0610870(g_15ffd00, false);
+    }
+    else if (alpha > 0.5f)
+    {
+        const float rate = *(const float*)(pL + 0x27c);
+        const float d = Hinv_Max(GetProcessDeltaTime() * rate, 0.0f);
+        const float cur = pThis->m_40;
+        const float diff = cnt - cur;
+        const float step = 0.0f > diff ? Hinv_Max(diff, -d) : Hinv_Min(diff, d);
+        pThis->m_40 = cur + step;
+    }
+    const int32_t maxCount = *(const int32_t*)(pObj + 0x1194);
+    const float target = *(const int32_t*)(pObj + 0x118c) >= 0 ? Hinv_Min(add + cnt, (float)maxCount) : cnt;
+    const float k = *(const float*)(pObj + 0x11ac);
+    const float cur = pThis->m_40;
+    const bool on = !(k <= 0.0f);
+    const float y = on ? cur + (target - cur) * k : -1.0f;
+    const float z = on ? target : -1.0f;
+    Unk_Vec4f params = {{cur * 0.031415928f + -3.1415927f, y * 0.031415928f + -3.1415927f,
+                         z * 0.031415928f + -3.1415927f, (float)maxCount * 0.031415928f + -3.1415927f}};
+    if (sub_0af9d10(&state, (void*)(pL + 0x134), &params))
+    {
+        Unk_HudQuad quad;
+        sub_0af8210(&quad, (const Unk_HudRect*)(pL + 0x144), pOrigin, &color, &uv0, &uv1, &white);
+        sub_0af8420(&quad, pOrigin, *(const float*)(pL + 0xb0) * 6.2831855f / 360.0f);
+        sub_0af9970(&state, &quad, 1.0f);
+        sub_0af9ab0(&state, false);
+    }
+
+    // Second dial.
+    {
+        const float v = *(const float*)(pObj + 0x11d0);
+        const bool net = g_15dee08[0x32] != 0;
+        if (1.0f > v || net)
+        {
+            params.m[0] = -1.0f * 3.1415927f;
+            params.m[1] = (v + -1.0f) * 3.1415927f;
+            params.m[2] = -1.0f * 3.1415927f;
+            params.m[3] = 0.0f * 3.1415927f;
+            Unk_Vec4f c;
+            const void* pRect;
+            bool draw = false;
+            if (net)
+            {
+                const float r = (float)(*(const int32_t*)((const uint8_t*)g_156a480 + 0xa0) -
+                                        *(const int32_t*)(pObj + 0x11c0)) / 300.0f * 4.0f;
+                const float u = Hinv_LerpClamp(0.0f, 1.0f, r);
+                c.m[0] = (u * 0.0f + 1.0f) * color.m[0];
+                c.m[1] = (u * 1.0f + 0.0f) * color.m[1];
+                c.m[2] = (u * 1.0f + 0.0f) * color.m[2];
+                c.m[3] = (u * 0.0f + 1.0f) * color.m[3];
+                if (sub_0af9d10(&state, (void*)(pL + 0x194), &params))
+                {
+                    pRect = pL + 0x1a4;
+                    draw = true;
+                }
+            }
+            else if (sub_0af9d10(&state, (void*)(pL + 0x174), &params))
+            {
+                c = color;
+                if (0.4 > (double)*(const float*)(pObj + 0x11d0))
+                {
+                    const float s = sinf((float)*(const int32_t*)((const uint8_t*)g_156a480 + 0xa0) / 300.0f *
+                                         6.2831855f) * 0.5f + 0.5f;
+                    c.m[0] = (s * 0.0f + 1.0f) * c.m[0];
+                    c.m[1] = (s * -1.0f + 1.0f) * c.m[1];
+                    c.m[2] = (s * -1.0f + 1.0f) * c.m[2];
+                    c.m[3] = (s * 0.0f + 1.0f) * c.m[3];
+                }
+                pRect = pL + 0x184;
+                draw = true;
+            }
+            if (draw)
+            {
+                Unk_HudQuad quad;
+                sub_0af8210(&quad, (const Unk_HudRect*)pRect, pOrigin, &c, &uv0, &uv1, &white);
+                sub_0af8420(&quad, pOrigin, *(const float*)(pL + 0xb0) * 6.2831855f / 360.0f);
+                sub_0af9970(&state, &quad, 1.0f);
+                sub_0af9ab0(&state, false);
+            }
+        }
+    }
+
+    // Mode quad (g_15f5110 +0x33c).
+    const uint32_t mode = *(const uint32_t*)(g_15f5110 + 0x33c);
+    if (mode != 0)
+    {
+        const uint8_t* pTex = mode == 0x95578cb4 ? pL + 0x550 : (mode == 0x6d8ed234 ? pL + 0x540 : pL + 0x530);
+        if (sub_0af9d10(&state, (void*)pTex, NULL))
+        {
+            const uint8_t* pRect = mode == 0x95578cb4 ? pL + 0x5a0 : (mode == 0x6d8ed234 ? pL + 0x580 : pL + 0x560);
+            Unk_HudQuad quad;
+            sub_0af8320(&quad, (const Unk_HudColorRect*)pRect, pOrigin, &color, &uv0, &uv1, &white);
+            sub_0af9970(&state, &quad, 1.0f);
+            sub_0af9ab0(&state, false);
+        }
+    }
+
+    // Records.
+    sub_0635a70(pBatch, &rec, (const Unk_HudVec2*)(pL + 0x3b0), &color, 1.0f);
+    if (flagB)
+    {
+        rec = ((const Hinv_Rec2c*)(pObj + 0x20))[4];   // obj +0xd0
+        const Unk_Vec4f* pTint = (const Unk_Vec4f*)(pL + 0x3cc);
+        const Unk_Vec4f c = {{color.m[0] * pTint->m[0], color.m[1] * pTint->m[1], color.m[2] * pTint->m[2],
+                              color.m[3] * pTint->m[3]}};
+        sub_0635a70(pBatch, &rec, (const Unk_HudVec2*)(pL + 0x3f0), &c, *(const float*)(pL + 0x3dc));
+    }
+    if (flagA)
+    {
+        const uint32_t n = *(const uint32_t*)(pObj + 0x5b0);
+        if (n != 0)
+        {
+            uint32_t i;
+            for (i = 0; i < n; ++i)
+            {
+                rec = ((const Hinv_Rec2c*)(pObj + 0x2f0))[i];
+                if (rec.m_00 == 0x2ce414c0)
+                    break;
+            }
+            if (i < n && rec.m_08 > 0)
+            {
+                const Unk_Vec4f* pTint = (const Unk_Vec4f*)(pL + 0x3b8);
+                const Unk_Vec4f c = {{color.m[0] * pTint->m[0], color.m[1] * pTint->m[1],
+                                      color.m[2] * pTint->m[2], color.m[3] * pTint->m[3]}};
+                sub_0635a70(pBatch, &rec, (const Unk_HudVec2*)(pL + 0x3e8), &c, *(const float*)(pL + 0x3c8));
+            }
+        }
+    }
+
+    if (*(pObj + 0x24f2) != 0 && sub_0af9d10(&state, (void*)(pL + 0x4cc), NULL))
+    {
+        Unk_HudQuad quad;
+        sub_0af8210(&quad, (const Unk_HudRect*)(pL + 0x4dc), pOrigin, &color, &uv0, &uv1, &white);
+        const Unk_HudVec2* pSize = (const Unk_HudVec2*)(pL + 0x4dc);
+        const Unk_HudVec2 center = {pSize->x * 0.5f + (pSize->x + pOrigin->x), pSize->y * 0.5f + (pSize->y + pOrigin->y)};
+        sub_0af8420(&quad, &center, *(const float*)(pL + 0x4ec) * 6.2831855f / 360.0f);
+        sub_0af9970(&state, &quad, 1.0f);
+        sub_0af9ab0(&state, false);
+    }
+
+    // Network games.
+    if (g_15dee08[0x32] != 0)
+    {
+        for (int pass = 0; pass < 2; ++pass)   // INFERRED loop: two copies in the image
+        {
+            const uint32_t texOff = pass == 0 ? 0x4f0 : 0x510;
+            if (!sub_0af9d10(&state, (void*)(pL + texOff), NULL))
+                continue;
+            const float dt = (float)(*(const int32_t*)((const uint8_t*)g_156a480 + 0xa0) -
+                                     *(const int32_t*)(pObj + (pass == 0 ? 0x11a0 : 0x11a4))) / 300.0f;
+            float a = *(const float*)(pObj + (pass == 0 ? 0x11c8 : 0x11cc)) > 0.0f ? 1.0f : 0.0f;
+            const float dur = *(const float*)(pL + 0x5c0);
+            if (dur > dt)
+                a = cosf(dt * 12.566371f / dur) * 0.5f + 0.5f;
+            const Unk_Vec4f c = {{1.0f * color.m[0], 1.0f * color.m[1], 1.0f * color.m[2], a * color.m[3]}};
+            Unk_HudQuad quad;
+            sub_0af8210(&quad, (const Unk_HudRect*)(pL + (pass == 0 ? 0x500 : 0x520)), pOrigin, &c, &uv0, &uv1,
+                        &white);
+            sub_0af9970(&state, &quad, 1.0f);
+            sub_0af9ab0(&state, false);
+        }
+
+        int32_t n = *(const int32_t*)(pObj + 0x24f8);
+        for (int i = 0; i < 4; ++i)
+        {
+            if (*(const int32_t*)(pObj + 0x25bc + i * 0x10) == 0)
+                break;
+            n -= *(const int16_t*)(pObj + 0x25b8 + i * 0x10);
+        }
+        char buf[0x40];
+        sub_0be5380(&g_1a89460, buf, 0x40, 0x401bebca, n, 0);
+        sub_0af5c70((const Unk_NdHudTextBox*)(pL + 0x3f8), pOrigin, alpha, buf);
+
+        if (sub_03f0420(g_15d5d40))
+        {
+            void* pStats = g_15c3b60 + 0x68;
+            int32_t v = GetDcNetStat(pStats, 0xb4c27ec3);
+            const uint8_t* pDef = (const uint8_t*)sub_0bc4d50(0xd87d886b, 0x4240ef2e, NULL);
+            if (pDef != NULL)
+            {
+                const float f = *(const float*)(pDef + 0x20);
+                v += (int32_t)((float)*(const int32_t*)((const uint8_t*)sub_03d05d0(pStats, 0) + 4) * f);
+            }
+            const int32_t a = sub_03956d0(g_159b218);
+            const int32_t b = a - sub_0395830(g_159b218);
+            sub_0be5380(&g_1a89460, buf, 0x40, 0x49ecea06, v, b);
+            sub_0af5c70((const Unk_NdHudTextBox*)(pL + 0x428), pOrigin, alpha, buf);
+        }
+
+        if (*(const int32_t*)(pObj + 0x25bc) != 0)
+        {
+            Unk_HudVec2 pos = *pOrigin;
+            const float dt = (float)(*(const int32_t*)((const uint8_t*)g_156a480 + 0xa0) -
+                                     *(const int32_t*)(pObj + 0x26c0)) / 300.0f;
+            float a;
+            if (*(const float*)(pL + 0x4bc) > dt)
+                a = Hinv_LerpClamp(0.0f, 1.0f, dt / *(const float*)(pL + 0x4bc)) * alpha;
+            else
+            {
+                a = alpha;
+                const float end = *(const float*)(*(const uint8_t* const*)(pL + 0x78) + 0x10c);
+                if (dt > end - *(const float*)(pL + 0x4c0))
+                {
+                    if (*(pObj + 0x25c0) == 0)
+                    {
+                        alignas(16) uint8_t info[0x220];
+                        sub_07033f0(info, 0x120fcc0f, 0);
+                        sub_0a80bb0((Unk_ProcessSpawnInfo*)info, NULL);
+                        *(pObj + 0x25c0) = 1;
+                    }
+                    const float q = *(const float*)(*(const uint8_t* const*)(pL + 0x78) + 0x10c);
+                    const float start = q - *(const float*)(pL + 0x4c0);
+                    const float r = (dt - start) / (q - start);
+                    const float rise = *(const float*)(pL + 0x458);
+                    const float rr = Hinv_Min(Hinv_Max(r, 0.0f), 1.0f);
+                    const float fade = Hinv_Min(Hinv_Max(rr * 0.0f + (1.0f - rr), 0.0f), 1.0f);
+                    const float lift = Hinv_Min(Hinv_Max(rise * rr + (1.0f - rr) * 0.0f, Hinv_Min(0.0f, rise)),
+                                                Hinv_Max(0.0f, rise));
+                    a = fade * alpha;
+                    pos.y = pos.y + lift;
+                }
+            }
+            const int32_t n0 = *(const int16_t*)(pObj + 0x25b4);
+            sub_0af5c70((const Unk_NdHudTextBox*)(pL + 0x45c), &pos, a, "+%d", n0 < 0 ? -n0 : n0);
+            const char* s = sub_0be50f0(&g_1a89460, *(const uint32_t*)(pObj + 0x25bc));
+            sub_0af5c70((const Unk_NdHudTextBox*)(pL + 0x48c), &pos, a, s, s);
+            pos.x = *(const float*)(pL + 0x4c4) + pos.x;
+            pos.y = *(const float*)(pL + 0x4c8) + pos.y;
+            const int32_t n1 = *(const int16_t*)(pObj + 0x25b6);
+            if (n1 > 0)
+            {
+                sub_0af5c70((const Unk_NdHudTextBox*)(pL + 0x45c), &pos, a, "+%d", n1);
+                const char* s1 = sub_0be50f0(&g_1a89460, 0x2b49262e);
+                sub_0af5c70((const Unk_NdHudTextBox*)(pL + 0x48c), &pos, a, s1, s1);
+                pos.x = *(const float*)(pL + 0x4c4) + pos.x;
+                pos.y = *(const float*)(pL + 0x4c8) + pos.y;
+            }
+            if (*(const uint16_t*)(pObj + 0x25b8) != *(const uint16_t*)(pObj + 0x25b4))
+            {
+                const int32_t d = *(const int16_t*)(pObj + 0x25b8) - *(const int16_t*)(pObj + 0x25b4);
+                sub_0af5c70((const Unk_NdHudTextBox*)(pL + 0x45c), &pos, a, "+%d", d < 0 ? -d : d);
+                const char* s2 = sub_0be50f0(&g_1a89460, 0x024bb4d0);
+                sub_0af5c70((const Unk_NdHudTextBox*)(pL + 0x48c), &pos, a, s2, s2);
+            }
+        }
+    }
+
+    // Pickup panel P = L +0x5c8.
+    if (*(const uint32_t*)(pObj + 0x25f8) != 0)
+    {
+        const uint8_t* pP = *(const uint8_t* const*)(pL + 0x5c8);
+        if (sub_0af9d10(&state, (void*)(pP + 0x10), NULL))
+        {
+            Unk_HudVec2 pos = *(const Unk_HudVec2*)(pP + 8);
+            const float t = (float)*(const int32_t*)((const uint8_t*)g_156a480 + 0xa0) / 300.0f -
+                            *(const float*)(pObj + 0x261c);
+            const float tIn = *(const float*)(pP + 0x30);
+            float dx, s, m, e, g;
+            if (tIn > t)
+            {
+                dx = Hinv_LerpClamp(0.0f, 256.0f, t / tIn);
+                s = 1.0f; m = 0.0f; e = 1.0f; g = 0.0f;
+            }
+            else if (tIn + *(const float*)(pP + 0x34) > t)
+            {
+                const float u = t - tIn;
+                const float tFade = *(const float*)(pP + 0x3c);
+                if (tFade > u)
+                {
+                    m = Hinv_LerpClamp(0.0f, 1.0f, u / tFade);
+                    dx = 256.0f; s = 1.0f; e = 1.0f; g = 0.0f;
+                }
+                else
+                {
+                    const float big = *(const float*)(pP + 0x40);
+                    if (*(pObj + 0x2624) == 0)
+                    {
+                        *(pObj + 0x2624) = 1;
+                        alignas(16) uint8_t info[0x220];
+                        sub_07033f0(info, *(const uint32_t*)(pP + 4), 0);
+                        sub_0a80bb0((Unk_ProcessSpawnInfo*)info, NULL);
+                    }
+                    const float v = u - *(const float*)(pP + 0x3c);
+                    const float tUp = *(const float*)(pP + 0x44);
+                    if (tUp > v)
+                        s = Hinv_LerpClamp(1.0f, big, v / tUp);
+                    else
+                        s = Hinv_LerpClamp(big, 1.0f, (v - tUp) / ((tUp + *(const float*)(pP + 0x48)) - tUp));
+                    g = Hinv_LerpClamp(1.0f, 0.0f, v / *(const float*)(pP + 0x4c));
+                    e = Hinv_LerpClamp(big, *(const float*)(pP + 0x50), -(g + -1.0f));
+                    dx = 256.0f; m = 1.0f;
+                }
+            }
+            else if (*(const float*)(pP + 0x38) + (tIn + *(const float*)(pP + 0x34)) > t)
+            {
+                dx = Hinv_LerpClamp(256.0f, 0.0f, (t - (tIn + *(const float*)(pP + 0x34))) / *(const float*)(pP + 0x38));
+                s = 1.0f; m = 1.0f; e = 1.0f; g = 0.0f;
+            }
+            else
+            {
+                *(uint32_t*)(pObj + 0x25f8) = 0;
+                dx = 0.0f; s = 1.0f; m = 1.0f; e = 1.0f; g = 0.0f;
+            }
+
+            Unk_Vec4f c = color;
+            pos.x = dx + pos.x;
+            {
+                const Unk_HudVec2 p0 = {pos.x + *(const float*)(pP + 0x28), pos.y + *(const float*)(pP + 0x2c)};
+                const Unk_HudVec2 p1 = {*(const float*)(pP + 0x20) + p0.x, *(const float*)(pP + 0x24) + p0.y};
+                Unk_HudQuad quad;
+                sub_0af8000(&quad, &p0, &p1, &c, &c, &uv0, &uv1, &white);
+                sub_0af9970(&state, &quad, 1.0f);
+                sub_0af9ab0(&state, false);
+            }
+            char buf[0x40];
+            sub_0be5380(&g_1a89460, buf, 0x40, 0x0a7c9d53, *(const int16_t*)(pObj + 0x25f4), 0);
+            const char* pName = sub_0be50f0(&g_1a89460, 0x1c36164c);
+            const float cx = *(const float*)(pP + 0x94);
+            const float cy = *(const float*)(pP + 0x98);
+            Unk_NdHudTextBox box;
+            const float am = alpha * m;
+            Hinv_ScaleBox(&box, pP + 0x64, cx, cy, s);
+            sub_0af5c70(&box, &pos, am, buf);
+            Hinv_ScaleBox(&box, pP + 0x94, cx, cy, s);
+            sub_0af5c70(&box, &pos, am, pName);
+            if (g != 0.0f)
+            {
+                const float ag = g * alpha;
+                Hinv_ScaleBox(&box, pP + 0x64, cx, cy, e);
+                sub_0af5c70(&box, &pos, ag, buf);
+                Hinv_ScaleBox(&box, pP + 0x94, cx, cy, e);
+                sub_0af5c70(&box, &pos, ag, pName);
+            }
+
+            const uint32_t icon = *(const uint32_t*)(pObj + 0x25f8);
+            if (icon != 0)
+            {
+                // Aspect (height / width) of the icon's texture, -1 without one [V 0x6345c5..0x63464a].
+                void* pTex = Hinv_IconTex(icon);
+                float aspect = -1.0f;
+                if (pTex != NULL)
+                {
+                    void** pH = (void**)sub_0409f40(pTex);
+                    if (pH != NULL)
+                    {
+                        void* const* ppTex = pH[0] != NULL ? pH : pH + 1;
+                        if (sub_0b3fa80(ppTex)->m_width != 0)
+                            aspect = (float)sub_0b3fa80(pH[0] != NULL ? pH : pH + 1)->m_height /
+                                     (float)sub_0b3fa80(pH[0] != NULL ? pH : pH + 1)->m_width;
+                    }
+                }
+                for (int pass = 0; pass < 2; ++pass)   // INFERRED loop: two copies in the image
+                {
+                    const float sc = pass == 0 ? s : e;
+                    const Unk_HudRect* pSrc = (const Unk_HudRect*)(pP + 0x54);
+                    float w = pSrc->m_w, hh = pSrc->m_h, x = pSrc->m_x, yy = pSrc->m_y;
+                    if (aspect > 0.0f)
+                    {
+                        hh = aspect * pSrc->m_w;
+                        yy = (pSrc->m_w * 0.5f + *(const float*)(pP + 0x60)) - hh * 0.5f;
+                    }
+                    // The image copies +0x54..+0x5f first and then overwrites all four words; the
+                    // texcoord corners of the rect are not written [V 0x6346ec..0x63474a].
+                    Unk_HudRect rect;
+                    rect.m_x = cx + sc * (x - cx);
+                    rect.m_y = cy + sc * (yy - cy);
+                    rect.m_w = sc * w;
+                    rect.m_h = sc * hh;
+                    if (!sub_0af9ce0(&state, pTex, NULL, NULL))
+                    {
+                        if (pass == 1)
+                            break;
+                        continue;
+                    }
+                    const float a = pass == 0 ? m : g * alpha;
+                    const Unk_Vec4f c2 = {{1.0f * c.m[0], 1.0f * c.m[1], 1.0f * c.m[2], a * c.m[3]}};
+                    Unk_HudQuad quad;
+                    sub_0af8210(&quad, &rect, &pos, &c2, (const Unk_HudVec2*)(pObj + 0x260c),
+                                (const Unk_HudVec2*)(pObj + 0x2614), &white);
+                    sub_0af9970(&state, &quad, 1.0f);
+                    sub_0af9ab0(&state, false);
+                }
+            }
+        }
+    }
+
+    // Second panel P = L +0x5d0.
+    if (*(const uint32_t*)(pObj + 0x2634) == 0)
+        return;
+    if (*(const uint32_t*)(pObj + 0x25f8) != 0)
+    {
+        *(float*)(pObj + 0x2630) = (float)*(const int32_t*)((const uint8_t*)g_156a480 + 0xa0) / 300.0f;
+        return;
+    }
+    const uint8_t* pP = *(const uint8_t* const*)(pL + 0x5d0);
+    Unk_HudVec2 pos = *(const Unk_HudVec2*)(pP + 4);
+    float s, e, m, g;
+    if (sub_0af9d10(&state, (void*)(pP + 0xc), NULL))
+    {
+        const float t = (float)*(const int32_t*)((const uint8_t*)g_156a480 + 0xa0) / 300.0f -
+                        *(const float*)(pObj + 0x2630);
+        const float out = -*(const float*)(pP + 0x1c);
+        float dx;
+        const float tIn = *(const float*)(pP + 0x2c) + 1.5f;
+        if (1.5f > t)
+        {
+            g = 0.0f; e = 1.0f; s = 1.0f; m = 0.0f; dx = 0.0f;
+        }
+        else if (tIn > t)
+        {
+            e = 1.0f; s = 1.0f;
+            dx = Hinv_LerpClamp(0.0f, out, (t + -1.5f) / *(const float*)(pP + 0x2c));
+            g = 0.0f; m = 0.0f;
+        }
+        else if (tIn + *(const float*)(pP + 0x30) > t)
+        {
+            const float u = t - tIn;
+            dx = out;
+            if (*(const float*)(pP + 0x38) > u)
+            {
+                e = 1.0f; s = 1.0f;
+                m = Hinv_LerpClamp(0.0f, 1.0f, u / *(const float*)(pP + 0x38));
+                g = 0.0f;
+            }
+            else
+            {
+                const float big = *(const float*)(pP + 0x3c);
+                if (*(pObj + 0x2640) == 0)
+                {
+                    *(pObj + 0x2640) = 1;
+                    alignas(16) uint8_t info[0x220];
+                    sub_07033f0(info, *(const uint32_t*)pP, 0);
+                    sub_0a80bb0((Unk_ProcessSpawnInfo*)info, NULL);
+                }
+                const float v = u - *(const float*)(pP + 0x38);
+                const float tUp = *(const float*)(pP + 0x40);
+                if (tUp > v)
+                    s = Hinv_LerpClamp(1.0f, big, v / tUp);
+                else
+                    s = Hinv_LerpClamp(big, 1.0f, (v - tUp) / ((tUp + *(const float*)(pP + 0x44)) - tUp));
+                m = 1.0f;
+                g = Hinv_LerpClamp(1.0f, 0.0f, v / *(const float*)(pP + 0x48));
+                e = Hinv_LerpClamp(big, *(const float*)(pP + 0x4c), -(g + -1.0f));
+            }
+        }
+        else if (*(const float*)(pP + 0x34) + (tIn + *(const float*)(pP + 0x30)) > t)
+        {
+            dx = Hinv_LerpClamp(out, 0.0f, (t - (tIn + *(const float*)(pP + 0x30))) / *(const float*)(pP + 0x34));
+            e = 1.0f; s = 1.0f; m = 1.0f; g = 0.0f;
+        }
+        else
+        {
+            *(uint32_t*)(pObj + 0x2634) = 0;
+            g = 0.0f; e = 1.0f; s = 1.0f; dx = 0.0f; m = 1.0f;
+        }
+        Unk_Vec4f c = color;
+        pos.x = dx + pos.x;
+        const Unk_HudVec2 p0 = {pos.x + *(const float*)(pP + 0x24), pos.y + *(const float*)(pP + 0x28)};
+        const Unk_HudVec2 p1 = {*(const float*)(pP + 0x1c) + p0.x, *(const float*)(pP + 0x20) + p0.y};
+        const Unk_HudVec2 mirror0 = {1.0f, 0.0f};   // u mirrored [V 0x634e81..0x634e9f]
+        const Unk_HudVec2 mirror1 = {0.0f, 1.0f};
+        Unk_HudQuad quad;
+        sub_0af8000(&quad, &p0, &p1, &c, &c, &mirror0, &mirror1, &white);
+        sub_0af9970(&state, &quad, 1.0f);
+        sub_0af9ab0(&state, false);
+    }
+    else
+    {
+        g = 0.0f; e = 1.0f; s = 1.0f; m = 1.0f;
+    }
+
+    char out[0x40];   // INFERRED size: the frame slot is shared with other locals
+    const int32_t num = *(const int16_t*)(pObj + 0x262c);
+    {
+        char buf[0x40];
+        if (num > 0)
+        {
+            sub_0be5380(&g_1a89460, buf, 0x40, 0x805bb31f, num, 0);
+            sprintf(out, "%s %s", buf, sub_0be50f0(&g_1a89460, 0xb7b80f7e));
+        }
+        else
+        {
+            const int32_t have = *(const int16_t*)(pObj + 0x2628);
+            const int32_t total = *(const int16_t*)(pObj + 0x262a);
+            sprintf(out, "%d/%d %s", have, total, sub_0be50f0(&g_1a89460, *(const uint32_t*)(pObj + 0x2638)));
+        }
+    }
+    const char* pName = sub_0be50f0(&g_1a89460, *(const uint32_t*)(pObj + 0x2634));
+    const float cx = *(const float*)(pP + 0x90);
+    const float cy = *(const float*)(pP + 0x94);
+    Unk_NdHudTextBox box;
+    Hinv_ScaleBox(&box, pP + 0x60, cx, cy, s);
+    sub_0af5c70(&box, &pos, alpha, pName);
+    Hinv_ScaleBox(&box, pP + 0x90, cx, cy, s);
+    sub_0af5c70(&box, &pos, alpha * m, out);
+    if (g != 0.0f)
+    {
+        const float ag = g * alpha;
+        Hinv_ScaleBox(&box, pP + 0x60, cx, cy, e);
+        sub_0af5c70(&box, &pos, ag, pName);
+        Hinv_ScaleBox(&box, pP + 0x90, cx, cy, e);
+        sub_0af5c70(&box, &pos, ag, out);
+    }
+
+    const uint32_t icon = *(const uint32_t*)(pObj + 0x263c);
+    if (icon == 0)
+        return;
+    const Unk_HudRect* pSrc = (const Unk_HudRect*)(pP + 0x50);
+    Unk_HudRect rect;
+    rect.m_x = cx + s * (pSrc->m_x - cx);
+    rect.m_y = cy + s * (pSrc->m_y - cy);
+    rect.m_w = s * pSrc->m_w;
+    rect.m_h = s * pSrc->m_h;
+    void* pTex = Hinv_IconTex(icon);
+    if (sub_0af9ce0(&state, pTex, NULL, NULL))
+    {
+        const Unk_Vec4f c2 = {{1.0f * color.m[0], 1.0f * color.m[1], 1.0f * color.m[2], m * color.m[3]}};
+        Unk_HudQuad quad;
+        sub_0af8210(&quad, &rect, &pos, &c2, &uv0, &uv1, &white);
+        sub_0af9970(&state, &quad, 1.0f);
+        sub_0af9ab0(&state, false);
+    }
+    rect.m_x = cx + e * (pSrc->m_x - cx);
+    rect.m_y = cy + e * (pSrc->m_y - cy);
+    rect.m_w = e * pSrc->m_w;
+    rect.m_h = e * pSrc->m_h;
+    if (!sub_0af9ce0(&state, pTex, NULL, NULL))
+        return;
+    const Unk_Vec4f c3 = {{1.0f * color.m[0], 1.0f * color.m[1], 1.0f * color.m[2], (g * alpha) * color.m[3]}};
+    Unk_HudQuad quad;
+    sub_0af8210(&quad, &rect, &pos, &c3, &uv0, &uv1, &white);
+    sub_0af9970(&state, &quad, 1.0f);
+    sub_0af9ab0(&state, false);
 }
 
 // @func 0x006355d0
@@ -1841,6 +4067,441 @@ void sub_0637930(void* a0, void* a1, const void* pLayout, const uint8_t* pObj, b
             sub_0635650(a0, a1, pLayout, pRec, flag, (float)(int64_t)i + x0, a, b, (float)count + x0);
         }
     }
+}
+
+// ---- render-66: helpers of 0x637a90 (inlined in the image) ----
+// Hinv_FindEntry: defined with the helpers of 0x62eb40.
+// Record of the player object for an id: 0x7cc60e5d is the record at obj +0x128, any other id is
+// searched among the obj +0x5b0 records (0x2c bytes) at obj +0x2f0 [V 0x638e60..0x638eae].
+static inline const uint8_t* Hinv_FindRec(const uint8_t* pObj, uint32_t id)
+{
+    if (id == 0x7cc60e5d)
+        return pObj + 0x128;
+    const uint8_t* pRec = pObj + 0x2f0;
+    for (uint32_t j = 0; j < *(const uint32_t*)(pObj + 0x5b0); ++j, pRec += 0x2c)
+        if (*(const uint32_t*)pRec == id)
+            return pRec;
+    return NULL;
+}
+// True when one id of the list (count +0, u32 ids at *(+8)) is 0x7cc60e5d or matches a record at
+// obj +0x2f0 [V 0x637b74..0x637bd3, 0x637bd6..0x637c49].
+static inline bool Hinv_ListHasRec(const uint32_t* pList, const uint8_t* pObj)
+{
+    for (uint64_t i = 0; i < *pList; ++i) {
+        const uint32_t id = (*(const uint32_t* const*)(pList + 2))[i];
+        if (id == 0x7cc60e5d)
+            return true;
+        const uint8_t* pRec = pObj + 0x2f0;
+        for (uint32_t j = 0; j < *(const uint32_t*)(pObj + 0x5b0); ++j, pRec += 0x2c)
+            if (*(const uint32_t*)pRec == id)
+                return true;
+    }
+    return false;
+}
+// Offset of slot `slot` of the layout L (0..3 fixed offsets; otherwise by the signed index sub,
+// stepping L +0x260 from L +0x280 (sub > 0) or L +0x278 (sub < 0)); false for sub 0
+// [V jump tables 0x10fd948 / 0x10fd958, 0x637e9c..0x637ed3, 0x639802, 0x639a32].
+static inline bool Hinv_SlotOffset(const uint8_t* pL, uint32_t slot, int32_t sub, Unk_HudVec2* pOut)
+{
+    const Unk_HudVec2* p258 = (const Unk_HudVec2*)(pL + 0x258);
+    const Unk_HudVec2* p260 = (const Unk_HudVec2*)(pL + 0x260);
+    const Unk_HudVec2* p268 = (const Unk_HudVec2*)(pL + 0x268);
+    const Unk_HudVec2* p270 = (const Unk_HudVec2*)(pL + 0x270);
+    switch (slot) {
+    case 0:
+        *pOut = *p268;
+        return true;
+    case 1:
+        pOut->x = p268->x + p258->x;
+        pOut->y = p268->y + p258->y;
+        return true;
+    case 2:
+        *pOut = *p270;
+        return true;
+    case 3:
+        pOut->x = p270->x - p258->x;
+        pOut->y = p270->y - p258->y;
+        return true;
+    default:
+        if (sub > 0) {
+            const float f = (float)(sub - 1);
+            pOut->x = f * p260->x + ((const Unk_HudVec2*)(pL + 0x280))->x;
+            pOut->y = f * p260->y + ((const Unk_HudVec2*)(pL + 0x280))->y;
+            return true;
+        }
+        if (sub < 0) {
+            const float f = (float)(sub + 1);
+            pOut->x = f * p260->x + ((const Unk_HudVec2*)(pL + 0x278))->x;
+            pOut->y = f * p260->y + ((const Unk_HudVec2*)(pL + 0x278))->y;
+            return true;
+        }
+        pOut->x = 0.0f;
+        pOut->y = 0.0f;
+        return false;
+    }
+}
+// Icon of a layout entry fitted into *pBox (uniform scale min(w / entry +0x44, h / entry +0x48)),
+// centred on *pPos (which is moved to the quad's corner), rotated by entry +0x98 degrees about its
+// centre, texture entry +0x30 [V 0x6388db..0x638a15; three more copies].
+static inline void Hinv_DrawFitIcon(Unk_HudQuadState* pState, const uint8_t* pEntry, Unk_HudVec2* pPos,
+                                    const Unk_HudVec2* pBox, const Unk_Vec4f* pCol)
+{
+    const Unk_HudVec2 size = *(const Unk_HudVec2*)(pEntry + 0x44);
+    const float s = Hinv_Min(pBox->x / size.x, pBox->y / size.y);
+    Unk_HudVec2 sz;
+    sz.x = size.x * s;
+    sz.y = size.y * s;
+    pPos->x = pPos->x - sz.x * 0.5f;
+    pPos->y = pPos->y - sz.y * 0.5f;
+    Unk_HudVec2 p1;
+    p1.x = sz.x + pPos->x;
+    p1.y = sz.y + pPos->y;
+    const Unk_HudVec2 uv0 = {0.0f, 0.0f};
+    const Unk_HudVec2 uv1 = {1.0f, 1.0f};
+    const Unk_Vec4f white = {{1.0f, 1.0f, 1.0f, 1.0f}};   // rodata 0x10fd8e0
+    Unk_HudQuad quad;
+    sub_0af8000(&quad, pPos, &p1, pCol, pCol, &uv0, &uv1, &white);
+    Unk_HudVec2 centre;
+    centre.x = (pPos->x + p1.x) * 0.5f;
+    centre.y = (pPos->y + p1.y) * 0.5f;
+    sub_0af8420(&quad, &centre, 6.2831855f * *(const float*)(pEntry + 0x98) / 360.0f);
+    sub_0af9630(pState, sub_0af6720(*(const char* const*)(pEntry + 0x30), 0), &quad);
+}
+
+// @func 0x00637a90
+// Unk_14c80a8 +0x18 (this is not read).  G = LookupPointer(0x9353ed16), entry layout G +0x28,
+// L = G +0x50, obj = g_15ffd00 +0x568; alpha = obj +0x5d0 times the HUD alpha table entry, colA =
+// (1, 1, 1, alpha).  Lists A / B are LookupPointer(0xa5534057 / 0x8152fdd8) in network games
+// (g_15dee08 +0x32), else (0x2dc22ab2 / 0x41c3490e).
+//  * Frame (L +8): four quarters of rect L +0x18 about L, rotated by 0, pi/2, pi, 3 pi/2, each in
+//    colour colA * L +0x38 when lit (list A has a record and obj +0x5d4 < 0; obj +0x20; list B
+//    likewise; obj +0x78) or colA * L +0x48.
+//  * Selected slot obj +0x12d0 (sub-index obj +0x12d4, see Hinv_SlotOffset): four highlight quads
+//    L +0x58 .. +0x148 lerped by obj +0x5cc, second colour (v, v, v, 1) with v = obj +0x5cc.
+//  * Slots 0..3: the slot record obj + i * 0x2c (id +0x20, count +0x28) as a "%d" count and a fitted
+//    icon; on the selected slot while obj +0x5d4 >= 0, a scrolling carousel of the records of
+//    obj +0x21a8 (count +0x24a8; slots 2, 3: +0x2328 / +0x24ac), 0x30 bytes each, whose +0x2c is
+//    negative or the slot.  Slots whose bit is set in g_15f5110 +0x324 are dimmed by 0.4.
+//  * While obj +0x5d4 < 0: the records of lists A and B (A to the left from L +0x278, B to the right
+//    from L +0x280), then for the 3 first of each a marker L +0x298 when the record's +0x14 is set,
+//    with caption 0x1dc8558d on the current one unless stat 0x5245fa93 of g_15eed78 is at least 3.
+void Unk_14c80a8::Draw(void* pBatch)
+{
+    Unk_HudQuadState state;
+    state.m_batch = pBatch;
+    *(uint64_t*)state.pad_08 = 0;
+    sub_0af8800(&state.m_textures, NULL, NULL, NULL, NULL);
+
+    const uint8_t* pG = (const uint8_t*)LookupPointer(0x9353ed16);
+    const uint8_t* pLayout = *(const uint8_t* const*)(pG + 0x28);
+    const uint8_t* pL = *(const uint8_t* const*)(pG + 0x50);
+    const uint8_t* pObj = *(const uint8_t* const*)((const uint8_t*)g_15ffd00 + 0x568);
+    // g_1526220 is declared as one float; the image indexes a float table there.
+    const float alpha = *(const float*)(pObj + 0x5d0) *
+                        (&g_1526220)[*(const uint32_t*)((const uint8_t*)g_15ffd00 + 0x508)];
+    const Unk_Vec4f colA = {{1.0f, 1.0f, 1.0f, alpha}};
+    const uint32_t* pListA = (const uint32_t*)LookupPointer(g_15dee08[0x32] != 0 ? 0xa5534057 : 0x2dc22ab2);
+    const uint32_t* pListB = (const uint32_t*)LookupPointer(g_15dee08[0x32] != 0 ? 0x8152fdd8 : 0x41c3490e);
+    const bool hasA = Hinv_ListHasRec(pListA, pObj);
+    const bool hasB = Hinv_ListHasRec(pListB, pObj);
+    const Unk_HudVec2* pL0 = (const Unk_HudVec2*)pL;
+    const Unk_HudVec2* pStep = (const Unk_HudVec2*)(pL + 0x260);
+    const Unk_Vec4f white = {{1.0f, 1.0f, 1.0f, 1.0f}};   // rodata 0x10fd8e0
+
+    // Frame quarters.
+    const uint32_t lit1 = *(const uint32_t*)(pObj + 0x20);
+    const uint32_t lit3 = *(const uint32_t*)(pObj + 0x78);
+    const int32_t cur = *(const int32_t*)(pObj + 0x5d4);
+    if (sub_0af9d10(&state, (void*)(pL + 8), NULL)) {
+        Unk_Vec4f on, off;
+        Hinv_Mul4(&on, &colA, (const Unk_Vec4f*)(pL + 0x38));
+        Hinv_Mul4(&off, &colA, (const Unk_Vec4f*)(pL + 0x48));
+        const Unk_HudRect* pRect = (const Unk_HudRect*)(pL + 0x18);
+        Unk_HudQuad quad;
+        sub_0af8100(&quad, pRect, pL0, hasA && cur < 0 ? &on : &off, &white);
+        sub_0af9970(&state, &quad, 1.0f);
+        sub_0af8100(&quad, pRect, pL0, lit1 != 0 ? &on : &off, &white);
+        sub_0af8420(&quad, pL0, 1.5707964f);
+        sub_0af9970(&state, &quad, 1.0f);
+        sub_0af8100(&quad, pRect, pL0, hasB && cur < 0 ? &on : &off, &white);
+        sub_0af8420(&quad, pL0, 3.1415927f);
+        sub_0af9970(&state, &quad, 1.0f);
+        sub_0af8100(&quad, pRect, pL0, lit3 != 0 ? &on : &off, &white);
+        sub_0af8420(&quad, pL0, 4.712389f);
+        sub_0af9970(&state, &quad, 1.0f);
+        sub_0af9ab0(&state, false);
+    }
+
+    // Highlight of the selected slot.
+    const uint32_t sel = *(const uint32_t*)(pObj + 0x12d0);
+    Unk_HudVec2 selOff;
+    const bool hasSel = Hinv_SlotOffset(pL, sel, *(const int32_t*)(pObj + 0x12d4), &selOff);
+    const float v = *(const float*)(pObj + 0x5cc);
+    const Unk_Vec4f colV = {{v, v, v, 1.0f}};
+    if (hasSel) {
+        Unk_HudVec2 pos;
+        pos.x = selOff.x + pL0->x;
+        pos.y = selOff.y + pL0->y;
+        for (int n = 0; n < 4; ++n) {   // INFERRED loop: four unrolled copies (stride 0x50)
+            const uint8_t* pP = pL + 0x58 + n * 0x50;
+            if (!sub_0af9d10(&state, (void*)pP, NULL))
+                continue;
+            const Unk_NdHudLerp20 r = sub_0af7cb0((const Unk_NdHudLerp20*)(pP + 0x10),
+                                                  (const Unk_NdHudLerp20*)(pP + 0x30), *(const float*)(pObj + 0x5cc));
+            Unk_Vec4f col;
+            Hinv_Mul4(&col, &colA, &r.m_color);
+            Unk_HudVec2 p0;
+            p0.x = r.m_pairs[1].x + pos.x;
+            p0.y = r.m_pairs[1].y + pos.y;
+            Unk_HudVec2 p1;
+            p1.x = r.m_pairs[0].x + p0.x;
+            p1.y = r.m_pairs[0].y + p0.y;
+            const Unk_HudVec2 uv0 = {0.0f, 0.0f};
+            const Unk_HudVec2 uv1 = {1.0f, 1.0f};
+            Unk_HudQuad quad;
+            sub_0af8000(&quad, &p0, &p1, &col, &col, &uv0, &uv1, &colV);
+            sub_0af9970(&state, &quad, 1.0f);
+            sub_0af9ab0(&state, false);
+        }
+    }
+
+    // Slots 0..3.
+    const uint32_t* pCount = (const uint32_t*)(pObj + ((int32_t)sel < 2 ? 0x24a8 : 0x24ac));
+    const uint8_t* pArr = pObj + ((int32_t)sel < 2 ? 0x21a8 : 0x2328);
+    const uint32_t selMask = 1u << (sel & 31);
+    const Unk_Vec4f* pColFull = (const Unk_Vec4f*)(pL + 0x1e8);
+    const Unk_Vec4f* pColEmpty = (const Unk_Vec4f*)(pL + 0x1d8);
+    const Unk_NdHudTextBox* pBoxFull = (const Unk_NdHudTextBox*)(pL + 0x1f8);
+    const Unk_NdHudTextBox* pBoxEmpty = (const Unk_NdHudTextBox*)(pL + 0x228);
+    const Unk_NdHudLerp20* pFitA = (const Unk_NdHudLerp20*)(pL + 0x198);
+    const Unk_NdHudLerp20* pFitB = (const Unk_NdHudLerp20*)(pL + 0x1b8);
+    const Unk_NdHudTextBox* pNoteBox = (const Unk_NdHudTextBox*)(pL + (sel < 2 ? 0x2e8 : 0x2b8));
+    const Unk_Vec4f dim = {{0.4f, 0.4f, 0.4f, 0.4f}};   // rodata 0x10fd8f0
+    for (uint64_t i = 0; i < 4; ++i) {
+        Unk_HudVec2 off;
+        Hinv_SlotOffset(pL, (uint32_t)i, 0, &off);
+        if (i == sel && *(const int32_t*)(pObj + 0x5d4) >= 0) {
+            // Carousel of the records that fit this slot; curPos is the list position of record
+            // obj +0x5d4 (0 when it does not fit).
+            const int64_t curRec = *(const int32_t*)(pObj + 0x5d4);
+            const uint8_t* list[8];   // INFERRED: 8 entries (the stack slot ends at the next local)
+            int32_t n = 0;
+            int32_t curPos = 0;
+            const uint8_t* pE = pArr;
+            for (uint32_t k = 0; k < *pCount; ++k, pE += 0x30) {
+                const int32_t s = *(const int32_t*)(pE + 0x2c);
+                if (s < 0 || s == (int32_t)sel) {
+                    if ((int64_t)k == curRec)
+                        curPos = n;
+                    list[n++] = pE;
+                }
+            }
+            const int32_t half = n / 2;
+            int32_t first = -half;
+            int32_t last = n - half - 1;
+            const int32_t timer = *(const int32_t*)((const uint8_t*)g_156a480 + 0xa0);
+            float u = (float)(timer - *(const int32_t*)(pObj + 0x5d8)) / 300.0f / *(const float*)(pL + 0x358);
+            u = Hinv_Min(Hinv_Max(u, 0.0f), 1.0f);
+            u = u * 0.0f + (1.0f - u);
+            u = Hinv_Min(Hinv_Max(u, 0.0f), 1.0f);
+            const int32_t dir = *(const int32_t*)(pObj + 0x5e0);
+            if (u > 0.0f) {
+                if (dir > 0)
+                    first -= 1;
+                else
+                    last += 1;
+            }
+            if (first <= last) {
+                const float sh = (float)dir * u;
+                Unk_HudVec2 shift;
+                shift.x = pStep->x * sh;
+                shift.y = pStep->y * sh;
+                float f = (float)(timer - *(const int32_t*)(pObj + 0x5dc)) / 300.0f * 4.0f;
+                f = Hinv_Min(Hinv_Max(f, 0.0f), 1.0f);
+                f = f + (1.0f - f) * 0.0f;
+                f = Hinv_Min(Hinv_Max(f, 0.0f), 1.0f);
+                const Unk_Vec4f fade = {{1.0f, 1.0f, 1.0f, f}};
+                Unk_Vec4f cA;
+                Hinv_Mul4(&cA, &fade, (const Unk_Vec4f*)(pL + 0x348));
+                for (int32_t j = first; j <= last; ++j) {
+                    const uint8_t* pRec = list[(curPos + n + j) % n];
+                    const uint32_t id = *(const uint32_t*)pRec;
+                    const int32_t cnt = *(const int32_t*)(pRec + 4);
+                    Unk_Vec4f col;
+                    Hinv_Mul4(&col, &colA, cnt > 0 ? pColFull : pColEmpty);
+                    float w = 1.0f - u;
+                    if (j != 0)
+                        w = dir + j == 0 ? u : 0.0f;
+                    for (int c = 0; c < 4; ++c)
+                        col.m[c] = col.m[c] * (cA.m[c] + (1.0f - cA.m[c]) * w);
+                    if (u > 0.0f) {
+                        if (dir > 0) {
+                            if (j == first)
+                                col.m[3] = col.m[3] * u;
+                            else if (j == last)
+                                col.m[3] = col.m[3] * (1.0f - u);
+                        } else {
+                            if (j == first)
+                                col.m[3] = col.m[3] * (1.0f - u);
+                            else if (j == last)
+                                col.m[3] = col.m[3] * u;
+                        }
+                    }
+                    if (*(const uint32_t*)(g_15f5110 + 0x324) & selMask)
+                        Hinv_Mul4(&col, &col, &dim);
+                    Unk_HudVec2 pos;
+                    pos.x = ((shift.x + off.x) + (float)j * pStep->x) + pL0->x;
+                    pos.y = ((shift.y + off.y) + (float)j * pStep->y) + pL0->y;
+                    const uint8_t* pEntry = Hinv_FindEntry(pLayout, id);
+                    if (pEntry == NULL)
+                        continue;
+                    sub_0af5c70(cnt > 0 ? pBoxFull : pBoxEmpty, &pos, col.m[3], "%d", cnt);
+                    const Unk_NdHudLerp20 r = sub_0af7cb0(pFitA, pFitB, j != 0 ? 1.0f : u);
+                    Hinv_DrawFitIcon(&state, pEntry, &pos, &r.m_pairs[0], &col);
+                }
+            }
+            g_181e640 = false;
+        } else {
+            const uint8_t* pRec = pObj + i * 0x2c;
+            const int32_t cnt = *(const int32_t*)(pRec + 0x28);
+            const uint32_t id = *(const uint32_t*)(pRec + 0x20);
+            Unk_Vec4f col;
+            Hinv_Mul4(&col, &colA, cnt > 0 ? pColFull : pColEmpty);
+            if ((*(const uint32_t*)(g_15f5110 + 0x324) >> i) & 1)
+                Hinv_Mul4(&col, &col, &dim);
+            Unk_HudVec2 pos;
+            pos.x = off.x + pL0->x;
+            pos.y = off.y + pL0->y;
+            if (i == sel && *pCount != 0) {
+                // Note when one of the slot's records has a negative +0x2c.
+                bool neg = false;
+                const uint32_t total = *pCount;
+                for (uint64_t k = 0; k < total; ++k) {
+                    if (*(const int32_t*)(pArr + k * 0x30 + 0x2c) < 0) {
+                        neg = true;
+                        break;
+                    }
+                }
+                if (neg) {
+                    const char* s = sub_0be50f0(&g_1a89460, 0x9b1e05bb);
+                    sub_0af5c70(pNoteBox, &pos, alpha, s, s);
+                }
+            }
+            const uint8_t* pEntry = Hinv_FindEntry(pLayout, id);
+            if (pEntry != NULL) {
+                sub_0af5c70(cnt > 0 ? pBoxFull : pBoxEmpty, &pos, alpha, "%d", cnt);
+                const float t = *(const uint32_t*)(pObj + 0x12d0) == i ? *(const float*)(pObj + 0x5cc) : 1.0f;
+                const Unk_NdHudLerp20 r = sub_0af7cb0(pFitA, pFitB, t);
+                Hinv_DrawFitIcon(&state, pEntry, &pos, &r.m_pairs[0], &col);
+            }
+        }
+    }
+
+    if (*(const int32_t*)(pObj + 0x5d4) >= 0)
+        return;
+
+    // Records of lists A and B.  Both are indexed by k up to list A's count (as in the image).
+    uint8_t maskA = 0;
+    uint8_t maskB = 0;
+    for (uint32_t k = 0; k < *pListA; ++k) {
+        const uint8_t* pRec;
+        const uint8_t* pEntry;
+        uint32_t id = (*(const uint32_t* const*)(pListA + 2))[k];
+        pRec = Hinv_FindRec(pObj, id);
+        if (pRec != NULL) {
+            id = *(const uint32_t*)pRec;
+            if (*(pRec + 0x14) != 0)
+                maskA = (uint8_t)(maskA | (1u << (k & 31)));
+            pEntry = Hinv_FindEntry(pLayout, id);
+            if (pEntry != NULL) {
+                const Unk_HudVec2* p278 = (const Unk_HudVec2*)(pL + 0x278);
+                Unk_HudVec2 pos;
+                pos.x = (p278->x - (float)k * pStep->x) + pL0->x;
+                pos.y = (p278->y - (float)k * pStep->y) + pL0->y;
+                const int32_t cnt = *(const int32_t*)(pRec + 8);
+                Unk_Vec4f col;
+                Hinv_Mul4(&col, &colA, cnt > 0 ? pColFull : pColEmpty);
+                for (uint64_t s = 0; s < *(const uint32_t*)(g_15f5110 + 0x320); ++s) {
+                    if (*(const uint32_t*)(g_15f5110 + 0x300 + s * 4) == id) {
+                        Hinv_Mul4(&col, &col, &dim);
+                        break;
+                    }
+                }
+                sub_0af5c70(cnt > 0 ? pBoxFull : pBoxEmpty, &pos, alpha, "%d", cnt);
+                const float t = *(const int32_t*)(pObj + 0x12d4) == (int32_t)~k ? *(const float*)(pObj + 0x5cc) : 1.0f;
+                const Unk_NdHudLerp20 r = sub_0af7cb0(pFitA, pFitB, t);
+                Hinv_DrawFitIcon(&state, pEntry, &pos, &r.m_pairs[0], &col);
+            }
+        }
+        id = (*(const uint32_t* const*)(pListB + 2))[k];
+        pRec = Hinv_FindRec(pObj, id);
+        if (pRec == NULL)
+            continue;
+        id = *(const uint32_t*)pRec;
+        if (*(pRec + 0x14) != 0)
+            maskB = (uint8_t)(maskB | (1u << (k & 31)));
+        pEntry = Hinv_FindEntry(pLayout, id);
+        if (pEntry == NULL)
+            continue;
+        const Unk_HudVec2* p280 = (const Unk_HudVec2*)(pL + 0x280);
+        Unk_HudVec2 pos;
+        pos.x = ((float)k * pStep->x + p280->x) + pL0->x;
+        pos.y = ((float)k * pStep->y + p280->y) + pL0->y;
+        const int32_t cnt = *(const int32_t*)(pRec + 8);
+        Unk_Vec4f col;
+        Hinv_Mul4(&col, &colA, cnt > 0 ? pColFull : pColEmpty);
+        for (uint64_t s = 0; s < *(const uint32_t*)(g_15f5110 + 0x320); ++s) {
+            if (*(const uint32_t*)(g_15f5110 + 0x300 + s * 4) == id) {
+                Hinv_Mul4(&col, &col, &dim);
+                break;
+            }
+        }
+        sub_0af5c70(cnt > 0 ? pBoxFull : pBoxEmpty, &pos, alpha, "%d", cnt);
+        const float t = *(const int32_t*)(pObj + 0x12d4) == (int32_t)(k + 1) ? *(const float*)(pObj + 0x5cc) : 1.0f;
+        const Unk_NdHudLerp20 r = sub_0af7cb0(pFitA, pFitB, t);
+        Hinv_DrawFitIcon(&state, pEntry, &pos, &r.m_pairs[0], &col);
+    }
+
+    // Markers of the first three records of each list whose +0x14 is set.
+    if ((uint8_t)(maskA | maskB) == 0)
+        return;
+    if (!sub_0af9d10(&state, (void*)(pL + 0x288), NULL))
+        return;
+    int32_t stat = 0;
+    sub_04f4990(g_15eed78, &stat, 0x5245fa93);
+    const Unk_HudColorRect* pMark = (const Unk_HudColorRect*)(pL + 0x298);
+    const Unk_NdHudTextBox* pMarkBox = (const Unk_NdHudTextBox*)(pL + 0x318);
+    const Unk_HudVec2 uv0 = {0.0f, 0.0f};
+    const Unk_HudVec2 uv1 = {1.0f, 1.0f};
+    for (uint32_t i = 0; i < 3; ++i) {   // the image has one copy of the loop per value of stat < 3
+        if ((maskA >> i) & 1) {
+            const float f = (float)(i + 1);
+            Unk_HudVec2 off;
+            off.x = pL0->x - f * pStep->x;
+            off.y = pL0->y - f * pStep->y;
+            Unk_HudQuad quad;
+            sub_0af8320(&quad, pMark, &off, &colA, &uv0, &uv1, &white);
+            sub_0af9970(&state, &quad, 1.0f);
+            if (stat < 3 && *(const int32_t*)(pObj + 0x12d4) == (int32_t)~i) {
+                const char* s = sub_0be50f0(&g_1a89460, 0x1dc8558d);
+                sub_0af5c70(pMarkBox, &off, alpha, s, s);
+            }
+        }
+        if (maskB & (1u << i)) {
+            const float f = (float)(i + 1);
+            Unk_HudVec2 off;
+            off.x = f * pStep->x + pL0->x;
+            off.y = f * pStep->y + pL0->y;
+            Unk_HudQuad quad;
+            sub_0af8320(&quad, pMark, &off, &colA, &uv0, &uv1, &white);
+            sub_0af9970(&state, &quad, 1.0f);
+            if (stat < 3 && *(const int32_t*)(pObj + 0x12d4) == (int32_t)(i + 1)) {
+                const char* s = sub_0be50f0(&g_1a89460, 0x1dc8558d);
+                sub_0af5c70(pMarkBox, &off, alpha, s, s);
+            }
+        }
+    }
+    sub_0af9ab0(&state, false);
 }
 
 // @func 0x00639a60

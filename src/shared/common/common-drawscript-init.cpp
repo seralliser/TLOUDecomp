@@ -34,7 +34,7 @@ extern U8 g_1a999a0[];
 extern U8 g_1a94480[];
 void sub_08cfd80(void* pMgr, void* pPackage, int flags);
 void sub_0a33eb0(void* pMgr, void* pPackage, int flags);
-void sub_0c18770(void* pMgr, void* pPackage, int flags);
+void sub_0c18770(void* pMgr, void* pPackage, bool second);
 void sub_0c13e00(void* pMgr, void* pPackage);
 
 class Unk_PackageListener
@@ -88,7 +88,7 @@ static void sub_0011070(void* pPackage)
 static void sub_0011090(void* pPackage)
 {
     sub_0a33eb0(g_172e520, pPackage, 0);
-    sub_0c18770(g_1a999a0, pPackage, 0);
+    sub_0c18770(g_1a999a0, pPackage, false);
     sub_0c13e00(g_1a94480, pPackage);
     g_173f590->OnLogin(pPackage);
 }

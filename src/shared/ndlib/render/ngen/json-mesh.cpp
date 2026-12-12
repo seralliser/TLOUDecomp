@@ -49,9 +49,9 @@
 #include "unk/assert.h"
 #include "unk/startup.h"          // Unk_AllocContext, PushAllocator, PopAllocator
 #include "unk/corelib-memory.h"   // sub_0c81070 (operator delete[]), operator new[](size_t, uint32_t)
-#include "unk/ndlib-io.h"         // JSON_parser, Unk_JsonValue, Unk_FileBuffer
+#include "unk/ndlib-io.h"         // JSON_parser, Unk_JsonValue
 #include "unk/ndlib-util.h"       // sub_0bfdd60
-#include "unk/render.h"           // Unk_GeometryDesc, json-dom, Unk_NgenStrEq
+#include "unk/render.h"           // Unk_GeometryDesc, Unk_FileData, json-dom, Unk_NgenStrEq
 
 #define JSON_MESH_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/ngen/json-mesh.cpp"
 
@@ -3650,7 +3650,7 @@ bool ParseGeometry(void* pCtx, const char* path, Unk_GeometryDesc* pGeometryDesc
     (void)__builtin_ia32_rdtsc();   // timing; values discarded
 
     Unk_AllocContext ctx = { 8 };
-    Unk_FileBuffer buf = { NULL, 0 };
+    Unk_FileData buf = { NULL, 0 };
     PushAllocator(&ctx, "", 0, "");
     bool read = sub_0c1ed20(&buf, path);
     PopAllocator();
@@ -3682,7 +3682,7 @@ bool ParseGeometry(void* pCtx, const char* path, Unk_GeometryDesc* pGeometryDesc
 
     (void)__builtin_ia32_rdtsc();
     (void)__builtin_ia32_rdtsc();
-    char*    data = buf.m_00;
+    char*    data = (char*)buf.m_00;
     uint64_t size = buf.m_08;
     bool     ok = true;
     uint32_t prevLine = 0;
@@ -4536,7 +4536,7 @@ bool ParseEffect(void* pCtx, const char* path, Unk_JmFxEffect* pEffect)
     memset(pEffect, 0, sizeof(*pEffect));
 
     Unk_AllocContext ctx = { 8 };
-    Unk_FileBuffer buf = { NULL, 0 };
+    Unk_FileData buf = { NULL, 0 };
     PushAllocator(&ctx, "", 0, "");
     bool read = sub_0c1ed20(&buf, path);
     PopAllocator();
@@ -4563,7 +4563,7 @@ bool ParseEffect(void* pCtx, const char* path, Unk_JmFxEffect* pEffect)
     config.callback_ctx = state;
     Unk_JsonParser* jc = new_JSON_parser(&config);
 
-    char*    data = buf.m_00;
+    char*    data = (char*)buf.m_00;
     uint64_t size = buf.m_08;
     bool     ok = true;
     uint32_t prevLine = 0;

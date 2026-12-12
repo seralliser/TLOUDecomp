@@ -993,6 +993,7 @@ struct Unk_179f820                                // [V] screen layout values re
     int32_t field_48;
     uint8_t  pad_4c[0x14];                        // (appended by o55-rnd-4)
     uint32_t field_60;                            // +0x60 [V 0xb26987] compared unsigned with 1 (ambient-shadows.cpp)
+    uint32_t field_64;                            // +0x64 [V 0xad4284] render-target creation argument (render-69, tu_1270.cpp)
 };
 extern Unk_179f820 g_179f820;
 
@@ -1388,12 +1389,7 @@ void  sub_0bcb9e0(int32_t *addr, const int32_t *value);
 // TU 1433 (no path): whole-file read into a heap buffer (operator new[] under the context-5
 // allocator check [V 0xc1ed74..0xc1ed90]) and its release.  Declared by o55-rnd-8 for
 // ngen/json-dom.cpp; roles [I].
-struct Unk_FileBuffer {           // 16 bytes, zeroed by the caller and by sub_0c1ecf0 [V 0xc1ed06]
-    char    *m_00;                // +0x00 data, freed with operator delete[] [V 0xc1ed01]
-    uint64_t m_08;                // +0x08 byte count [V 0xb5a50c]
-};
-bool sub_0c1ed20(Unk_FileBuffer *pBuf, const char *path);   // 0xc1ed20 true on success
-void sub_0c1ecf0(Unk_FileBuffer *pBuf);                     // 0xc1ecf0 free + zero
+// The 16-byte file buffer (Unk_FileData), sub_0c1ed20 and sub_0c1ecf0 are declared in unk/render.h.
 
 // Appended by render-47 (gamelib/render/dev/dmenu-render.cpp).  netbridge/simple_sql_proxy_client.cpp:
 // sends a query to the SQL proxy; the result object (0x818 bytes) is file-local there.
@@ -1455,5 +1451,10 @@ float sub_0a75130(const int32_t *pStamp);                                  // 0x
 // TU 1188 (no path): typed entry `id` of a package item's table (level.cpp declares it the same
 // way).  Declared for empty-magazine.cpp (o55-weap-1).  [V abi]
 void* sub_0a5c9e0(void* pTable, uint32_t type, uint32_t id);   // 0xa5c9e0
+
+// Appended by render-95: settings.cpp (TU 1377), one more copy of the timed-setting template, for a
+// 16-byte value (Unk_RsBlendRef of render-settings.cpp, 0xbdb799).
+void  sub_0bca760(uint32_t nameId, void *addr, const void *value, uint32_t priority,
+                  const int32_t *duration, float blend);                   // 0x0bca760 ['AddTimedSetting' assert]
 
 #endif // UNK_NDLIB_IO_H
