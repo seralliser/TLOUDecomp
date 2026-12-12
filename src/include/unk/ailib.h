@@ -651,4 +651,7 @@ void sub_06da320(Unk_AiPostRef* pOut, const Unk_AiPostRef* pIn);   // copy (posi
 Unk_Vec4 sub_06da820(const Unk_AiPostRef* p);                     // position: the pack's locator (kind 1) or +0x00
 const void* sub_06da880(const Unk_AiPostRef* p);                  // the action pack (sub_0898540 of +0x10), kind 1 only
 
+// posts/post-criteria.cpp (TU 697): empty (1 byte), tail-called by tu_0690.cpp (o55-weap-1).
+void sub_06d4360();   // 0x6d4360
+
 #endif // UNK_AILIB_H

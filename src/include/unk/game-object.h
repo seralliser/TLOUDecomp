@@ -1965,4 +1965,12 @@ void sub_0938f10(Unk_AttachHookBase* pHook, Process* pOwner);  // 0x938f10 (Empt
 // buoyancy.cpp (TU 930): per-frame update of the floating controller (0x8f4010).
 void sub_08f4010(Unk_FloatCtrl* pCtrl);
 
+// Empty gamelib hooks called in a row by tu_0715.cpp (0x6ed540; o55-weap-1).  Definitions:
+// tu_0799.cpp, process-char-cloth.cpp, TU 766 (not reconstructed), light-update.cpp, tu_0810.cpp.
+void sub_07bccc0();   // 0x7bccc0
+void sub_07ed000();   // 0x7ed000
+void sub_077a710();   // 0x77a710
+void sub_08c1220();   // 0x8c1220
+void sub_07ce1d0();   // 0x7ce1d0
+
 #endif // UNK_GAME_OBJECT_H

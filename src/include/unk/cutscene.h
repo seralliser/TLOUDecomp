@@ -299,6 +299,7 @@ const Process* sub_0755770(const Process* p);   // 0x755770 same, const [I]
 // cutscene-util.cpp (TU 748), same prototype as the definition: the DC sequence of an id
 // (an Unk_CutsceneSeqInfo [V 0x755860]).
 void* sub_0755370(uint32_t id);
+void  sub_07555e0();   // 0x7555e0 cutscene-util.cpp, no arguments [V abi]; tail-called by tu_0715.cpp (o55-weap-1)
 
 
 #endif // UNK_CUTSCENE_H
