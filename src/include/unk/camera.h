@@ -242,7 +242,7 @@ public:
     virtual bool vf_1e8() { return true; }                             // +0x1e8 0x2869d0
     virtual bool vf_1f0() { return false; }                            // +0x1f0 0x2869e0; bool: only al is tested (Flicker 0x609fd7; render-50, was I32)
     virtual float vf_1f8() { return field_134; }                       // +0x1f8 0x2869f0
-    virtual I32  vf_200() { return 0; }                                // +0x200 0x2871c0 return type UNRESOLVED
+    virtual bool vf_200() { return false; }                            // +0x200 0x2871c0; bool: the CameraControlFollow override 0x286a00 returns al = 1 (o55-gply-23, was I32)
     virtual I32  vf_208() { return 0; }                                // +0x208 0x286a10 return type UNRESOLVED
     virtual bool vf_210();                                             // +0x210 0x743230 target lost [I]
     virtual bool vf_218() { return true; }                             // +0x218 0x286a20
@@ -1055,6 +1055,7 @@ Unk_CameraRay sub_028cdd0(U32 screen);   // 0x28cdd0 (not reconstructed)
 class Unk_149c610
 {
 public:
+    Unk_149c610();   // inline in camera-interface.cpp (static initialiser 0x28d6a0; o55-gply-23)
     virtual void vf_00(Unk_CameraManager* pMgr);                                    // 0x28d640 empty
     virtual void vf_08(Unk_CameraManager* pMgr);                                    // 0x28d650 empty
     virtual void vf_10(Unk_CameraManager* pMgr);                                    // 0x28c080
@@ -1142,6 +1143,10 @@ extern Unk_CameraConfig g_158a1c0;
 struct Unk_CameraFollowStartInfo : public Unk_CameraStartInfo
 {
     float field_54;   // +0x54 [V] passed in xmm0 to CameraStartInternal
+
+    // Inlined into the static initialisers 0x286ae0 / 0x28d6a0 (o55-gply-23): the base
+    // constructor's stores, then +0x54 = -1 [V 0x286bae, 0x28d7d5].
+    Unk_CameraFollowStartInfo() : field_54(-1.0f) {}
 };
 
 // Settings record of the follow camera (DC record 0x190 bytes, copied whole by 0x2ad1c0; held
@@ -1207,6 +1212,7 @@ public:
     virtual void vf_1a8();                                              // +0x1a8 0x2b37e0 signature UNRESOLVED
     virtual Unk_CameraLocation vf_1b8(const Unk_CameraLocation& loc);   // +0x1b8 0x2b29b0 (not reconstructed) [I]
     virtual void vf_1d0();                                              // +0x1d0 0x2ae840
+    virtual bool vf_200();                                              // +0x200 0x286a00 returns true (TU 331; o55-gply-23)
 
     virtual bool vf_258();                                              // +0x258 0x286a70 returns field_8628 (TU 331)
     virtual void vf_260(Unk_CameraFollowSettings* pOut, const EntitySpawner* pSpawner);   // +0x260 0x2ad2e0 (this unused) [V abi]
@@ -1312,7 +1318,8 @@ public:
     U32               field_8688;       // +0x8688 [V] 0
     U8                pad_868c[0x86b1 - 0x868c];
     bool              field_86b1;       // +0x86b1 [V] false (vf_298)
-    U8                pad_86b2[0x86d0 - 0x86b2];
+    U8                pad_86b2[0x86c0 - 0x86b2];
+    Unk_Vec4          field_86c0;       // +0x86c0 [V 0x286a94] set by vf_298 (o55-gply-23)
     Unk_Vec4          field_86d0;       // +0x86d0 [V 0x2ab931] vf_2f8
     Unk_Vec4          field_86e0;       // +0x86e0 [V 0x2ab88a] vf_2f0
     bool              field_86f0;       // +0x86f0 [V 0x2a876a] set by vf_188
@@ -1333,6 +1340,57 @@ public:
     bool              field_8724;       // +0x8724 [V] false; true: vf_188 keeps the start ticks
     bool              field_8725;       // +0x8725 [V] true; passed to CameraStartInternal by sub_02aa2b0
     U8                pad_8726[0x8740 - 0x8726];
+};
+
+// ===========================================================================
+// Subclasses of CameraControlFollow.  Appended by o55-gply-23.  Other agents may append.
+// Class names and parents from the type-registration records [N]; none adds data (factories
+// allocate 0x8740 bytes and only replace the vtable after the CameraControlFollow constructor).
+// ===========================================================================
+
+// Settings record returned by CameraControlFollow::vf_340 (.bss 0x1589be0; owner TU UNRESOLVED).
+// Type INFERRED from the slot's declared return type.
+extern Unk_CameraFollowSettings g_1589be0;
+
+// TU 1155 (gamelib/camera, not reconstructed): registers a configuration (stores m_kind into
+// its default start info, keeps the largest m_size in .bss 0x172e0d0).  Tail-called by the
+// Unk_CameraConfig constructor 0x286860.  [V abi: rdi only]
+void sub_0a26d30(Unk_CameraConfig* pConfig);   // 0xa26d30
+
+// TU 331 (unsorted): CameraControlKnockedDown (vtable 0x149b910; parent "CameraControlFollow";
+// type record .bss 0x1588710, configuration "kCameraKnockedDown" g_1588800).
+class CameraControlKnockedDown : public CameraControlFollow
+{
+public:
+    virtual ~CameraControlKnockedDown();                                // 0x286900 / 0x286940
+    virtual Unk_CameraBlend vf_188(const Unk_CameraStartInfo& info);    // +0x188 0x2868d0
+    virtual StringId32 vf_2b0();                                        // +0x2b0 0x2868c0
+};
+
+// CameraControlStick (vtable 0x149d1e0, parent "CameraControlFollow") and CameraControlStickT1
+// (vtable 0x149d538, parent "CameraControlStick").  Registered by camera-interface.cpp (TU 337:
+// factories 0x28baa0 / 0x28bae0, type records .bss 0x158a420 / 0x158a4b0, configuration
+// "kCameraCheat" g_158a5a0); the overrides are in TU 343 (unsorted, not reconstructed).
+// Signatures of the overrides are those of the CameraControlFollow slots.
+class CameraControlStick : public CameraControlFollow
+{
+public:
+    virtual ~CameraControlStick();                                      // 0x2b5920 / 0x2b5960
+    virtual Unk_CameraBlend vf_188(const Unk_CameraStartInfo& info);    // +0x188 0x2b5660
+    virtual StringId32 vf_2b0();                                        // +0x2b0 0x2b5650
+    virtual Unk_Vec4 vf_2f0();                                          // +0x2f0 0x2b5810
+    virtual Unk_Vec4 vf_2f8();                                          // +0x2f8 0x2b58d0
+    virtual Unk_Vec4 vf_300();                                          // +0x300 0x2b57d0
+    virtual bool vf_310();                                              // +0x310 0x2b56a0
+    virtual void vf_320();                                              // +0x320 0x2b5690 signature UNRESOLVED
+    virtual void vf_328();                                              // +0x328 0x2b56c0 signature UNRESOLVED
+};
+
+class CameraControlStickT1 : public CameraControlStick
+{
+public:
+    virtual ~CameraControlStickT1();                                    // 0x2b59b0 / 0x2b59f0
+    virtual StringId32 vf_2b0();                                        // +0x2b0 0x2b5910
 };
 
 #endif // UNK_CAMERA_H

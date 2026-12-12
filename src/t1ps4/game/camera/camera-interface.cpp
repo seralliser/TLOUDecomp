@@ -1,5 +1,6 @@
-// t1ps4/src/game/camera/camera-interface.cpp (TU 337, 0x28baa0..0x28d8dd, 41 functions; 33
-// reconstructed here).  Reconstruction by o55-gply-21.  Path: the assert file string of
+// t1ps4/src/game/camera/camera-interface.cpp (TU 337, 0x28baa0..0x28d8dd, 41 functions; 36
+// reconstructed here).  Reconstruction by o55-gply-21; the type factories and the static
+// initialiser by o55-gply-23.  Path: the assert file string of
 // AdjustToWaterSurface (0x28c1bf), unique to this TU.
 //
 // The game's side of the camera system:
@@ -11,14 +12,11 @@
 //    camera-manager.cpp calls through g_1637a70: it adjusts locations to the water surface,
 //    restarts cameras when the default-follow setting changes and remaps some requests.
 //  * is-a tests on the camera classes CameraControlFollow / CameraControlStrafe (not the
-//    "kCameraCheat" configuration) and on the fixed / pivot / spline / animated cameras.
+//    "kCameraCheat" configuration) and on the fixed / pivot / spline / animated cameras;
+//  * the type factories of CameraControlStick / CameraControlStickT1 (classes in unk/camera.h,
+//    overrides in TU 343) and the static initialiser 0x28d6a0 (the globals at the end of the file).
 //
 // Not reconstructed (claims released):
-//  * 0x28baa0 / 0x28bae0 CameraControlStick(T1)::$TypeFactory and the static initialiser
-//    0x28d6a0 (type records, "kCameraCheat", g_158a370, g_158a5d0): need the CameraControlFollow
-//    class of camera-follow.cpp (TU 342, not reconstructed: constructor 0x2a8300, 0x8740 bytes)
-//    and the CameraControlStick vtables 0x149d1e0 / 0x149d538.  The globals are declared extern
-//    in unk/camera.h until then.
 //  * 0x28c110 AdjustToWaterSurface (vf_18, 1435 bytes), 0x28cdd0 (camera ray, 1035 bytes),
 //    0x28d1e0 (999 bytes, no callers): too large for this batch.
 //  * 0x28bcc0 / 0x28bcd0 (`return 0`, no callers or references): signature UNRESOLVED.
@@ -40,12 +38,15 @@
 #include "unk/ndlib-util.h"    // sub_0be8750
 #include "unk/script.h"        // LookupPointerOrDefault, Unk_DcMap, sub_0bc4820
 #include "unk/render.h"        // sub_0aa82a0, sub_0aad640
+#include "unk/ndphys.h"        // Unk_WaterDetector (g_158a5d0 +0x10)
+
+void* operator new(size_t size);
+inline void* operator new(size_t, void* p) noexcept { return p; }
 
 #define UNK_AT(T, p, off) (*(T*)((U8*)(p) + (off)))
 
-// Per-screen state (.bss 0x158a370).  Its dynamic initialisation is part of the static
-// initialiser 0x28d6a0, which is not reconstructed as a whole (see the header comment).
-Unk_CameraScreenState g_158a370[2];
+// Per-screen state g_158a370 (.bss 0x158a370) and the other globals of the TU are defined with
+// the static initialiser 0x28d6a0 at the end of the file, in initialisation order.
 
 // Members of the camera manager (camera-manager.cpp) read here; Unk_CameraManager in
 // unk/camera.h declares only +0xe8.  Offsets [V] at the uses.
@@ -65,6 +66,27 @@ static inline bool IsFollowConfig(const Unk_CameraConfig* pConfig)
     Unk_TypeRecord* pRec = sub_0bebb70(&g_1a89ce8, pConfig->m_classId);
     return (Unk_TypeRecordIsA(pRec, &g_158ac90) || Unk_TypeRecordIsA(pRec, &g_158a688))
         && pConfig != &g_158a5a0;
+}
+
+// @func 0x0028baa0 sym=_ZL30CameraControlStick_TypeFactoryPvS_
+// Name: DB 'CameraControlStick::$TypeFactory' [string-evidence].  The class (unk/camera.h) adds
+// no data to CameraControlFollow (0x8740 bytes).
+__attribute__((used)) static void* CameraControlStick_TypeFactory(void* a, void* pMem)
+{
+    (void)a;
+    if (pMem == NULL)
+        pMem = operator new(0x8740);
+    return new (pMem) CameraControlStick;
+}
+
+// @func 0x0028bae0 sym=_ZL32CameraControlStickT1_TypeFactoryPvS_
+// Name: DB 'CameraControlStickT1::$TypeFactory' [string-evidence].
+__attribute__((used)) static void* CameraControlStickT1_TypeFactory(void* a, void* pMem)
+{
+    (void)a;
+    if (pMem == NULL)
+        pMem = operator new(0x8740);
+    return new (pMem) CameraControlStickT1;
 }
 
 // @func 0x0028bb20
@@ -449,3 +471,54 @@ Unk_CameraLocation Unk_149c610::vf_20(const Unk_CameraManager* pMgr, const Unk_C
     (void)pMgr;
     return loc;
 }
+
+// ===========================================================================
+// Static initialiser (0x28d6a0), in initialisation order: the object at .bss 0x158a360, the
+// types "CameraControlStick" (parent "CameraControlFollow") and "CameraControlStickT1" (parent
+// "CameraControlStick"), both 0xc000; the configuration "kCameraCheat" (class
+// "CameraControlStick"); the per-screen state g_158a370; the camera interface object g_158a5d0.
+// ===========================================================================
+
+// .bss 0x158a360: 4 bytes whose only reference is the store of 0 at 0x28d6bd.  Type and role
+// UNRESOLVED; INFERRED as an object whose constructor stores 0.
+struct Unk_158a360
+{
+    U32 m_value;
+    Unk_158a360() : m_value(0) {}
+};
+static Unk_158a360 g_158a360;
+
+Unk_TypeRecord g_158a420;   // type record "CameraControlStick" (.bss 0x158a420)
+Unk_TypeRecord g_158a4b0;   // type record "CameraControlStickT1" (.bss 0x158a4b0)
+
+static const char kCameraControlStickName[] = "CameraControlStick";
+
+// @func 0x0028d6a0 sym=_GLOBAL__sub_I_camera_interface.cpp
+static void RegisterCameraControlStickTypes()
+{
+    StringId32 id = StringToStringId(kCameraControlStickName, true);
+    sub_0beb8e0(&g_158a420, (void*)kCameraControlStickName, id, CameraControlStick_TypeFactory, 0xc000,
+                StringToStringId("CameraControlFollow", true));
+    __cxa_atexit((void (*)(void*))sub_0bebaa0, &g_158a420, g_1520448);
+
+    const char* kT1Name = "CameraControlStickT1";
+    id = StringToStringId(kT1Name, true);
+    sub_0beb8e0(&g_158a4b0, (void*)kT1Name, id, CameraControlStickT1_TypeFactory, 0xc000,
+                StringToStringId(kCameraControlStickName, true));
+    __cxa_atexit((void (*)(void*))sub_0bebaa0, &g_158a4b0, g_1520448);
+}
+static struct Unk_Init337 { Unk_Init337() { RegisterCameraControlStickTypes(); } } s_init337;
+
+Unk_CameraFollowStartInfo g_158a540;   // start info of "kCameraCheat" (.bss 0x158a540)
+Unk_CameraConfig          g_158a5a0("kCameraCheat", kCameraControlStickName, &g_158a540, 0x60,
+                                    Unk_CameraKind(5, 0xffffffd), Unk_CameraPriority(2));
+
+Unk_CameraScreenState g_158a370[2];
+
+// Inlined into the static initialiser: vtable, then the water detector at +0x10 (tail call
+// 0x948730 at 0x28d8d8).
+inline Unk_149c610::Unk_149c610()
+{
+    ((Unk_WaterDetector*)field_10)->sub_0948730();
+}
+Unk_149c610 g_158a5d0;
