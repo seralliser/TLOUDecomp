@@ -1431,4 +1431,14 @@ struct Unk_PlayerCharacterSettings
 };
 const Unk_PlayerCharacterSettings* sub_049dc90(const Process* pPlayer);   // 0x49dc90
 
+// Appended by o55-gply-22 for camera/camera-follow.cpp (TU 342).  [V abi]
+// player-move-mode.cpp (TU 468), called on player +0x2528 (same void* convention as above; the
+// definition takes Unk_PlayerMoveMode*): the move mode's slot +0x18 returns 4.  [V 0x472f90]
+bool     sub_0472f90(void* pMoveMode);   // 0x472f90
+// player-aim.cpp (TU 523, not reconstructed): slot +0xb8 of the aim object (player +0x1090)
+// with 0x1000000, first vector of the result (sret).  [V 0x510f10]  Role [I]: aim point.
+Unk_Vec4 sub_0510f10(void* pAim);        // 0x510f10
+// player.cpp (TU 482, not reconstructed): screen index (<= 1, unsigned) -> bool.  [V 0x4ab1d0]
+bool     sub_04ab1d0(uint32_t screen);      // 0x4ab1d0
+
 #endif // UNK_GAME_PLAYER_H

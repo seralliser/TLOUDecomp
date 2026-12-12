@@ -1120,4 +1120,219 @@ Unk_Vec2f sub_028cc30(U32 screen);
 Unk_Vec2f sub_028cd40(U32 screen);
 U32       sub_028d5d0(U32 id, Process* pPlayer);
 
+// ===========================================================================
+// t1ps4 game/camera/camera-follow.cpp (TU 342).  Appended by o55-gply-22.  Other agents may
+// append.  CameraControlFollow ("CameraControlFollow", parent "CameraControl"; vtable 0x149ce88,
+// 105 slots; 0x8740 bytes from the factory 0x2a82c0).  Subclasses CameraControlKnockedDown,
+// CameraControlStick(T1) share the size.  Slots defined inline in a header are emitted in
+// TU 331 (0x286a70..0x286ad0).
+// ===========================================================================
+class EntitySpawner;
+struct Unk_CastJob;          // unk/ndphys.h
+struct Unk_ProbeFilter28;    // unk/ndphys.h
+struct Unk_Event;            // unk/process.h
+
+// Configurations compared by CameraControlFollow's start (0x2a8520) through relro pointers
+// 0x1512d48 / 0x1512d58.  Names UNRESOLVED.  g_158a9b0 keeps the type player-script.cpp gives it.
+extern uint8_t          g_158a9b0[];
+extern Unk_CameraConfig g_158a1c0;
+
+// Start info of the follow camera: the base start info plus a float at +0x54 (tail padding of
+// the base; the static initialiser 0x2b5510 stores -1 there for "kCameraFollow").  [V 0x2a8577]
+struct Unk_CameraFollowStartInfo : public Unk_CameraStartInfo
+{
+    float field_54;   // +0x54 [V] passed in xmm0 to CameraStartInternal
+};
+
+// Settings record of the follow camera (DC record 0x190 bytes, copied whole by 0x2ad1c0; held
+// at CameraControlFollow +0x8150).  Only the offsets the reconstructed code reads.  [V]
+struct Unk_CameraFollowSettings : public Unk_CameraSettings
+{
+    U8    pad_60[0x124 - 0x60];
+    float field_124[9];   // +0x124 [V 0x2a9efe] copied to CameraControlFollow +0x82e0 (tension mode > 1)
+    float field_148[9];   // +0x148 [V 0x2a9e93] copied to CameraControlFollow +0x82e0 (tension mode <= 1)
+    U8    pad_16c[0x17c - 0x16c];
+    float field_17c;      // +0x17c [V 0x2aa384] spring target
+    float field_180;      // +0x180 [V 0x2aa37d] spring target (moving or tension mode >= 2)
+    float field_184;      // +0x184 [V 0x2ad194] scale of the up vector stored at +0x8320
+    U8    pad_188[0x190 - 0x188];
+};
+
+// Member at CameraControlFollow +0x8440 (camera-follow TU 746 code, no path).  Constructor
+// 0x753e50: +0x00 / +0x08 cleared, +0x110 = 1, +0x114 qword 0.  Size 0x120 INFERRED (next
+// touched offset of the camera is +0x8564).  Name UNRESOLVED.
+struct Unk_Camera8440
+{
+    void* field_00;   // +0x00 [V 0x753ef0] relocated pointer
+    void* field_08;   // +0x08 [V 0x753ef0] relocated pointer
+    U8    pad_10[0x100];
+    float field_110;  // +0x110 [V] 1.0
+    U32   field_114;  // +0x114 [V] 0
+    U32   field_118;  // +0x118 [V] 0
+    U32   pad_11c;
+
+    Unk_Camera8440();                                         // 0x753e50
+    void     sub_0753ef0(I64 delta, uintptr_t lo, uintptr_t hi);   // 0x753ef0 relocate +0x00 / +0x08
+    void     sub_0753eb0();                                   // 0x753eb0 (when field_00 is set)
+    Unk_Vec4 sub_0754a00(float t) const;                     // 0x754a00 curve value at t (x, y used) [I]
+};
+
+// Sphere cast job member (havok-collision-cast.cpp TU 958): constructor sub_0936f00, destructor
+// sub_0927c10.  Both are defined inline in camera-follow.cpp (melee-probes.cpp pattern).  [V]
+struct Unk_CameraCastJob
+{
+    alignas(16) U8 m_job[0xd0];
+    Unk_CameraCastJob();
+    ~Unk_CameraCastJob();
+};
+
+// 200 simple probes (ndphys Unk_SimpleProbe, 0xa0 bytes each) at CameraControlFollow +0x450:
+// the constructor loop of 0x2a8300 initialises the result part of each [V 0x2a8390].  The
+// constructor is defined inline in camera-follow.cpp.  Wrapper type INFERRED.
+struct Unk_CameraFollowProbes
+{
+    alignas(16) U8 m_data[200 * 0xa0];
+    Unk_CameraFollowProbes();
+};
+
+class CameraControlFollow : public CameraControl
+{
+public:
+    CameraControlFollow();                                              // 0x2a8300
+    virtual ~CameraControlFollow();                                     // 0x2b5480 / 0x2b54c0
+    virtual void vf_10(I64 delta, uintptr_t lo, uintptr_t hi);          // 0x2aa2e0
+    virtual void vf_78(Unk_Event* pEvent);                              // 0x2b5410
+    virtual Unk_CameraBlend vf_188(const Unk_CameraStartInfo& info);    // 0x2a8520
+    virtual bool vf_190(const Unk_CameraStartInfo& info);               // 0x2a84c0
+    virtual void vf_1a8();                                              // +0x1a8 0x2b37e0 signature UNRESOLVED
+    virtual Unk_CameraLocation vf_1b8(const Unk_CameraLocation& loc);   // +0x1b8 0x2b29b0 (not reconstructed) [I]
+    virtual void vf_1d0();                                              // +0x1d0 0x2ae840
+
+    virtual bool vf_258();                                              // +0x258 0x286a70 returns field_8628 (TU 331)
+    virtual void vf_260(Unk_CameraFollowSettings* pOut, const EntitySpawner* pSpawner);   // +0x260 0x2ad2e0 (this unused) [V abi]
+    virtual void MaintainTargetPoint(Unk_Vec4 point);                   // +0x268 0x2abbc0 [N]; return type UNRESOLVED
+    virtual Unk_Vec4 vf_270();                                          // +0x270 0x2ab950
+    virtual float vf_278();                                             // +0x278 0x2b2920
+    virtual bool vf_280();                                              // +0x280 0x286a80 returns true (TU 331)
+    virtual Unk_ProbeFilter28 vf_288();                                 // +0x288 0x2b2730 probe filter
+    virtual Unk_Vec4 vf_290();                                          // +0x290 0x2a87b0 up axis (0, 1, 0)
+    virtual void vf_298(const Unk_Vec4& v);                             // +0x298 0x286a90 +0x86c0 = v, +0x86b1 = 1 (TU 331)
+    virtual void vf_2a0(const Unk_Vec4& v);                             // +0x2a0 0x2ad5e0
+    virtual void CameraStartInternal(Process* pTarget, StringId32 spawnerId, const Locator* pLoc,
+                                     bool b8, bool b9, float f);        // +0x2a8 0x2a87c0 [N] (not reconstructed); roles [I]
+    virtual StringId32 vf_2b0();                                        // +0x2b0 0x2ace70 default DC settings id
+    virtual void vf_2b8();                                              // +0x2b8 0x2ad060 (not reconstructed) reads the settings
+    virtual float vf_2c0();                                             // +0x2c0 0x2aa440
+    virtual void vf_2c8();                                              // +0x2c8 0x2aa450 signature UNRESOLVED
+    virtual bool vf_2d0();                                              // +0x2d0 0x2b21b0
+    virtual void vf_2d8();                                              // +0x2d8 0x2ae2f0 signature UNRESOLVED
+    virtual float vf_2e0();                                             // +0x2e0 0x2b2760 [I abi]
+    virtual float vf_2e8();                                             // +0x2e8 0x2ace60 0.22
+    virtual Unk_Vec4 vf_2f0();                                          // +0x2f0 0x2ab800
+    virtual Unk_Vec4 vf_2f8();                                          // +0x2f8 0x2ab8b0
+    virtual Unk_Vec4 vf_300();                                          // +0x300 0x2ab7c0
+    virtual Unk_Vec4 vf_308(const Unk_Vec4& v);                         // +0x308 0x286ab0 returns v (TU 331)
+    virtual bool vf_310();                                              // +0x310 0x2b28d0
+    virtual void vf_318();                                              // +0x318 0x2ad600 signature UNRESOLVED
+    virtual void vf_320();                                              // +0x320 0x2b1780 signature UNRESOLVED
+    virtual void vf_328();                                              // +0x328 0x2b1850 signature UNRESOLVED
+    virtual float vf_330();                                             // +0x330 0x2af500
+    virtual void vf_338();                                              // +0x338 0x286ac0 empty (TU 331)
+    virtual const Unk_CameraFollowSettings* vf_340();                   // +0x340 0x286ad0 &g_1589be0 (TU 331)
+
+    float    sub_02a99c0();                                             // 0x2a99c0
+    void     sub_02a9e80();                                             // 0x2a9e80
+    Unk_Vec4 sub_02a9f70(const Unk_Vec4& base, const Unk_Vec4& dir, float t, float scale);   // 0x2a9f70
+    void     sub_02aa2b0(Process* pTarget, const Locator* pLoc);       // 0x2aa2b0
+    void     sub_02aa320();                                             // 0x2aa320
+    EntitySpawner* sub_02ad1c0(Unk_CameraFollowSettings* pOut, StringId32 dcId, StringId32 spawnerId);
+    // 0x2ad1c0 [N assert function 'ReadSettingsFromDcAndSpawner', file '../../shared/src\gamelib/camera/camera-control.h']
+    bool     sub_02b1340();                                             // 0x2b1340 (not reconstructed) [V abi: this only, al]
+
+    Unk_Vec4          field_1d0;        // +0x1d0 [V 0x2a833f] 0
+    Unk_Vec4          field_1e0;        // +0x1e0 0
+    Unk_Vec4          field_1f0;        // +0x1f0 0
+    Unk_Vec4          field_200;        // +0x200 0; dotted with the up axis (0x2b293c)
+    Unk_Vec4          field_210;        // +0x210 0
+    Unk_Vec4          field_220;        // +0x220 0
+    Unk_Vec4          field_230;        // +0x230 0
+    U8                pad_240[0x20];
+    Unk_Vec4          field_260;        // +0x260 0
+    Unk_Vec4          field_270;        // +0x270 0
+    U8                pad_280[0x10];
+    Unk_Vec4          field_290;        // +0x290 0
+    Unk_Vec4          field_2a0;        // +0x2a0 0
+    Unk_Vec4          field_2b0;        // +0x2b0 0
+    Unk_Vec4          field_2c0;        // +0x2c0 0
+    float             field_2d0;        // +0x2d0 0
+    float             field_2d4;        // +0x2d4 0; returned by vf_330
+    float             field_2d8;        // +0x2d8 0
+    float             field_2dc;        // +0x2dc 0
+    U8                pad_2e0[0x20];
+    Unk_CameraCastJob m_job300;         // +0x300 [V] sphere cast job; valid test in vf_310
+    Unk_CameraLocation field_3d0;       // +0x3d0 [V 0x2a836c]
+    U32               pad_420;
+    U32               field_424[8];     // +0x424 [V 0x2a837e] 0 (one 32-byte store; types UNRESOLVED)
+    U32               pad_444[3];
+    Unk_CameraFollowProbes field_450;   // +0x450 [V] 200 simple probes
+    Unk_CameraFollowSettings field_8150;       // +0x8150 [V 0x2ad078] settings (sub_02ad1c0)
+    float             field_82e0[9];    // +0x82e0 [V 0x2a9e80] values selected by the tension mode
+    U8                pad_8304[0x8320 - 0x8304];
+    Unk_Vec4          field_8320;       // +0x8320 [V 0x2ad1a2] up axis * settings field_184
+    Unk_Vec4          field_8330;       // +0x8330 [V] 0
+    U8                pad_8340[0x10];
+    U32               field_8350;       // +0x8350 [V] 0
+    U32               pad_8354;
+    float             field_8358;       // +0x8358 [V 0x2aa420] spring velocity [I], 0
+    float             field_835c;       // +0x835c [V 0x2aa429] spring value [I]
+    Unk_CameraCastJob m_job8360;        // +0x8360 [V] sphere cast job
+    U8                pad_8430[0x10];
+    Unk_Camera8440    field_8440;       // +0x8440 [V]
+    U8                pad_8560[4];
+    float             field_8564;       // +0x8564 [V 0x2aa2b3] passed to CameraStartInternal
+    U8                pad_8568[0x8584 - 0x8568];
+    U32               field_8584;       // +0x8584 [V] 0
+    U32               field_8588;       // +0x8588 [V] 0
+    U8                pad_858c[0x85c0 - 0x858c];
+    bool              field_85c0;       // +0x85c0 [V 0x2ad5ec] set by vf_2a0
+    U8                pad_85c1[0xf];
+    Unk_Vec4          field_85d0;       // +0x85d0 [V 0x2ad5e4] vf_2a0
+    U8                pad_85e0[8];
+    U32               field_85e8;       // +0x85e8 [V] 0
+    U32               field_85ec;       // +0x85ec [V 0x2ae850] 0; g_156a480 +0x1c0 (vf_1d0)
+    U32               field_85f0;       // +0x85f0 [V] 0
+    U32               field_85f4;       // +0x85f4 [V] 0
+    U32               field_85f8;       // +0x85f8 [V] 0
+    U8                pad_85fc[0x8624 - 0x85fc];
+    U32               field_8624;       // +0x8624 [V] 0
+    bool              field_8628;       // +0x8628 [V 0x2acece] (vf_258)
+    U8                pad_8629[0x8634 - 0x8629];
+    U32               field_8634;       // +0x8634 [V] 0
+    U8                pad_8638[0x8688 - 0x8638];
+    U32               field_8688;       // +0x8688 [V] 0
+    U8                pad_868c[0x86b1 - 0x868c];
+    bool              field_86b1;       // +0x86b1 [V] false (vf_298)
+    U8                pad_86b2[0x86d0 - 0x86b2];
+    Unk_Vec4          field_86d0;       // +0x86d0 [V 0x2ab931] vf_2f8
+    Unk_Vec4          field_86e0;       // +0x86e0 [V 0x2ab88a] vf_2f0
+    bool              field_86f0;       // +0x86f0 [V 0x2a876a] set by vf_188
+    U8                pad_86f1[0x86fc - 0x86f1];
+    U32               field_86fc;       // +0x86fc [V] 0
+    U32               field_8700;       // +0x8700 [V] 0
+    U8                pad_8704;
+    bool              field_8705;       // +0x8705 [V 0x2af510] cleared with +0x8706 by one word store
+    bool              field_8706;       // +0x8706 [V]
+    U8                pad_8707;
+    U32               field_8708;       // +0x8708 [V] 0
+    U32               pad_870c;
+    U32               field_8710;       // +0x8710 [V] 0
+    U32               pad_8714;
+    U32               field_8718;       // +0x8718 [V] 0
+    U32               pad_871c;
+    U32               field_8720;       // +0x8720 [V] 0
+    bool              field_8724;       // +0x8724 [V] false; true: vf_188 keeps the start ticks
+    bool              field_8725;       // +0x8725 [V] true; passed to CameraStartInternal by sub_02aa2b0
+    U8                pad_8726[0x8740 - 0x8726];
+};
+
 #endif // UNK_CAMERA_H
