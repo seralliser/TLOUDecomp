@@ -211,7 +211,9 @@ struct Unk_153d930 {
 struct Unk_156a488_target {
     uint8_t     pad_0000[0x2e9b];
     uint8_t     field_2e9b; // +0x2e9b
-    uint8_t     pad_2e9c[0x2f58 - 0x2e9c];
+    uint8_t     pad_2e9c[0x2ed0 - 0x2e9c];
+    int32_t     field_2ed0; // +0x2ed0 [V] id matched against the table entries of tu_0431.cpp (0x405808) (o55-weap-1)
+    uint8_t     pad_2ed4[0x2f58 - 0x2ed4];
     const char *field_2f58; // +0x2f58  printed with %s
     uint8_t     pad_2f60[0x33e0 - 0x2f60];
     int32_t     field_33e0; // +0x33e0 [V] blood-mask effects enabled when non-zero (blood-mask-util.cpp 0x434f2) (o55-weap-1)

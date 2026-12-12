@@ -3366,3 +3366,7 @@ void sub_09e01f0(Unk_AnimSimpleInstance* pInst, float phase, bool keepPrev);  //
 // UNRESOLVED (only their addresses are taken).  [V 0x4462d2]
 void sub_0a1bcc0();   // 0xa1bcc0
 void sub_0a1bd10();   // 0xa1bd10
+
+// skel-table.cpp (TU 1088) and TU 1084, as called by tu_0322.cpp (o55-weap-1).  [V 0x27da03, 0x27d9a2]
+void BuildRetargetEntries(uint32_t skelId);    // 0x9d1cb0 [N] reads edi only; return value unused
+void sub_09cecc0(const char* fmt, ...);        // 0x9cecc0 variadic message print (TU 1084) [V abi]
