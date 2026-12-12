@@ -2518,6 +2518,16 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0190a50,,,Unk_AnimCtrl* Unk_AnimationControllers::vf_68(),,src/t1ps4/game/ai/controller/animation-controllers.cpp,reconstructed,compiles,,opus55-speech-1,Vtable getter: returns slot2 of the controller array.,2026-12-09T04:39:46
 0x0190a60,,,Unk_AnimCtrl* Unk_AnimationControllers::vf_70(),,src/t1ps4/game/ai/controller/animation-controllers.cpp,reconstructed,compiles,,opus55-speech-1,Vtable getter: returns NULL of the controller array.,2026-12-09T04:39:46
 0x0190a70,,,Unk_AnimCtrl* Unk_AnimationControllers::vf_78(),,src/t1ps4/game/ai/controller/animation-controllers.cpp,reconstructed,compiles,,opus55-speech-1,Vtable getter: returns NULL of the controller array.,2026-12-09T04:39:46
+0x0190a80,,,,,src/unsorted/tu_0196.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:47
+0x0190ac0,,,,,src/unsorted/tu_0196.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:47
+0x0190af0,,,,,src/unsorted/tu_0196.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:47
+0x0190b00,,,,,src/unsorted/tu_0196.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:47
+0x0190b20,,,,,src/unsorted/tu_0196.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:47
+0x0190b90,,,,,src/unsorted/tu_0196.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:47
+0x0190c50,,,,,src/unsorted/tu_0196.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:47
+0x0190c60,,,,,src/unsorted/tu_0196.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:47
+0x0190cb0,,,,,src/unsorted/tu_0196.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:47
+0x0190cc0,,,,,src/unsorted/tu_0196.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:47
 0x0194700,,,"Unk_ScriptLayerController::Unk_ScriptLayerController(Process*, StringId32, bool)",game/ai/controller,src/t1ps4/game/ai/controller/script-controller.cpp,reconstructed,compiles,medium,o55-gctl-3,"role: constructor (simple animate + controller interface); build: MISMATCH (interface pointers cleared by two qword stores vs one 16-byte store, as in corner-controller)",2026-12-10T20:50:06
 0x0194770,,,void Unk_ScriptLayerController::UpdateStatus(),game/ai/controller,src/t1ps4/game/ai/controller/script-controller.cpp,matched,byte-matched,medium,o55-gctl-3,role: controller slot +0x40: sample action m_bStarted; build: MATCH clang 3.8.1,2026-12-10T20:50:06
 0x0194780,,,void Unk_ScriptLayerController::UpdateStatus() [thunk -0xb0],game/ai/controller,src/t1ps4/game/ai/controller/script-controller.cpp,matched,byte-matched,medium,o55-gctl-3,role: non-virtual thunk; build: MATCH clang 3.8.1,2026-12-10T20:50:06
@@ -16281,6 +16291,19 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0a809d0,,,"static bool sub_0a809d0(char* buf, size_t size, const char* fmt, ...)",,src/shared/ndlib/process/new-process.cpp,reconstructed,compiles,high,recon-proc,Per-TU header snprintf helper (ND_TU_STATIC_HELPERS).,2026-12-08T12:17:52
 0x0a80a90,,,"static bool sub_0a80a90(const char* file, int line, bool result, const char* fmt, ...)",,src/shared/ndlib/process/new-process.cpp,reconstructed,compiles,high,recon-proc,Per-TU header assert-message helper (ND_TU_STATIC_HELPERS).,2026-12-08T12:17:52
 0x0a80bb0,SpawnProcess,string-evidence,,,,named,none,medium,recon-proc,"2603 B, left unreconstructed. Assert function name 'SpawnProcess' (asserts 'pProcess == (Process*)pBlock->m_pMem', 'strName != NULL', 'g_newProcessReentrantDepth > 0'). Args (Unk_ProcessSpawnInfo* info, void* pMem) -> Process*. Flow: guards (g_17152a0, sub_0a77c30(info), info+0x50); parent info+0x10 or context process; size via sub_0987c60 (2nd heap if sub_0a7aff0); OOM prints process list + message; heap block + temp AllocatorHeap; type-factory create sub_0bebbc0; name copy sub_0a6ef30; vslots +0x80, +0xc8 ChangeParentProcess, +0x170, +0x60 Init(info), +0x178, +0x68; failure teardown sub_0a7de90/sub_0a7f2f0; shrink sub_09882c0; PopAllocator; g_processMgr.OnProcessSpawned; factory failure frees via sub_09881a0. See src/shared/ndlib/process/new-process.cpp header.",2026-12-08T12:17:52
+0x0a815e0,,,,,src/unsorted/tu_1222.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:48
+0x0a816a0,,,,,src/unsorted/tu_1222.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:48
+0x0a817c0,,,,,src/unsorted/tu_1222.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:48
+0x0a817d0,,,,,src/unsorted/tu_1222.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:48
+0x0a817e0,,,,,src/unsorted/tu_1222.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:48
+0x0a817f0,,,,,src/unsorted/tu_1222.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:48
+0x0a81800,,,,,src/unsorted/tu_1222.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:48
+0x0a81810,,,,,src/unsorted/tu_1222.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:48
+0x0a81820,,,,,src/unsorted/tu_1222.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:48
+0x0a81830,,,,,src/unsorted/tu_1222.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:48
+0x0a81840,,,,,src/unsorted/tu_1222.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:48
+0x0a81850,,,,,src/unsorted/tu_1222.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:48
+0x0a81860,,,,,src/unsorted/tu_1222.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:53:48
 0x0a81870,,,,ndlib/profiling,src/shared/ndlib/profiling/profile-mgr.cpp,reconstructed,compiles,medium,o55-ndanim-16,role: per-TU vsnprintf helper copy [I]; build: MISMATCH (known helper difference; compiler-only or equivalent logic) with clang 3.8.1,2026-12-11T20:57:21
 0x0a81930,,,,ndlib/profiling,src/shared/ndlib/profiling/profile-mgr.cpp,reconstructed,emulation-tested,medium,o55-ndanim-16,role: per-TU assert printer copy [I]; build: MATCH* with clang 3.8.1,2026-12-11T20:57:58
 0x0a81a50,,,,ndlib/profiling,src/shared/ndlib/profiling/profile-mgr.cpp,reconstructed,compiles,medium,o55-ndanim-16,role: profile manager destructor (two lock-guarded members) [I]; build: MATCH* with clang 3.8.1,2026-12-11T20:57:21

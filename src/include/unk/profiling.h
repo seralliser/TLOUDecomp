@@ -210,4 +210,8 @@ uint32_t                   sub_0a84620(uint64_t key);
 uint32_t                   sub_0a84640(Unk_ProfileNameMap* pMap, uint64_t key);
 // ---- end o55-ndanim-16 ----
 
+// TU 1224 (no path, after profile-mgr.cpp; not reconstructed): empty, tail-called by
+// tu_1222.cpp's sub_0a81850 with its second argument (o55-weap-1).  Parameter type [I].
+void sub_0a84c20(void* p);   // 0xa84c20
+
 #endif // UNK_PROFILING_H
