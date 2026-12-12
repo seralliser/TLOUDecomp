@@ -2158,4 +2158,22 @@ U32                 sub_0090320(const Unk_CapAnimRecord* pRec);                 
 void                sub_0090380(Unk_ActionPack* pAp, Process* pProcess);         // 0x90380 sub_08957c0 on the mutex
 void                sub_00903a0(Unk_ActionPack* pAp, Process* pProcess);         // 0x903a0 sub_08958a0 on the mutex
 
+// Search path planner members (TU 254) read by search-post-generator.cpp (TU 259).  Appended by
+// o55-gai-14.  +0x8e0 the number of search posts, signed ('index >= 0 && index < m_numSearchPosts'
+// [N], search-path-planner.h GetSearchPost; movsxd 0x22f2d3); +0x1740 a byte tested before the
+// step [V 0x22f8ac]; +0x1744 the process step ('pathPlanner->GetProcessStep() ==
+// SearchPathPlanner::eProcessStepRequestPathfind' [N]: 2; set to 3 by 0x22f8f4).
+static inline I32 Unk_PlannerNumSearchPosts(const Unk_SearchPathPlanner* p)
+{
+    return *(const I32*)((const U8*)p + 0x8e0);
+}
+static inline U8 Unk_PlannerFlag1740(const Unk_SearchPathPlanner* p)
+{
+    return *((const U8*)p + 0x1740);
+}
+static inline I32& Unk_PlannerProcessStep(Unk_SearchPathPlanner* p)
+{
+    return *(I32*)((U8*)p + 0x1744);
+}
+
 #endif // UNK_GAME_AI_H
