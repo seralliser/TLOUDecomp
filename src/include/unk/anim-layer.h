@@ -809,6 +809,8 @@ public:
     void              sub_09e2e80(const Unk_Vec4& posWs);          // 0x9e2e80 m_frame.sub_0a7c000
     void              sub_09e2e90(void* p);                        // 0x9e2e90 (o55-ndanim-7: called by 0x9fc200 with layer m_4f0 +0x10)
     void              sub_09e30a0(bool first, Unk_AnimStateUpdateArg* pArg, float f);   // 0x9e30a0
+    void              sub_09e2b50();                               // 0x9e2b50 (o55-ndanim-17: called by 0x9b75f0)
+    uint8_t           sub_09e3d60(bool b, float f);                // 0x9e3d60 returns flag | result, 8-bit [I] (o55-ndanim-17)
 
     Unk_AnimStateSnapshot* GetSnapshot() { return (Unk_AnimStateSnapshot*)m_snapshot; }
 
@@ -877,11 +879,24 @@ public:
     bool sub_09b7910(Unk_AnimInstanceVisitor pFn, Unk_AnimStateLayer* pLayer, void* pCtx);   // 0x9b7910 oldest first
     bool sub_09b7980(Unk_AnimInstanceVisitor pFn, Unk_AnimStateLayer* pLayer, void* pCtx);   // 0x9b7980 oldest first
     bool                         sub_09b79f0(const Unk_AnimStateInstance* pInst) const;   // 0x9b79f0 holds pInst
+    // Remaining TU 1070 members, appended by o55-ndanim-17.  [V tu_1070.cpp]
+    Unk_AnimStateInstanceTrack();                                 // 0x9b7270 (array construction in 0x9cc200, stride 0x18)
+    void                         sub_09b7290(const Unk_AnimOverlay* pOverlay);   // 0x9b7290 same body as sub_09b72b0
+    bool                         sub_09b7300() const;             // 0x9b7300 m_numInstances < m_capacity
+    bool                         sub_09b7310(Unk_AnimStateInstance* pInst);      // 0x9b7310 insert at the front when not full
+    const Unk_AnimStateInstance* sub_09b73b0() const;             // 0x9b73b0 last instance or NULL (const pairing INFERRED)
+    Unk_AnimStateInstance*       sub_09b73d0();                   // 0x9b73d0 last instance or NULL
 
     Unk_AnimStateInstance** m_ppInstanceList;   // +0x00 [N]
     Unk_AnimOverlay*        m_pOverlay;         // +0x08
     uint16_t                m_capacity;         // +0x10
     uint16_t                m_numInstances;     // +0x12
+    // +0x14..+0x17: four bytes set to 'C','W','B','Y' by the constructor (byte, word at +0x15, byte
+    // stores: separate members [I]); no reader found.  [V 0x9b7270] (o55-ndanim-17)
+    uint8_t                 m_14;               // +0x14
+    uint8_t                 m_15;               // +0x15
+    uint8_t                 m_16;               // +0x16
+    uint8_t                 m_17;               // +0x17
 };
 
 // Argument of Allocate (caller 0x9cc200): a byte and a bit read from the word at +0x18. [V]
