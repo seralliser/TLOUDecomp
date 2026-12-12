@@ -80,7 +80,24 @@ struct Unk_RainBuf
 {
     Unk_RainBuf();                     // 0xc1b1d0
     ~Unk_RainBuf();                    // 0xc1b1a0
-    uint8_t m_data[0x48];
+    // Fields and the other members below: TU 1425 (src/unsorted/tu_1425.cpp, o55-ndanim-15).
+    void sub_0c1b150(void* pBuf, uint32_t size, uint32_t align);   // 0xc1b150 [V 0xc1aefc]
+    void sub_0c1b1b0(uint32_t a);                // 0xc1b1b0 empty [V 0xc1af66 esi = 1]
+    void sub_0c1b1c0(uint32_t index, uint32_t value, uint32_t a3);  // 0xc1b1c0 [V 0xc1af45]
+    void sub_0c1b1f0();                          // 0xc1b1f0 (no caller in the image)
+
+    bool     m_00;                     // +0x00 [V 0xc1b15c] 1 after sub_0c1b150, 0 in ctor/dtor
+    uint8_t  pad_01[7];
+    void*    m_08;                     // +0x08 [V 0xc1b182] buffer (given or allocated)
+    uint64_t m_10;                     // +0x10 [V 0xc1b186] [I type]
+    uint32_t m_18[4];                  // +0x18 [V 0xc1b1c2 indexed] [I count: ctor clear ends at +0x28]
+    uint32_t m_28;                     // +0x28 [V 0xc1b1fe]
+    uint32_t m_2c;                     // +0x2c [V 0xc1b1f6]
+    uint32_t m_30;                     // +0x30 [V 0xc1b15f]
+    uint32_t m_34;                     // +0x34 [V 0xc1b166] byte size
+    uint8_t  pad_38[0xc];
+    uint16_t m_44;                     // +0x44 [V 0xc1b18e] [I type: one 16-bit store]
+    uint8_t  pad_46[2];
 };
 
 // Slot zeroed by the constructor (12 per unit) [V 0xc13258..0xc13388].
@@ -131,12 +148,21 @@ struct Unk_RainSim
     uint32_t        m_084;             // +0x084 (unit +0x104) [V 0xc1431e]
     uint8_t         pad_088[0x220 - 0x88];
     Unk_RainBufDesc m_220;             // +0x220 (unit +0x2a0) [V 0xc1433b]
-    uint8_t         pad_238[0xb40 - 0x238];
+    uint8_t         pad_238[0xb30 - 0x238];
+    uint32_t        m_b30;             // +0xb30 [V 0xc1aed2] (o55-ndanim-15, TU 1424)
+    uint32_t        m_b34;             // +0xb34 [V 0xc1aee6] byte size of m_b88's buffer
+    uint32_t        m_b38;             // +0xb38 [V 0xc1aed8]
+    uint32_t        m_b3c;             // +0xb3c [V 0xc1aeec]
     Unk_RainBuf     m_b40;             // +0xb40 (unit +0xbc0) [V 0xc13240]
     Unk_RainBuf     m_b88;             // +0xb88 (unit +0xc08) [V 0xc1324c, 0xc1aef3]
     uint8_t         pad_bd0[0x10];
     Unk_RainSlot    m_be0[12];         // +0xbe0 (unit +0xc60) [V 0xc13258]
-};
+    uint8_t         pad_c70[0xc94 - 0xc70];
+    uint32_t        m_c94[7];          // +0xc94 [V 0xc1af25] cleared together [I type/count]
+};  // size >= 0xcb0 [V]; end still UNRESOLVED (o55-ndanim-15)
+// TU 1426 (not reconstructed), called by sub_0c1af10 [V 0xc1af4d, 0xc1af55].  Roles UNRESOLVED.
+void sub_0c1b3f0(Unk_RainSim* pSim);   // 0xc1b3f0
+void sub_0c1ba60(Unk_RainSim* pSim);   // 0xc1ba60 empty
 void sub_0c1aed0(Unk_RainSim* pSim, uint32_t a1, uint32_t a2, uint32_t size, void* pBuf, uint32_t a5,
                  uint64_t a6);         // 0xc1aed0 (TU 1424) [V 0xc13205]
 void sub_0c1af10(Unk_RainSim* pSim);   // 0xc1af10 (TU 1424) the rain job body [V 0xc144d0]
@@ -169,7 +195,7 @@ struct Unk_RainUnit
     void*              m_48;           // +0x48 [V 0xc13cf6]
     uint8_t            pad_50[0x30];
     Unk_RainSim        m_sim;          // +0x80
-    uint8_t            pad_cf0[0xe88 - 0xcf0];
+    uint8_t            pad_d30[0xe88 - 0xd30];
     bool               m_e88;          // +0xe88 [V 0xc1407b]
     uint8_t            pad_e89[0x11f0 - 0xe89];
     Unk_RainBufDesc    m_11f0;         // +0x11f0 [V 0xc131fa]
@@ -556,5 +582,77 @@ void sub_0c12e40(void* pWaterMgr, uint32_t index); // TU 1416, with m_bufferInde
 void sub_0c12e60(void* pWaterMgr, uint32_t a);     // TU 1416, with m_63c
 void sub_0c10af0(void* pWaterMgr, bool a);         // TU 1414 [V 0xc18df7 esi = 0]
 void sub_0c1a3e0(void* pMgr, uint32_t unit, uint32_t material);   // TU 1422 (same prototype as nd-script-funcs.cpp)
+
+// ---- TU 1414 / TU 1416 (src/unsorted/tu_1414.cpp, tu_1416.cpp), appended by o55-ndanim-15 ------
+// TU 1414: empty or constant functions; 0xc10ac0 forwards to Unk_WaterMgr::sub_0c192c0 (caller
+// RenderFrameJob passes &g_1a999a0 [V 0xe9d8]).
+void    sub_0c10ac0(void* pWaterMgr);   // 0xc10ac0
+
+// TU 1416: the surface query buffers of the water manager.  Every caller passes &g_1a999a0, so
+// these are manager members defined in a second file; the TU 1416 view of the manager is the overlay
+// Unk_WaterQueryMgr (only the offsets TU 1416 touches).  The query entry points that other TUs
+// call are declared in unk/ndphys.h (sub_0c129d0, sub_0c12d30, sub_0c12e00).  Roles [I].
+struct Unk_Float3;              // unk/game-object.h (12-byte point)
+
+// Result record of a point query, 0x24 bytes (1800 per buffer: 0xfd20 bytes) [V 0xc12a90].
+struct Unk_WaterQueryResA
+{
+    float    m_00;              // +0x00 [V 0xc12b00] point x
+    float    m_04;              // +0x04 [V 0xc12b05] point z
+    uint8_t  pad_08[4];
+    uint16_t m_0c;              // +0x0c [V 0xc12b0b] the mask argument
+    uint16_t m_0e;              // +0x0e [V]
+    float    m_10;              // +0x10 [V 0xc12b18] 0.0
+    float    m_14;              // +0x14 [V] 1.0
+    uint32_t m_18;              // +0x18 [V 0xc12b1d] [I type]
+    uint32_t m_1c;              // +0x1c [V 0xc12b32] [I type]
+    uint32_t m_20;              // +0x20 [V] [I type]
+};
+// Result record of the second query kind, 0x20 bytes (800 per buffer: 0x6400 bytes) [V 0xc12c48].
+struct Unk_WaterQueryResB
+{
+    float    m_00;              // +0x00 [V 0xc12cb0] point x
+    float    m_04;              // +0x04 [V] point y
+    float    m_08;              // +0x08 [V] point z
+    uint32_t m_0c;              // +0x0c [V 0xc12ce1] the sixth argument
+    uint32_t m_10[3];           // +0x10 [V 0xc12cd0] copied as integers [I type]
+    uint8_t  pad_1c[4];
+};
+// One buffer set, 0x30 bytes, two at manager +0x3518 [V 0xc12e40].
+struct Unk_WaterQuerySet
+{
+    bool                m_00;   // +0x00 [V 0xc12a4c] restart: the next query begins at 0
+    uint8_t             pad_01[3];
+    int32_t             m_04;   // +0x04 [V 0xc12a62 signed] used ResA records
+    uint32_t            m_08;   // +0x08 [V 0xc12d45] frame of the results, compared with handle[1]
+    uint8_t             pad_0c[4];
+    int32_t             m_10;   // +0x10 [V 0xc12c0f signed] used ResB records
+    uint8_t             pad_14[4];
+    Unk_WaterQueryResA* m_18;   // +0x18 [V 0xc12746]
+    Unk_WaterQueryResB* m_20;   // +0x20 [V 0xc127ba]
+    bool                m_28;   // +0x28 [V 0xc129f8] blocks new queries
+    uint8_t             pad_29[7];
+};
+// TU 1416 view of Unk_WaterMgr (g_1a999a0): file-shared overlay, offsets as in the image.
+struct Unk_WaterQueryMgr
+{
+    uint8_t            pad_0000[0x171];
+    bool               m_171;          // +0x171 [V 0xc12d39]
+    uint8_t            pad_0172[0x34e0 - 0x172];
+    bool               m_34e0;         // +0x34e0 [V 0xc12823] buffers allocated
+    uint8_t            pad_34e1[3];
+    uint32_t           m_34e4;         // +0x34e4 [V 0xc12b48] frame stored in a new handle
+    bool               m_34e8;         // +0x34e8 [V 0xc129e8]
+    uint8_t            pad_34e9[0x3518 - 0x34e9];
+    Unk_WaterQuerySet  m_sets[2];      // +0x3518 [V] (Unk_WaterMgr::m_3518 / m_3548)
+    Unk_WaterQuerySet* m_3578;         // +0x3578 [V 0xc12e54] current set
+};
+bool    sub_0c129b0(void* pWaterMgr);   // 0xc129b0 (no caller in the image)
+bool    sub_0c12b80(void* pWaterMgr, int32_t count, const Unk_Float3* pPositions, const uint32_t* pValues,
+                    int32_t* pHandle, uint32_t a5);   // 0xc12b80 (no caller in the image)
+bool    sub_0c12d90(void* pWaterMgr, const int32_t* pHandle, void** ppResults);   // 0xc12d90 (no caller)
+void    sub_0c12df0(void* a0, void* a1, bool* pA, bool* pB, bool* pC);           // 0xc12df0 (no caller)
+bool    sub_0c12ec0(void* pWaterMgr);   // 0xc12ec0 (no caller in the image)
+bool    sub_0c12f00(void* pWaterMgr);   // 0xc12f00 (no caller in the image)
 
 #endif // UNK_NDLIB_WATER_H

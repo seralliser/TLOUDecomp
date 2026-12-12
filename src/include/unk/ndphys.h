@@ -1685,7 +1685,7 @@ Unk_Vec4 sub_0937a60(Unk_CastJob* job, uint32_t i, uint32_t j);   // start + (en
 extern uint8_t g_1a999a0[];
 bool sub_0c12d30(void* pSys, const int32_t* pHandle, void** ppResults);   // results (0x24-byte record) of a finished query
 bool sub_0c12e00(void* pSys, const int32_t* pHandle);                     // query still pending [I] (index != -1, frame current)
-void sub_0c129d0(void* pSys, uint32_t count, const Unk_Float3* pPositions, int32_t* pHandle, uint32_t mask);   // start a query
+bool sub_0c129d0(void* pSys, uint32_t count, const Unk_Float3* pPositions, int32_t* pHandle, uint32_t mask);   // start a query (returns bool [V 0xc12b6a]; count compared signed [V 0xc12a6d], o55-ndanim-15)
 
 // Probe handle: index into the manager's array and the frame it was added. [V 0x948270]
 struct Unk_WaterProbeHandle

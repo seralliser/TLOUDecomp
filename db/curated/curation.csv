@@ -19340,6 +19340,32 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0c0f910,,,"void sub_0c0f910(uint8_t* pRain, const Unk_Vec4f* pVec, float a, float b, float c, float d, float e, float f, float g)",ndlib/render,src/unsorted/tu_1412.cpp,reconstructed,compiles,,render-48,,2026-12-11T23:12:49
 0x0c0f960,,,"float sub_0c0f960(const uint8_t* pRain, uint32_t screen)",ndlib/render,src/unsorted/tu_1412.cpp,reconstructed,compiles,,render-48,,2026-12-11T23:12:49
 0x0c0fbf0,,,"float sub_0c0fbf0(const uint8_t* pRain, uint32_t screen, bool alt)",ndlib/render,src/unsorted/tu_1412.cpp,reconstructed,compiles,,render-48,,2026-12-11T23:12:49
+0x0c108c0,,,,ndlib/water,src/unsorted/tu_1414.cpp,reconstructed,compiles,medium,o55-ndanim-15,role: per-TU helper pair (ND_TU_STATIC_HELPERS) bounded vsnprintf; build: MISMATCH (compiler),2026-12-11T20:40:38
+0x0c10980,,,,ndlib/water,src/unsorted/tu_1414.cpp,reconstructed,emulation-tested,medium,o55-ndanim-15,role: per-TU helper pair (ND_TU_STATIC_HELPERS) assert printer; build: MATCH* (3.8.1),2026-12-11T20:40:52
+0x0c10aa0,,,,ndlib/water,src/unsorted/tu_1414.cpp,matched,byte-matched,medium,o55-ndanim-15,"role: empty, no caller (params UNRESOLVED); build: MATCH (clang 3.8.1)",2026-12-11T20:40:43
+0x0c10ab0,,,,ndlib/water,src/unsorted/tu_1414.cpp,matched,byte-matched,medium,o55-ndanim-15,"role: empty, no caller (params UNRESOLVED); build: MATCH (clang 3.8.1)",2026-12-11T20:40:43
+0x0c10ac0,,,,ndlib/water,src/unsorted/tu_1414.cpp,reconstructed,compiles,medium,o55-ndanim-15,"role: forwards to Unk_WaterMgr::sub_0c192c0 (RenderFrameJob, &g_1a999a0); build: MATCH* (3.8.1)",2026-12-11T20:40:39
+0x0c10ad0,,,,ndlib/water,src/unsorted/tu_1414.cpp,matched,byte-matched,medium,o55-ndanim-15,"role: returns 0, no caller; build: MATCH (clang 3.8.1)",2026-12-11T20:40:44
+0x0c10ae0,,,,ndlib/water,src/unsorted/tu_1414.cpp,matched,byte-matched,medium,o55-ndanim-15,"role: returns 0, no caller; build: MATCH (clang 3.8.1)",2026-12-11T20:40:44
+0x0c10af0,,,,ndlib/water,src/unsorted/tu_1414.cpp,matched,byte-matched,medium,o55-ndanim-15,"role: empty, called by Unk_WaterMgr::sub_0c18da0 (this,false); build: MATCH (clang 3.8.1)",2026-12-11T20:40:44
+0x0c12510,,,,ndlib/water,src/unsorted/tu_1416.cpp,reconstructed,compiles,medium,o55-ndanim-15,role: per-TU helper pair (ND_TU_STATIC_HELPERS) bounded vsnprintf; build: MISMATCH (compiler),2026-12-11T20:40:39
+0x0c125d0,,,,ndlib/water,src/unsorted/tu_1416.cpp,reconstructed,emulation-tested,medium,o55-ndanim-15,role: per-TU helper pair (ND_TU_STATIC_HELPERS) assert printer; build: MATCH* (3.8.1),2026-12-11T20:40:54
+0x0c126f0,,,,ndlib/water,src/unsorted/tu_1416.cpp,matched,byte-matched,medium,o55-ndanim-15,role: water query set reset; build: MATCH (clang 3.8.1),2026-12-11T20:40:44
+0x0c12710,,,,ndlib/water,src/unsorted/tu_1416.cpp,reconstructed,compiles,medium,o55-ndanim-15,"role: allocate water query buffers (2 sets, ctx 6, align 0x80, pattern fill); build: MATCH* (3.8.1)",2026-12-11T20:40:39
+0x0c12840,,,,ndlib/water,src/unsorted/tu_1416.cpp,reconstructed,emulation-tested,medium,o55-ndanim-15,role: free water query buffers (keeps original reset bug on m_20); string evidence log line; build: MATCH* (3.8.1),2026-12-11T20:40:54
+0x0c129b0,,,,ndlib/water,src/unsorted/tu_1416.cpp,matched,byte-matched,medium,o55-ndanim-15,role: current set restart flag; build: MATCH (clang 3.8.1),2026-12-11T20:40:44
+0x0c129d0,,,,ndlib/water,src/unsorted/tu_1416.cpp,reconstructed,compiles,medium,o55-ndanim-15,"role: add point queries (0x24-byte records, max 1800), handle {index, frame}; build: MISMATCH (scheduling/qword flag load)",2026-12-11T20:40:40
+0x0c12b80,,,,ndlib/water,src/unsorted/tu_1416.cpp,reconstructed,compiles,medium,o55-ndanim-15,"role: add second-kind queries (0x20-byte records, max 800); no caller; build: MISMATCH (scheduling)",2026-12-11T20:40:40
+0x0c12d30,,,,ndlib/water,src/unsorted/tu_1416.cpp,matched,byte-matched,medium,o55-ndanim-15,role: point results for a handle; build: MATCH (clang 3.8.1),2026-12-11T20:40:44
+0x0c12d90,,,,ndlib/water,src/unsorted/tu_1416.cpp,matched,byte-matched,medium,o55-ndanim-15,role: second-kind results for a handle; build: MATCH (clang 3.8.1),2026-12-11T20:40:44
+0x0c12df0,,,,ndlib/water,src/unsorted/tu_1416.cpp,matched,byte-matched,medium,o55-ndanim-15,role: clears three bool outs; build: MATCH (clang 3.8.1),2026-12-11T20:40:44
+0x0c12e00,,,,ndlib/water,src/unsorted/tu_1416.cpp,matched,byte-matched,medium,o55-ndanim-15,role: handle frame matches a set; build: MATCH (clang 3.8.1),2026-12-11T20:40:45
+0x0c12e40,,,,ndlib/water,src/unsorted/tu_1416.cpp,matched,byte-matched,medium,o55-ndanim-15,role: select current query set; build: MATCH (clang 3.8.1),2026-12-11T20:40:45
+0x0c12e60,,,,ndlib/water,src/unsorted/tu_1416.cpp,matched,byte-matched,medium,o55-ndanim-15,"role: clear counts of set (-1 current, 0, 1); build: MATCH (clang 3.8.1)",2026-12-11T20:40:45
+0x0c12ec0,,,,ndlib/water,src/unsorted/tu_1416.cpp,reconstructed,compiles,medium,o55-ndanim-15,role: set chosen by g_waterMgr.m_63c has point records; build: MISMATCH (address folding),2026-12-11T20:40:41
+0x0c12f00,,,,ndlib/water,src/unsorted/tu_1416.cpp,reconstructed,compiles,medium,o55-ndanim-15,role: same for second-kind records; build: MISMATCH (address folding),2026-12-11T20:40:41
+0x0c12f40,,,,ndlib/water,src/unsorted/tu_1416.cpp,matched,byte-matched,medium,o55-ndanim-15,"role: returns 0, no caller; build: MATCH (clang 3.8.1)",2026-12-11T20:40:45
+0x0c12f50,,,,ndlib/water,src/unsorted/tu_1416.cpp,matched,byte-matched,medium,o55-ndanim-15,"role: empty, no caller; build: MATCH (clang 3.8.1)",2026-12-11T20:40:45
 0x0c12f60,,,,ndlib/water,src/shared/ndlib/water/rain-mgr.cpp,reconstructed,compiles,medium,o55-ndanim-13,"role: per-TU bounded vsnprintf helper; build: MISMATCH (clang 3.8.1), MISMATCH (modern clang)",2026-12-11T03:30:35
 0x0c13020,,,,ndlib/water,src/shared/ndlib/water/rain-mgr.cpp,reconstructed,emulation-tested,medium,o55-ndanim-13,"role: per-TU assert printer helper; build: MATCH* (clang 3.8.1), MISMATCH (modern clang)",2026-12-11T03:30:44
 0x0c13140,,,,ndlib/water,src/shared/ndlib/water/rain-mgr.cpp,reconstructed,compiles,medium,o55-ndanim-13,"role: Unk_RainMgr destructor (implicit); build: MATCH* (clang 3.8.1), MISMATCH (modern clang)",2026-12-11T03:30:35
@@ -19402,6 +19428,18 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0c19370,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,reconstructed,compiles,medium,o55-ndanim-14,"role: default water-surface sample; build: MISMATCH (stores merged to ymm) (clang 3.8.1), MISMATCH (modern clang)",2026-12-11T20:28:38
 0x0c19650,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,reconstructed,emulation-tested,medium,o55-ndanim-14,"role: water time fmodf 30000; build: MATCH* (clang 3.8.1), MATCH* (modern clang)",2026-12-11T20:28:58
 0x0c19670,,,,ndlib/water,src/shared/ndlib/water/water-mgr.cpp,matched,byte-matched,medium,o55-ndanim-14,"role: set +0x3601 (script joint-grid state); build: MATCH (clang 3.8.1), MATCH (modern clang)",2026-12-11T20:28:44
+0x0c1acf0,,,,ndlib/water,src/unsorted/tu_1424.cpp,reconstructed,compiles,medium,o55-ndanim-15,role: per-TU helper pair (ND_TU_STATIC_HELPERS) bounded vsnprintf; build: MISMATCH (compiler),2026-12-11T20:40:42
+0x0c1adb0,,,,ndlib/water,src/unsorted/tu_1424.cpp,reconstructed,emulation-tested,medium,o55-ndanim-15,role: per-TU helper pair (ND_TU_STATIC_HELPERS) assert printer; build: MATCH* (3.8.1),2026-12-11T20:40:55
+0x0c1aed0,,,,ndlib/water,src/unsorted/tu_1424.cpp,reconstructed,emulation-tested,medium,o55-ndanim-15,"role: rain sim setup, binds m_b88 buffer; build: MATCH* (3.8.1)",2026-12-11T20:40:55
+0x0c1af10,,,,ndlib/water,src/unsorted/tu_1424.cpp,reconstructed,emulation-tested,medium,o55-ndanim-15,role: rain job body; build: MISMATCH (28-byte clear emitted as two overlapping vector stores in the image),2026-12-11T20:40:55
+0x0c1af70,,,,ndlib/water,src/unsorted/tu_1425.cpp,reconstructed,compiles,medium,o55-ndanim-15,role: per-TU helper pair (ND_TU_STATIC_HELPERS) bounded vsnprintf; build: MISMATCH (compiler),2026-12-11T20:40:42
+0x0c1b030,,,,ndlib/water,src/unsorted/tu_1425.cpp,reconstructed,emulation-tested,medium,o55-ndanim-15,role: per-TU helper pair (ND_TU_STATIC_HELPERS) assert printer; build: MATCH* (3.8.1),2026-12-11T20:40:56
+0x0c1b150,,,,ndlib/water,src/unsorted/tu_1425.cpp,reconstructed,emulation-tested,medium,o55-ndanim-15,role: Unk_RainBuf bind/allocate buffer (ctx 0x28); build: MATCH* (3.8.1),2026-12-11T20:40:56
+0x0c1b1a0,,,,ndlib/water,src/unsorted/tu_1425.cpp,matched,byte-matched,medium,o55-ndanim-15,role: Unk_RainBuf destructor; build: MATCH (clang 3.8.1),2026-12-11T20:40:45
+0x0c1b1b0,,,,ndlib/water,src/unsorted/tu_1425.cpp,matched,byte-matched,medium,o55-ndanim-15,role: Unk_RainBuf empty member; build: MATCH (clang 3.8.1),2026-12-11T20:40:45
+0x0c1b1c0,,,,ndlib/water,src/unsorted/tu_1425.cpp,matched,byte-matched,medium,o55-ndanim-15,role: Unk_RainBuf table store; build: MATCH (clang 3.8.1),2026-12-11T20:40:45
+0x0c1b1d0,,,,ndlib/water,src/unsorted/tu_1425.cpp,reconstructed,compiles,medium,o55-ndanim-15,role: Unk_RainBuf constructor; build: MISMATCH (image clears +8..+0x28 with one ymm store),2026-12-11T20:40:43
+0x0c1b1f0,,,,ndlib/water,src/unsorted/tu_1425.cpp,matched,byte-matched,medium,o55-ndanim-15,role: Unk_RainBuf clears m_2c or m_28; no caller; build: MATCH (clang 3.8.1),2026-12-11T20:40:46
 0x0c1d130,,,,ndlib/net,src/shared/ndlib/net/net-phase-snapshot.cpp,reconstructed,compiles,high,o55-ndnet-2,role: per-TU vsnprintf helper (ND_TU_STATIC_HELPERS); build: MISMATCH (shared helper macro),2026-12-09T07:21:18
 0x0c1d1f0,,,,ndlib/net,src/shared/ndlib/net/net-phase-snapshot.cpp,reconstructed,emulation-tested,high,o55-ndnet-2,role: per-TU assert printer helper (ND_TU_STATIC_HELPERS); build: MATCH*,2026-12-09T07:21:23
 0x0c1d310,,,,ndlib/net,src/shared/ndlib/net/net-phase-snapshot.cpp,reconstructed,emulation-tested,high,o55-ndnet-2,"role: Unk_NetPhaseSnapshot constructor (4 sample BoundFrames, reset); build: MATCH*",2026-12-09T07:21:23

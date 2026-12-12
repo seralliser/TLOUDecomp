@@ -163,6 +163,8 @@ struct Unk_1524a70_20
 {
     U8 pad_00[0x17];
     U8 field_17;           // +0x17 [V] when set, clocks without field_08 bit 0 stop
+    U8 pad_18[2];
+    U8 field_1a;           // +0x1a [V 0xc12a37] water queries also run while field_18->field_90.m_deltaTime == 0 (o55-ndanim-15)
 };
 
 // ---------------------------------------------------------------------------
