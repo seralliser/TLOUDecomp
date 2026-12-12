@@ -966,4 +966,8 @@ extern uint8_t g_158ad80[];
 // nd-script-funcs.cpp keeps a private two-argument declaration (proposal: use this one).
 bool sub_0748160(I32 screen, const Unk_Vec4* pPos, float radius);
 
+// camera-manager.cpp (TU 741) 0x74a110, not reconstructed; appended by o55-glib-2 (nd-actor-viewer.cpp
+// 0x6f8333 passes a manager, a Locator and 1).  [V abi: rdi, rsi, dl]; role UNRESOLVED.
+void sub_074a110(Unk_CameraManager* pMgr, const Locator* pLoc, bool a);
+
 #endif // UNK_CAMERA_H

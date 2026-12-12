@@ -22,11 +22,12 @@
 // 0x6aa61c99 are compared as StringId32 values; their strings are not known.
 //
 // Not reconstructed (left open): 0x845580 InitJointInfo (495), 0x8457e0 (787), 0x845b80 (2325;
-// water detector update), 0x8464a0, 0x846660, 0x846a70, 0x846f20 (1533), 0x8475f0, 0x847630,
-// 0x847730, 0x8477a0, 0x847c20, 0x847cf0 (1039), 0x848170, 0x8481f0 (called from TU 9 code at
-// 0x58e20 / 0x59400), 0x848260, 0x848520 (2352; spawns the effect process), 0x848e50, 0x848f20
+// water detector update), 0x8464a0, 0x846660, 0x846a70, 0x846f20 (1533), 0x8477a0, 0x847c20,
+// 0x847cf0 (1039), 0x848260, 0x848520 (2352; spawns the effect process), 0x848e50, 0x848f20
 // (1942): they read the 0xf0-byte joint entries and the script definition records beyond the
 // fields listed here, whose layouts are not established.
+// Added later by o55-glib-2: 0x8475f0, 0x847630, 0x847730, 0x848170, 0x8481f0 (called from TU 9
+// code at 0x58e20 / 0x59400).
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -61,12 +62,15 @@ struct Unk_SplasherJointDef
     StringId32 m_00;          // +0x00 compared by 0x845770 / 0x848100 (joint id [I])
     U32        pad_04;
     StringId32 m_08;          // +0x08 compared by 0x846e30
-    U8         pad_0c[0x70 - 0x0c];
+    U8         pad_0c[0x61 - 0x0c];
+    U8         m_61;          // +0x61 compared with entry +0xe4 bit 1 by 0x847630 (o55-glib-2)
+    U8         pad_62[0x70 - 0x62];
 };
 // The symbol value is a pointer to the definition; definition +0x08 is the record array.
 struct Unk_SplasherJointsDef
 {
-    U8                    pad_00[8];
+    I32                   m_count;    // +0x00 [V 0x847688] compared with the entry count (o55-glib-2)
+    U8                    pad_04[4];
     Unk_SplasherJointDef* m_joints;   // +0x08 [V]
 };
 
@@ -167,6 +171,7 @@ static inline I32 Splasher_FindJoint(Unk_SplasherJoints* p, StringId32 id)
 
 void sub_0845580(Unk_SplasherJoints* p);   // InitJointInfo [N], this TU, not reconstructed
 void sub_0848520(Unk_Splashers* p, I32 index, I32 a, const void* pEffect);   // this TU, not reconstructed
+void sub_08457e0(Unk_SplasherJoints* p);   // this TU, not reconstructed (o55-glib-2)
 void sub_0847b90(Unk_Splashers* p);
 
 // ---------------------------------------------------------------------------
@@ -356,6 +361,65 @@ U32 sub_0847590(U32 f)
     return r;
 }
 
+// @func 0x008475f0
+// InitJointInfo under allocator context 8 (no caller found; o55-glib-2).
+void sub_08475f0(Unk_SplasherJoints* p)
+{
+    Unk_AllocContext ctx;
+    ctx.field_00 = 8;
+    PushAllocator(&ctx, "", 0, "");
+    sub_0845580(p);
+    PopAllocator();
+}
+
+// @func 0x00847630
+// True when the joint definition no longer matches the entries: different count, or a record
+// whose id (+0x00) or flag byte (+0x61) differs from entry id / entry +0xe4 bit 1.  False without
+// a definition.  (o55-glib-2)
+bool sub_0847630(Unk_SplasherJoints* p)
+{
+    if (Unk_ScriptPointerGet(&p->m_def) == NULL)
+        return false;
+    const I32 n = (*(Unk_SplasherJointsDef* const*)sub_00fad40(&p->m_def))->m_count;
+    if (n != p->m_count)
+        return true;
+    if (n <= 0)
+        return false;
+    for (I64 i = 0; i < p->m_count; ++i) {
+        if ((*(Unk_SplasherJointsDef* const*)sub_00fad40(&p->m_def))->m_joints[i].m_00 !=
+            p->m_entries[i].m_00)
+            return true;
+        if ((*(Unk_SplasherJointsDef* const*)sub_00fad40(&p->m_def))->m_joints[i].m_61 !=
+            ((p->m_entries[i].m_e4 >> 1) & 1))   // bextr 0x101 [V 0x8476e6]
+            return true;
+    }
+    return false;
+}
+
+// @func 0x00847730
+// For a game object with a joint set: InitJointInfo (allocator context 8) when the definition
+// changed, else 0x8457e0.  Always true.  No caller found; the Process argument and bool result
+// suggest a process-walk callback [I].  (o55-glib-2)
+bool sub_0847730(Process* pProcess)
+{
+    NdGameObject* pObj = sub_07dbfd0(pProcess);
+    if (pObj == NULL)
+        return true;
+    Unk_SplasherJoints* pJoints = (Unk_SplasherJoints*)pObj->field_180;   // joint set (+0x180)
+    if (pJoints == NULL)
+        return true;
+    if (sub_0847630(pJoints)) {
+        Unk_AllocContext ctx;
+        ctx.field_00 = 8;
+        PushAllocator(&ctx, "", 0, "");
+        sub_0845580(pJoints);
+        PopAllocator();
+    } else {
+        sub_08457e0(pJoints);
+    }
+    return true;
+}
+
 // @func 0x008478e0
 // Unk_Splashers constructor: empty script pointer and the 65 states' constructors.
 void sub_08478e0(void* pv)
@@ -452,6 +516,30 @@ I32 sub_0848100(const Unk_Splashers* p, StringId32 id)
     if (pJoints == NULL)
         return -1;
     return Splasher_FindJoint(pJoints, id);
+}
+
+// @func 0x00848170
+// Index of the joint record whose +0x08 id is `id`, -1 without a joint set or match.  (o55-glib-2)
+I32 sub_0848170(const Unk_Splashers* p, StringId32 id)
+{
+    Unk_SplasherJoints* pJoints = p->m_joints;
+    if (pJoints == NULL)
+        return -1;
+    for (I64 i = 0; i < pJoints->m_count; ++i) {
+        if ((*(Unk_SplasherJointsDef* const*)sub_00fad40(&pJoints->m_def))->m_joints[i].m_08 == id)
+            return (I32)i;
+    }
+    return -1;
+}
+
+// @func 0x008481f0
+// sub_0847520 on the owner's joint set (inlined), 0 without one.  Called from TU 9 (0x58e20,
+// 0x59400).  (o55-glib-2)
+U32 sub_08481f0(const Unk_Splashers* p, I32 i)   // zero-extended to 32 bits [V 0x848233]
+{
+    if (i < 0 || p->m_joints == NULL)
+        return 0;
+    return sub_0847520(p->m_joints, i);
 }
 
 // @func 0x00848240

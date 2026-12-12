@@ -568,5 +568,7 @@ Unk_ScriptModuleInfo *sub_0bbb760(uint32_t moduleId);   // 0xbbb760
 // script-manager.cpp (TU 1372), as defined there.  Appended by o55-gply-18 (player-ride-horse.cpp).
 bool sub_0bbf120(uint32_t nameId, const Unk_AllocContext *pCtx);   // 0xbbf120 request and wait
 
+// script-manager.cpp (TU 1372), as defined there.  Appended by o55-glib-2 (nd-actor-viewer.cpp).
+bool sub_0bbdec0(uint32_t moduleId, const Unk_AllocContext *pCtx);   // 0xbbdec0 request (flag 1) and wait
 
 #endif // UNK_SCRIPT_H

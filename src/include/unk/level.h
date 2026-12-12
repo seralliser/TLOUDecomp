@@ -44,6 +44,11 @@ public:
     // returns NULL to keep the default one.  Argument roles [I].
     virtual Unk_ProcessSpawnInfo* vf_90(EntitySpawner* pSpawner, const Locator* pLoc, void* pArg,
                                         void* pScratch, Unk_ProcessSpawnInfo* pDefault);
+    // Appended by o55-glib-2 (nd-actor-viewer.cpp): two more slots it calls.
+    virtual void vf_98();  virtual void vf_a0();  virtual void vf_a8();
+    virtual void vf_b0(I32 a);                    // +0xb0 [V 0x6f8bec] called with 1 when no actor viewer runs [I: start it]
+    virtual void vf_b8();  virtual void vf_c0();
+    virtual void vf_c8();                         // +0xc8 [V 0x6f9214] the 'resetActors' command [I]
 };
 static inline Unk_LevelMgr*    Unk_GetLevelMgr()    { return g_1524a70.field_48; }
 static inline Unk_StringCache* Unk_GetNameCache()   { return g_1524a70.field_50; }
@@ -647,3 +652,7 @@ void sub_07a2e10(Unk_LevelMgr* p);
 // Appended by o55-gunk-6 (tu_0702.cpp): nd-dmenu.cpp (TU 1158).  Same prototype as gesture-menu.cpp's
 // local copy; debug-selection.cpp calls it "insert first" [I].
 void sub_0a2dc80(Unk_DMenu* m, Unk_DMenuItem* it);   // 0xa2dc80 add item [I]
+// Appended by o55-glib-2 (nd-actor-viewer.cpp): nd-dmenu.cpp (TU 1158) text item, same prototype as
+// debug-selection.cpp's local copy [V abi 0xa29670: rdi, rsi, edx, rcx]; and level-mgr.cpp (TU 776).
+void sub_0a29670(Unk_DMenuItem* it, const char* text, U32 color, void* a);   // 0xa29670 text item (0x98 bytes)
+void sub_07a0610(Unk_LevelMgr* p, bool quick);                              // 0x7a0610 as defined in level-mgr.cpp

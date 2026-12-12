@@ -157,4 +157,11 @@ void sub_0bc98e0(Unk_DMenuNode* pMenu);   // 0xbc98e0 empty; called with a menu 
 // declaration in gesture-menu.cpp.  screen-shot-ctrl.cpp writes byte +0xa9 [V 0x60ed4b].
 extern void* g_156abf0;
 
+// ---- appended by o55-glib-2 (nd-actor-viewer.cpp) ---------------------------------------------
+// 0xa28da0 (nd-dmenu.cpp): first node below `root` (depth-first, sub_0a32a70 / sub_0a32bd0) whose
+// m_name equals `name` (strcmp), else NULL [V].
+Unk_DMenuNode* sub_0a28da0(Unk_DMenuNode* root, const char* name);
+// Menu root searched by name (bss 0x172e1a0; lea + load) [V 0x6f7a82, 0x6f8445].  Owner UNRESOLVED.
+extern Unk_DMenuNode* g_172e1a0;
+
 #endif // UNK_DMENU_H
