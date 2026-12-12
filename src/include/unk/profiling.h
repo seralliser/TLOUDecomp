@@ -49,4 +49,16 @@ public:
 };
 // ---- end render-44 ----
 
+// ---- o55-glib-3: replay-mgr.cpp (TU 1225), used by nd-cutscene.cpp ----
+// View of the replay manager g_1773ad0; replay-mgr.cpp defines the full class locally (a TU must
+// not include both).  sub_0a84e70 is empty, but both callers pass a 32-bit argument in esi
+// (0 at 0x956b98, 1 at 0x956ecf); replay-mgr.cpp declares it without one (proposal: add it).
+class Unk_ReplayMgr
+{
+public:
+    void sub_0a84e70(uint32_t a);   // 0xa84e70
+};
+extern Unk_ReplayMgr g_1773ad0;
+// ---- end o55-glib-3 ----
+
 #endif // UNK_PROFILING_H

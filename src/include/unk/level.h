@@ -49,6 +49,11 @@ public:
     virtual void vf_b0(I32 a);                    // +0xb0 [V 0x6f8bec] called with 1 when no actor viewer runs [I: start it]
     virtual void vf_b8();  virtual void vf_c0();
     virtual void vf_c8();                         // +0xc8 [V 0x6f9214] the 'resetActors' command [I]
+    // Appended by o55-glib-3 (nd-cutscene.cpp): slot +0x118 [V 0x957120, 0x956ea1], no arguments.
+    virtual void vf_d0();  virtual void vf_d8();  virtual void vf_e0();  virtual void vf_e8();
+    virtual void vf_f0();  virtual void vf_f8();  virtual void vf_100(); virtual void vf_108();
+    virtual void vf_110();
+    virtual void vf_118();
 };
 static inline Unk_LevelMgr*    Unk_GetLevelMgr()    { return g_1524a70.field_48; }
 static inline Unk_StringCache* Unk_GetNameCache()   { return g_1524a70.field_50; }
