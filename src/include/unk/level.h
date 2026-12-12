@@ -345,6 +345,7 @@ I32             sub_079e520(const Level* pLevel);                 // number of l
 I32             sub_079e560(const Level* pLevel);                 // number of loaded items
 // level-mgr.cpp (TU 776)
 Level*             sub_079f680(const Unk_LevelMgr* pMgr, StringId32 id);   // level by name id
+Level*             sub_079f700(const Unk_LevelMgr* pMgr, StringId32 id);   // loaded actor pack by mesh-table id (declared by o55-weap-1 for shell-casing.cpp)
 const Unk_LevelDefEntry* sub_079f820(const Unk_LevelMgr* pMgr, StringId32 id); // level def by id
 bool               sub_07a0370(const Unk_LevelMgr* pMgr, StringId32 id);   // level present and loaded
 EntitySpawner*     sub_07a0730(const Unk_LevelMgr* pMgr, StringId32 id);   // spawner by id (all levels)

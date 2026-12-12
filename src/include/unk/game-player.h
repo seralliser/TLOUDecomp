@@ -1450,4 +1450,10 @@ const U8*  sub_04b4140(U8* pTable, void* pTargetable, bool b);   // 0x4b4140
 // record of `id` (sub_06bee50 map, sub_0bc4820), NULL when missing.  [V 0x6bf320]
 const I32* sub_06bf320(StringId32 id);                          // 0x6bf320
 
+// Appended by o55-weap-1 for weapon/shell-casing.cpp (TU 669).
+// player.cpp (TU 482): same code as GetPlayer (0x49c630) and 0x4ab020 (one code hash): the process in
+// slot `index` (0 or 1) of g_15e19a0 when its handle is live, else NULL; marks the access (+0x46).
+// Return type [I]: shell-casing.cpp reads its BoundFrame (+0xd0).  [V abi: edi in, rax out]
+NdGameObject* sub_04ab0c0(I32 index);   // 0x4ab0c0
+
 #endif // UNK_GAME_PLAYER_H
