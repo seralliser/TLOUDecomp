@@ -15000,6 +15000,9 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0a21cf0,,,,,src/shared/ndlib/anim/plugin/weapon-modifier.plugin.cpp,reconstructed,compiles,,claude-opus,weapon-modifier.plugin.cpp (TU 1147): weapon modifier anim plugin. Per-object copy of a header helper (unk/nd-tu-statics.h).,2026-12-09T06:30:14
 0x0a21e10,SolveWeaponMod,string-evidence,,,src/shared/ndlib/anim/plugin/weapon-modifier.plugin.cpp,reconstructed,compiles,medium,claude-opus,"weapon-modifier.plugin.cpp (TU 1147): weapon modifier anim plugin. SolveWeaponMod [DB name; assert func, data.m_magazineParentIndex != 255 line 0x21]: zero-scale hidden joints; magazine locator relative to the parent matrix (inverse-rotate, conj(q) * rot) or hidden; spin joint about z by degrees (half angle, normalised). clang 3.8.1 MISMATCH: vpblendw vs vblendps for the w clear, stack slots, aligned vs unaligned stores (792 vs 814 bytes).",2026-12-09T06:30:14
 0x0a240b0,SolveWeaponIk,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'SolveWeaponIk' passed with file 'weapon-ik-solver.plugin.cpp' at 0xa247a4; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0a24970,,,,,src/unsorted/tu_1151.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:00:24
+0x0a24a30,,,,,src/unsorted/tu_1151.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:00:24
+0x0a24b50,,,,,src/unsorted/tu_1151.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:00:24
 0x0a24be0,,,,,src/unsorted/tu_1152.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:58:25
 0x0a24ca0,,,,,src/unsorted/tu_1152.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:58:25
 0x0a24dc0,,,"int (char* buf, size_t size, const char* fmt, ...)",,src/shared/ndlib/camera/camera-final.cpp,reconstructed,compiles,,opus55-nav-1,TU-local copy of the static snprintf helper (ND_TU_STATIC_HELPERS),2026-12-09T03:46:30
@@ -16395,6 +16398,9 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0a84ee0,RestoreMainPath,string-evidence,,,src/shared/ndlib/profiling/replay-mgr.cpp,reconstructed,compiles,medium,claude-opus,"replay-mgr.cpp (TU 1225): replay manager main-path job tracking. RestoreMainPath [N assert func, line 0xd1].",2026-12-09T06:16:29
 0x0a84f60,ClearMainPath,string-evidence,,,src/shared/ndlib/profiling/replay-mgr.cpp,reconstructed,compiles,medium,claude-opus,"replay-mgr.cpp (TU 1225): replay manager main-path job tracking. ClearMainPath [N assert func, line 0xdb].",2026-12-09T06:16:29
 0x0a84fe0,,,,,src/shared/ndlib/profiling/replay-mgr.cpp,reconstructed,compiles,,claude-opus,"replay-mgr.cpp (TU 1225): replay manager main-path job tracking. Static initialiser: replay manager g_1773ad0 (recorders replay, validate).",2026-12-09T06:16:29
+0x0a85030,,,,,src/unsorted/tu_1226.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:00:25
+0x0a850f0,,,,,src/unsorted/tu_1226.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:00:25
+0x0a85210,,,,,src/unsorted/tu_1226.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:00:25
 0x0a85900,,,,,src/unsorted/tu_1228.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:58:27
 0x0a859c0,,,,,src/unsorted/tu_1228.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:58:27
 0x0a85ae0,,,,,src/unsorted/tu_1228.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:58:27
