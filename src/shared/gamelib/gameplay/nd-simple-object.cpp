@@ -35,7 +35,7 @@ void* sub_07dcab0(NdGameObject* p);                  // field_158
 bool  sub_07e64f0(NdGameObject* p);
 void  sub_07e65a0(NdGameObject* p, I32 index, I32 a3);
 void* sub_07e05f0(NdGameObject* p);
-void  sub_07e49a0(NdGameObject* p);
+// sub_07e49a0 (RigidBody* result unused here): unk/game-object.h (TU 818 prototype)
 // Animation system (TUs 1080-1110):
 I32   sub_09c78a0(void* pSkel, StringId32 id);       // index of a named entry, -1 when missing (returns I16)
 void  sub_09c7860(U64 a1, I32 a2, I32 a3);

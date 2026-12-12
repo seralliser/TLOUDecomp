@@ -1953,4 +1953,16 @@ void sub_07e27a0(NdGameObject* pObj, void* pTargetable);
 // definition (GetTargetable() [N assert text in process-platform.cpp]).
 void* sub_07e27b0(NdGameObject* pObj);
 
+// ---- Appended by o55-weap-1 for weapon/empty-magazine.cpp (TU 659) ----
+// nd-game-object.cpp (TU 818; same prototypes as the definitions there).
+RigidBody* sub_07e49a0(NdGameObject* pObj);                                // 0x7e49a0 platform body of the binding chain [I]
+Unk_Vec4   sub_07e5d30(NdGameObject* pObj, const Unk_Vec4* pVel, U32 mode); // 0x7e5d30 platform-space velocity -> world [I]
+void       InitPhysFx(NdGameObject* pObj, U8* pTarget);                    // 0x7e5220 [N]
+// TU 959 (no path): rigid-body hook base (Unk_AttachHookBase, constructor 0x938220).  [V abi]
+void sub_0938320(Unk_AttachHookBase* pHook, bool b);           // 0x938320 byte store, `b` 0 at 0x674eea [I]
+void sub_0938340(Unk_AttachHookBase* pHook, RigidBody* pBody); // 0x938340 bind to a body (nd-attachable-object.cpp declares it with Unk_AttachHook*)
+void sub_0938f10(Unk_AttachHookBase* pHook, Process* pOwner);  // 0x938f10 (EmptyMagazine::vf_350 tail-calls it) [I]
+// buoyancy.cpp (TU 930): per-frame update of the floating controller (0x8f4010).
+void sub_08f4010(Unk_FloatCtrl* pCtrl);
+
 #endif // UNK_GAME_OBJECT_H

@@ -1452,4 +1452,8 @@ void  sub_0bca830(uint32_t nameId, uint32_t *addr, const uint32_t *value, uint32
 // Appended by o55-gbeh-8: clock.cpp (TU 1215 area), defined in src/shared/ndlib/process/clock.cpp.
 float sub_0a75130(const int32_t *pStamp);                                  // 0x0a75130 seconds left until the stamp
 
+// TU 1188 (no path): typed entry `id` of a package item's table (level.cpp declares it the same
+// way).  Declared for empty-magazine.cpp (o55-weap-1).  [V abi]
+void* sub_0a5c9e0(void* pTable, uint32_t type, uint32_t id);   // 0xa5c9e0
+
 #endif // UNK_NDLIB_IO_H

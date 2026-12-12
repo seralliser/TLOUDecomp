@@ -160,4 +160,9 @@ bool sub_06e0110(const Unk_Vec4 &a, const Unk_Vec4 &b, const Unk_Vec4 &eps);
 // angle vector.
 Unk_Vec4 sub_0c6ff60(const Unk_Vec4 &v, const Unk_Vec4 &axis, const float &angleRad);
 
+// TU 1489 (tu_1489.cpp): {position, rotation} from a 4x4 matrix (definition takes the file's own
+// Unk_PosRot, same layout as unk/ndlib-util.h's).  Declared for empty-magazine.cpp (o55-weap-1).
+struct Unk_PosRot;
+void sub_0c6f650(Unk_PosRot* pOut, const Unk_Mat44& m);
+
 #endif // UNK_SIMD_VEC_H

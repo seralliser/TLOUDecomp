@@ -2377,4 +2377,18 @@ void        sub_0f68980(void* pEntity);
 void        sub_0f3d790(Unk_HkShape* pShape, uint32_t key, uint32_t material);
 const char* sub_0e27610(const void* pClass);   // class name
 
+// Appended by o55-plank-1: rigid-body.cpp (TU 935), called with the object's +0x3e0 body and 2
+// before sub_0909670(body, 3) [V 0x2ce909].  Returns an 8-bit value (unused there) [V abi]; role
+// UNRESOLVED.
+bool sub_0908d70(RigidBody* pBody, uint32_t value);
+
+// ---- Appended by o55-weap-1 for weapon/empty-magazine.cpp (TU 659) ----
+// rigid-body.cpp (TU 935).  [V abi]; roles [I] from the call order in 0x674b00.
+void sub_0909890(RigidBody* pBody, RigidBody* pPlatform);       // 0x909890 attach to a platform body
+uint64_t sub_09094f0(RigidBody* pBody, bool b);                 // 0x9094f0 8-bit flag argument
+void sub_090b4b0(RigidBody* pBody, const Locator* pLocWs);      // 0x90b4b0 place the body
+void sub_0909570(RigidBody* pBody, float a, float b);           // 0x909570
+// havok-world-space.cpp (TU 918; prototype of the definition).
+RigidBody* sub_08e1c40();                                       // 0x8e1c40 body the world space is attached to
+
 #endif // UNK_NDPHYS_H
