@@ -640,4 +640,10 @@ public:
     static const Unk_PostDef* GetSelectorDef(uint32_t id, bool allowInvalid);   // 0x6dafa0 [N]
 };
 
+// TU 699 (no path, unreconstructed), appended by o55-gai-11 for requests.cpp (TU 265).  [V abi]
+// Fill a post: m_3a = a, m_14 = f; 0x6da7c0 from a position (kind 0, m_10 = empty ap handle),
+// 0x6da760 from an action pack handle (kind 1, position = the pack's locator).
+void sub_06da7c0(Unk_AiPostRef* p, const Unk_Vec4* pPos, I16 a, float f);
+void sub_06da760(Unk_AiPostRef* p, U32 hAp, I16 a, float f);
+
 #endif // UNK_AILIB_H

@@ -2000,4 +2000,127 @@ void* GetBestTranslatedSearchGraphPath(Unk_SearchPathPlanner* p);   // 0x220bb0 
 void  sub_0226a90(Unk_SearchPathPlanner* p);    // 0x226a90
 extern Unk_ProcessHandle g_1586a90;             // planner token (this TU's .bss; reached through lea)
 
+// ===========================================================================
+// requests.cpp (TU 265), appended by o55-gai-11.  NPC requests: small records whose first word is
+// a type id, built by the npc-request-* script natives and stored by value in one of two request
+// slots of the NPC (movement slot Npc +0xf88, attack slot Npc +0xf90; both built inline by
+// npc.cpp 0x969d0).  Class names AiRequest / AiExploreRequest [N __FUNCTION__ strings]; the
+// others are placeholders named after their constructor.  Offsets [V] at the addresses given.
+// ===========================================================================
+#include "unk/region.h"   // Unk_RegionHandle (follow request)
+
+class AiRequest
+{
+public:
+    StringId32 m_type;     // +0x00 [V] request type id ('id != INVALID_STRING_ID' [N])
+    bool       m_flag04;   // +0x04 [V] 0 constructed; a slot's bool +0x94/+0x30 is set when it is 0
+    AiRequest(StringId32 id);            // 0x237fb0 [N]
+    StringId32 sub_0238000() const;      // 0x238000 m_type
+    bool       sub_0238010() const;      // 0x238010 m_flag04
+    void       sub_0238020(bool b);      // 0x238020 m_flag04 = b
+};
+// Type 0x84511448 (movement slot).  0xc bytes.  npc-request-hold builds it.
+class Unk_0238030 : public AiRequest
+{
+public:
+    float m_08;                          // +0x08 [V] argument when > 0, else 10.0
+    explicit Unk_0238030(float f);       // 0x238030
+};
+// Type 0x8d3e4821 (movement slot).  0x18 bytes.
+class AiExploreRequest : public AiRequest
+{
+public:
+    U32        m_08;                     // +0x08 [V]
+    U32        m_0c;                     // +0x0c [V]
+    StringId32 m_settingsId;             // +0x10 [N assert 'm_settingsId != INVALID_STRING_ID']
+    U8         m_flag14 : 1;             // +0x14 bit 0 [V]; sets m_flag04 when set
+    AiExploreRequest(U32 a, U32 b, StringId32 settingsId, bool flag);   // 0x238060 [N]
+};
+// Type 0x32b6f90c (movement slot): follow a leader.  0x60 bytes (the slot copies 0x60).  Same
+// record as Unk_02387d0 above (the view of its readers; sub_02387d0 returns it).
+class Character;
+class Unk_02380e0 : public AiRequest
+{
+public:
+    StringId32            m_settingsId;  // +0x08 [V] DC settings id; 0 -> 0x25a16fb3 (0xd43bade6 in 0x238270)
+    U32                   m_0c;          // +0x0c [V] 0
+    Unk_RegionHandle      m_region;      // +0x10 [V] region found by name id (level manager 0x7a0120)
+    Unk_Vec4              m_pos;         // +0x30 [V] set by 0x238270 only
+    Unk_ProcessHandleRec* m_pLeaderRec;  // +0x40 [V] leader handle
+    U32                   m_leaderId;    // +0x48 [V]
+    U32                   pad_4c;
+    U8                    m_hasPos : 1;  // +0x50 bit 0 [V] m_pos valid [I role]
+    U8                    m_bit1   : 1;  //       bit 1 [V] cleared by Init
+    U8                    m_bit2   : 1;  //       bit 2 not touched here
+    U8                    m_bit3   : 1;  //       bit 3 [V] bool argument; returned by 0x238370
+    Unk_02380e0(Unk_ProcessHandle hLeader, bool b, StringId32 settingsId, StringId32 regionId);   // 0x2380e0
+    Unk_02380e0(Unk_ProcessHandle hLeader, const Unk_Vec4& pos, bool b, StringId32 settingsId,
+                StringId32 regionId);                                                            // 0x238270
+    void sub_02381d0(Unk_ProcessHandle hLeader, bool b, StringId32 settingsId, StringId32 regionId);
+    bool sub_0238370(Character* pNpc) const;
+};
+struct Unk_AiPostRef;   // unk/ailib.h
+// Type 0x2d1b9df6 (movement slot).  0x30 bytes.  m_flag04 = 1.
+class Unk_02383e0 : public AiRequest
+{
+public:
+    Unk_Vec4 m_10;                       // +0x10 [V] position (post built from it by 0x238440)
+    Unk_Vec4 m_20;                       // +0x20 [V] vector tested against FLT_EPSILON by 0x238400
+    Unk_02383e0(const Unk_Vec4& a, const Unk_Vec4& b);   // 0x2383e0
+    bool          sub_0238400() const;
+    Unk_AiPostRef sub_0238440() const;
+};
+// Type 0xeaa3cd15 (movement slot): an action pack.  0xc bytes.  m_flag04 = 1.
+class Unk_02384b0 : public AiRequest
+{
+public:
+    U32 m_hAp;                           // +0x08 [V] action pack handle (sub_0898520 / sub_0898540)
+    explicit Unk_02384b0(const void* pAp);   // 0x2384b0
+    Unk_AiPostRef sub_02384e0() const;
+};
+// Attack slot requests (8 bytes, no members): types 0xe402cdad, 0x2b19eb7f, 0x10bfa774.
+class Unk_0238850 : public AiRequest { public: Unk_0238850(); };   // 0x238850 (npc-request-dont-attack)
+class Unk_0238860 : public AiRequest { public: Unk_0238860(); };   // 0x238860 (npc-request-always-attack)
+class Unk_0238870 : public AiRequest { public: Unk_0238870(); };   // 0x238870 (npc-request-tommy-attack)
+
+// Request slots: one virtual SetRequest each [N assert function name]; the bases' vtables
+// (0x14804c0, 0x14804d8) hold __cxa_pure_virtual in that slot.  The request is stored in place in
+// raw storage aligned by hand (16 / 4).  Built inline by npc.cpp 0x969d0.
+class Unk_1496990   // movement slot, vtable 0x1496990, 0xc0 bytes (operator new(0xc0))
+{
+public:
+    virtual void SetRequest(const AiRequest& req);   // 0x238560
+    U32                   m_08;           // +0x08 [V] 0 constructed; cleared on replacement
+    U32                   m_0c;           // +0x0c [V]
+    Unk_ProcessHandleRec* m_pOwnerRec;    // +0x10 [V] the NPC's handle (Npc +0x78)
+    U32                   m_ownerId;      // +0x18 [V] Npc +0x8c
+    U32                   pad_1c;
+    U8                    m_storage[0x6f];   // +0x20 [V] request at (+0x2f) & ~0xf; zeroed constructed
+    I32                   m_time;         // +0x90 [V] g_156a480->+0xa0 when set; 0xc0000000 constructed
+    bool                  m_94;           // +0x94 [V] set when the request's m_flag04 is 0
+    U64                   m_action[5];    // +0x98 [V] Unk_SsAction (unk/state-script.h)
+};
+class Unk_14969a8   // attack slot, vtable 0x14969a8, 0x60 bytes (operator new(0x60))
+{
+public:
+    virtual void SetRequest(const AiRequest& req);   // 0x238880
+    U32                   m_08;           // +0x08 [V]
+    U32                   m_0c;           // +0x0c [V]
+    Unk_ProcessHandleRec* m_pOwnerRec;    // +0x10 [V]
+    U32                   m_ownerId;      // +0x18 [V]
+    U32                   pad_1c;
+    U8                    m_storage[0xb];    // +0x20 [V] request at (+0x23) & ~3
+    I32                   m_time;         // +0x2c [V]
+    bool                  m_30;           // +0x30 [V]
+    U64                   m_action[5];    // +0x38 [V] Unk_SsAction
+};
+// Slot getters: the stored request when its type matches, else NULL.  [V]
+const Unk_0238030*      sub_02387b0(const void* pSlot);   // 0x84511448
+const AiExploreRequest* sub_02387f0(const void* pSlot);   // 0x8d3e4821
+const Unk_02383e0*      sub_0238810(const void* pSlot);   // 0x2d1b9df6
+const Unk_02384b0*      sub_0238830(const void* pSlot);   // 0xeaa3cd15
+const Unk_0238850*      sub_0238970(const void* pSlot);   // 0xe402cdad (attack slot)
+const Unk_0238860*      sub_0238990(const void* pSlot);   // 0x2b19eb7f (attack slot)
+const Unk_0238870*      sub_02389b0(const void* pSlot);   // 0x10bfa774 (attack slot)
+
 #endif // UNK_GAME_AI_H
