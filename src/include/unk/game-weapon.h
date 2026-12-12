@@ -72,4 +72,26 @@ MeleeWeapon* sub_06c93e0(Process* p);                         // checked downcas
 bool         sub_06ca1c0(MeleeWeapon* p, bool b);              // write the serial-save record
 void         sub_06cb7a0(StringId32 levelId, const U8* pData);   // restore from a record (asserts pData)
 
+// ---------------------------------------------------------------------------
+// dropped-weapon-limiter.cpp (TU 664).  Appended by o55-weap-1.
+// Keeps at most kMaxDroppedWeapons (32) handles of dropped weapon processes; adding the 33rd
+// kills the oldest.  Member names from the asserts ('m_numWeapons', 'kMaxDroppedWeapons')
+// [N]; class name UNRESOLVED (no type record; the file name suggests DroppedWeaponLimiter).
+// One instance, g_160e7d0 (constructed by the static initialiser 0x6882e0).  [V]
+// ---------------------------------------------------------------------------
+struct Unk_687ab0
+{
+    enum { kMaxDroppedWeapons = 32 };                    // [N assert text] [V 0x687e8b]
+    Unk_ProcessHandle m_weapons[kMaxDroppedWeapons];     // +0x000 [V] oldest first
+    U32               m_numWeapons;                      // +0x200 [N 'm_numWeapons']
+
+    Unk_687ab0();                                        // 0x687ab0
+    void RemoveWeapon(U32 index);                        // 0x687d30 [N assert function name]
+    I32  sub_0687ed0(Unk_ProcessHandle h) const;         // 0x687ed0 index of h, -1 when absent
+    void sub_0687f10();                                  // 0x687f10 drop dead handles
+    void sub_0687f80(Unk_ProcessHandle h);               // 0x687f80 drop dead handles, then remove h
+    void AddWeapon(Unk_ProcessHandle h);                 // 0x688050 [N assert function name]
+};
+extern Unk_687ab0 g_160e7d0;
+
 #endif // UNK_GAME_WEAPON_H

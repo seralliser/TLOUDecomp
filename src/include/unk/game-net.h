@@ -1003,4 +1003,8 @@ void sub_0436b10(Process* pPlayer, Process* pOther, I32 amount, const Unk_Proces
 void IncrementDcNetStat(void* pStats, Unk_NetPlayerTracker* t, void* p, StringId32 statId, I32 amount,
                         const Unk_ProcessFrames* pTime, I32 g);   // 0x3cdb60
 
+// net-event-pickup.cpp (TU 448): called with a process's user id (Process::field_a8) by
+// net-interactable-manager.cpp (local copy there) and dropped-weapon-limiter.cpp.  [V abi]
+void sub_041ef90(uint32_t userId);   // 0x41ef90
+
 #endif // UNK_GAME_NET_H
