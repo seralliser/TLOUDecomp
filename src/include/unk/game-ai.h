@@ -2123,4 +2123,39 @@ const Unk_0238850*      sub_0238970(const void* pSlot);   // 0xe402cdad (attack 
 const Unk_0238860*      sub_0238990(const void* pSlot);   // 0x2b19eb7f (attack slot)
 const Unk_0238870*      sub_02389b0(const void* pSlot);   // 0x10bfa774 (attack slot)
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gai-12 for ai/action-pack/cinematic-action-pack.cpp (TU 101).  [V abi]; roles [I].
+// The pack class (CinematicActionPack) is in unk/nav.h; the functions below take the base.
+// ---------------------------------------------------------------------------
+// Def of a cinematic pack: a list of typed DC entries (type word at -4), one per user role.
+struct Unk_CapRoleList
+{
+    U32        m_count;     // +0x00 [V 0x8fe37]
+    U32        pad_04;
+    const U32* m_pRoles;    // +0x08 [V] role ids; 0x80e056d1 matches any role
+};
+struct Unk_CapEntry         // common head of the entries (0x4d16731a, 0x3288e05f, 0x3abf9607)
+{
+    const Unk_CapRoleList* m_pRoleList;   // +0x00 [V 0x8fe34]
+    U64                    field_08;
+    const struct Unk_DcMap* m_pAnimMap;   // +0x10 [V 0x9019b] types 0x4d16731a / 0x3288e05f only
+};
+struct Unk_CapDef
+{
+    const char*                m_name;       // +0x00 [V 0x9007f] returned by the pack's vf_30
+    const Unk_CapEntry* const* m_pEntries;   // +0x08 [V] NULL slots allowed
+    U32                        m_count;      // +0x10 [V]
+};
+// TU 102 (no path): def lookup by id in the AI DC module (sub_01b0e70(&g_151a138) module +0x00,
+// then sub_0bc4d50(id, module, 0)). [V 0x90bf0]
+const Unk_CapDef* sub_0090bf0(StringId32 id);
+// Def entry index usable by pProcess (its current entry, else a free entry for its role), or -1.
+I32                 sub_008fc90(const Unk_ActionPack* pAp, Process* pProcess);   // 0x8fc90
+const Unk_CapEntry* sub_008fc40(const Unk_ActionPack* pAp, Process* pProcess);   // 0x8fc40 untyped entry
+const Unk_CapAnimDef* sub_008ff30(const Unk_ActionPack* pAp, Character* pNpc);   // 0x8ff30 type 0x4d16731a only
+const Unk_CapWeightedAnim* sub_0090270(const Unk_CapAnimRecord* pRec);           // 0x90270 weighted random pick
+U32                 sub_0090320(const Unk_CapAnimRecord* pRec);                  // 0x90320 record +0x30
+void                sub_0090380(Unk_ActionPack* pAp, Process* pProcess);         // 0x90380 sub_08957c0 on the mutex
+void                sub_00903a0(Unk_ActionPack* pAp, Process* pProcess);         // 0x903a0 sub_08958a0 on the mutex
+
 #endif // UNK_GAME_AI_H

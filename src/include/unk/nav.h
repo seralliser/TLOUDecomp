@@ -1481,3 +1481,78 @@ public:
 // draw.  nav-mesh.cpp defines it without parameters (`void sub_08841c0()`); proposal for its owner:
 // give the definition these parameters.  Appended by o55-gai-7.
 void sub_08841c0(const Unk_NavPoly* pPoly, const Unk_Vec4& colour0, const Unk_Vec4& colour1, float duration);
+
+// Appended by o55-gai-12 for t1ps4/src/game/ai/action-pack/cinematic-action-pack.cpp (TU 101).
+// Class name from the constructor's assert function name 'CinematicActionPack' [string-evidence];
+// the constructor passes Unk_ActionPack::kCinematicActionPack.  Size 0x190 (operator new in the
+// factory TU 100 0x8f77e).  Vtable 0x147e690 (36 slots: the 31 base slots, then +0xf8..+0x118).
+// Overrides: destructor 0x8fba0 / D0 0x8fbf0, vf_18 0x90090, vf_20 0x90060, vf_30 0x90070,
+// vf_38 0x8fff0, vf_40 0x909b0, vf_48 0x909c0, vf_50 0x900b0, RegisterSelfToNavPoly 0x90980,
+// vf_a0 0x90910, vf_a8 0x903c0, vf_b0 0x903d0, vf_b8 0x904c0, vf_c0 0x90550, vf_e0 0x900e0.
+// UNRESOLVED: vf_c0 (0x90550) uses its second argument (rsi, the process to release) while the
+// base declares `vf_c0()`; it is not declared (nor reconstructed) here until the base slot gets
+// the parameter (TU 99 0x8f520 and TraversalActionPack 0x894a00 also pass rsi on).
+struct Unk_CapDef;   // unk/game-ai.h
+
+// Spawn parameters of a cinematic pack (constructor argument).  [V offsets 0x8f982..0x8fa28]
+struct Unk_CapSpawnInfo
+{
+    BoundFrame   m_frame;         // +0x00 [V] base constructor frame
+    Unk_Vec4     m_offset;        // +0x60 [V] base constructor offset
+    class Level* m_pLevel;        // +0x70 [V]
+    uint32_t     m_spawnerId;     // +0x78 [V]
+    uint32_t     m_defId;         // +0x7c [V] -> CinematicActionPack::m_defId
+    uint32_t     m_mutexNameId;   // +0x80 [V] key of sub_0896290 (0 none)
+    uint32_t     field_84;        // +0x84 [V] -> +0xbc
+    float        m_usageTime;     // +0x88 [V] -> +0xc0
+    bool         field_8c;        // +0x8c [V] -> bit 0 of +0xc8
+    bool         field_8d;        // +0x8d [V] -> bit 1
+    bool         field_8e;        // +0x8e [V] -> bit 2
+    bool         field_8f;        // +0x8f [V] -> bit 3
+    bool         field_90;        // +0x90 [V] -> bit 4
+};
+
+class CinematicActionPack : public Unk_ActionPack
+{
+public:
+    CinematicActionPack(const Unk_CapSpawnInfo& info);   // 0x8f970 [string-evidence]
+
+    virtual ~CinematicActionPack();                       // +0x00 0x8fba0, +0x08 deleting 0x8fbf0
+    virtual void vf_18();                                 // +0x18 0x90090 reset (users, timer, then the base)
+    virtual void vf_20();                                 // +0x20 0x90060 empty
+    virtual const char* vf_30() const;                    // +0x30 0x90070 name of the def
+    virtual const char* vf_38() const;                    // +0x38 0x8fff0 status text with the mutex user count
+    virtual void* vf_40() const;                          // +0x40 0x909b0 m_pUserData
+    virtual void vf_48(void* p);                          // +0x48 0x909c0
+    virtual void vf_50();                                 // +0x50 0x900b0
+    virtual bool RegisterSelfToNavPoly(Unk_NavPoly* pPoly);   // +0x60 0x90980
+    virtual bool vf_a0(Process* pProcess);                // +0xa0 0x90910
+    virtual bool vf_a8();                                 // +0xa8 0x903c0 any user
+    virtual bool vf_b0(const void* pProcess);             // +0xb0 0x903d0 pProcess is a user
+    virtual bool vf_b8(Process* pProcess);                // +0xb8 0x904c0 add pProcess as a user
+    virtual void vf_e0(const uint32_t* p);                // +0xe0 0x900e0 AdjustGameTime: m_timer += *p
+    virtual bool vf_f8() const;                           // +0xf8 0x909d0 bit 4 of +0xc8
+    virtual bool vf_100();                                // +0x100 0x906a0
+    virtual void vf_108(Process* pProcess);               // +0x108 0x906e0 set the user's done flag
+    virtual bool vf_110();                                // +0x110 0x907d0 every def entry's done flag set
+    virtual void vf_118(Process* pProcess);               // +0x118 0x90820 clear the user's done flag
+
+    const Unk_CapDef* GetDef() const;                     // 0x8fb80 [string-evidence: assert text 'GetDef()']
+
+    uint32_t             m_numUsers;          // +0xb8 [V] entries used in m_hUsers (base tail padding)
+    uint32_t             field_bc;            // +0xbc [V] from the spawn info
+    float                m_usageTime;         // +0xc0 [V] seconds, x300 ticks (0x90330)
+    uint32_t             m_defId;             // +0xc4 [V] id of sub_0090bf0
+    uint8_t              field_c8_0 : 1;      // +0xc8 [V] from the spawn info
+    uint8_t              field_c8_1 : 1;      // [V] set: 0x90330 stores -300
+    uint8_t              field_c8_2 : 1;
+    uint8_t              field_c8_3 : 1;
+    uint8_t              field_c8_4 : 1;      // [V] vf_f8; vf_a0 accepts any process with a def entry
+    uint8_t              pad_c8_5 : 3;
+    Unk_ProcessHandle    m_hUsers[8];         // +0xd0 [V] user processes
+    uint32_t             m_userEntry[8];      // +0x150 [V] def entry index of each user
+    uint8_t              m_userDone[8];       // +0x170 [V] per user flag (vf_108 / vf_118 / vf_110) [I role]
+    int32_t              m_timer;             // +0x178 [V] game-time stamp (0x90330, AdjustGameTime)
+    Unk_ActionPackMutex* m_pMutex;            // +0x180 [V]
+    void*                m_pUserData;         // +0x188 [V] vf_40 / vf_48
+};
