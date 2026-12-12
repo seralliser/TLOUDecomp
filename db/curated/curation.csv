@@ -5251,6 +5251,16 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x047f570,SwimToTarget,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'SwimToTarget' passed with file 'player-swim.cpp' at 0x47f5dd; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x0480ec0,UpdateAttachObject,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'UpdateAttachObject' passed with file 'player-swim.cpp' at 0x481139; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x0482df0,UpdateAdditiveValues,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'UpdateAdditiveValues' passed with file 'player-swim.cpp' at 0x483115; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x04835c0,,,,,src/unsorted/tu_0472.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:47:31
+0x04835e0,,,,,src/unsorted/tu_0472.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:47:31
+0x0483720,,,,,src/unsorted/tu_0472.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:47:31
+0x0483730,,,,,src/unsorted/tu_0472.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:47:31
+0x0483750,,,,,src/unsorted/tu_0472.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:47:31
+0x0483760,,,,,src/unsorted/tu_0472.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:47:31
+0x0483770,,,,,src/unsorted/tu_0472.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:47:31
+0x0483780,,,,,src/unsorted/tu_0472.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:47:31
+0x0483790,,,,,src/unsorted/tu_0472.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:47:31
+0x04837a0,,,,,src/unsorted/tu_0472.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:47:31
 0x0483800,,,void Unk_14b8110::vf_100(Process*),t1ps4/game/player,src/t1ps4/game/player/player-collision.cpp,reconstructed,compiles,medium,o55-gply-14,"role: slot +0x100 init (base init with g_15f5110 settings, reset +0x460..+0x47c); build: MISMATCH (3.8.1: vmovaps vs vmovups only)",2026-12-11T01:58:39
 0x0483850,,,Process* Unk_14b8110::sub_0483850() const,t1ps4/game/player,src/t1ps4/game/player/player-collision.cpp,reconstructed,compiles,medium,o55-gply-14,role: owner process from handle +0x100 (no callers); build: MISMATCH (redundant xor of the inlined handle lookup),2026-12-11T01:58:39
 0x04838e0,,,bool Unk_14b8110::vf_18(),t1ps4/game/player,src/t1ps4/game/player/player-collision.cpp,matched,byte-matched,medium,o55-gply-14,role: slot +0x18 returns false (return type UNRESOLVED); build: MATCH (both),2026-12-11T01:58:39
