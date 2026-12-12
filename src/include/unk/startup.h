@@ -479,4 +479,16 @@ void sub_0bedd20(uint32_t channel);   // 0xbedd20
 void sub_0beb0b0(void* pObj, uint32_t a);   // 0xbeb0b0
 void sub_0beb3b0(void* pObj, uint32_t a);   // 0xbeb3b0
 
+// gamelib/util/exception-handling-ps4.cpp (TU 852) and the path-less crash-report TU 993 it
+// calls (0x96dcb0..0x96ec74: minidump / screenshot report text, 'MINIDUMP CAPTURED: %s').
+// Appended by o55-glib-4.  Parameter types of the TU 993 functions are [I] from register widths
+// (tlou.py abi); roles UNRESOLVED.
+void *sub_0839660(uint32_t size);          // 0x839660 'ExceptionAlloc: %d' print, then new[](size, 0x20)
+void  sub_0839690(void);                   // 0x839690 crash report under a 0x9b heap allocator
+void  sub_0839740(void *a0, uint32_t a1);  // 0x839740 hook stored at 0x1700570 by GameSystemInitInternal
+int   sub_096de80(void *a0, uint32_t a1, void *a2, void *a3, void *a4, void *a5,
+                  uint32_t a6, void *a7, uint32_t a8, uint32_t a9);   // 0x96de80 (TU 993) [I]
+void  sub_096e770(void *a0, void *a1, uint32_t a2, void *a3);        // 0x96e770 (TU 993) [I]
+extern uint8_t g_164ab38;                  // .bss byte read by 0x839690 [V]
+
 #endif // UNK_STARTUP_H
