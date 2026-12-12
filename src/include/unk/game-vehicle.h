@@ -314,4 +314,15 @@ extern float g_15203b0;   // [V] .data, 0.5: added to 0.1 into field_7e8 by OnIg
 RailVehicle*       sub_065a030(Process* p);         // checked downcasts [I]
 const RailVehicle* sub_065a070(const Process* p);
 
+// Appended by o55-gply-18 for player/player-ride-horse.cpp (TU 493): horse.cpp (TU 648, not
+// reconstructed), as the rider controller calls them.  [V abi]  Roles [I].
+class Character;
+struct Locator;
+// Locator of the horse's joint 0xb2b16599 (sret).  The callers pass a mode in edx (0 or the
+// controller's +0x144); the body never reads it [V 0x667200].
+Locator sub_0667200(Process* pHorse, I32 mode);                 // 0x667200
+// Mounts / updates the rider on the horse with a mode (0 / 1 / 2).  Return value UNRESOLVED
+// (unused by every caller in TU 493; declared void).
+void    sub_0669710(Process* pHorse, Character* pRider, I32 mode);   // 0x669710
+
 #endif // UNK_GAME_VEHICLE_H

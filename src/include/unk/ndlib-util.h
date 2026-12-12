@@ -733,3 +733,9 @@ bool sub_0bef0f0(Unk_LevelSet *set);
 // tu_1397.cpp (TU 1397): SmoothCD on an angle in degrees (same prototype as the definition).
 // Appended by o55-gply-8 for ground-move-update-for-strafe-move.cpp.
 float sub_0bf7a70(float *vel, int mode, float from, float to, float dt, float omega);   // 0xbf7a70
+
+// look-utils.cpp (TU 1389), as defined there.  Appended by o55-gply-18 for player-ride-horse.cpp.
+// UNRESOLVED: the definition of 0xbee140 takes no argument, but player-ride-horse.cpp 0x4c9bc0
+// passes the 0xbee120 result in rdi (proposal: give the definition a pointer parameter).
+void *sub_0bee120(uint32_t id);   // 0xbee120
+void  sub_0bee140(void);          // 0xbee140 empty

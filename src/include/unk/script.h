@@ -565,4 +565,8 @@ void sub_0bbbb80(uint32_t channel);         // 0xbbbb80
 // NULL when unknown (same prototype as the definition in script-manager.cpp).
 Unk_ScriptModuleInfo *sub_0bbb760(uint32_t moduleId);   // 0xbbb760
 
+// script-manager.cpp (TU 1372), as defined there.  Appended by o55-gply-18 (player-ride-horse.cpp).
+bool sub_0bbf120(uint32_t nameId, const Unk_AllocContext *pCtx);   // 0xbbf120 request and wait
+
+
 #endif // UNK_SCRIPT_H
