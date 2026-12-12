@@ -847,4 +847,8 @@ void sub_0a72150(Unk_ProcessHandleRec* senderRec, U32 senderPid, Unk_EventQueue*
                  const Unk_BoxedValue* p2, const Unk_BoxedValue* p3);   // 0xa72150
 extern Unk_EventQueue g_176fe00;   // "bucket" event queue
 
+// Appended by o55-gply-17 (player-script.cpp): process.cpp 0xa7f280, id of the current state's
+// record, 0 without (defined in src/shared/ndlib/process/process.cpp).  [V 0xa7f280]
+U32 sub_0a7f280(const Process* p);
+
 #endif // UNK_PROCESS_H

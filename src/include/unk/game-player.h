@@ -1284,4 +1284,111 @@ static_assert(sizeof(Unk_14b9410) == 0x50, "Unk_14b9410 size");
 Unk_14b94e0* sub_049aef0();   // 0x49aef0 new Unk_14b9410
 Unk_14b94e0* sub_049af60();   // 0x49af60 new Unk_14b94e0
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gply-17 for player/player-script.cpp (TU 478).  Class names are placeholders
+// (no type registration); roles [I].
+// ---------------------------------------------------------------------------
+#include "unk/state-script.h"   // SsAnimate, Unk_SsAnimateController, Unk_SsAnimatePlayback
+
+// The player's script animates (state-script animate, unk/state-script.h): the player's array at
+// +0x1110 holds five of them, one per layer (constructed by player.cpp 0x4a2350 [V]).
+// Gesture layers: vtable 0x14b8960 (17 slots), 0x170 bytes [V new 0x4a372a]; constructor 0x492740.
+class Unk_14b8960 : public SsAnimate
+{
+public:
+    Unk_14b8960(Process* pOwner, StringId32 layer);   // 0x492740
+    virtual ~Unk_14b8960();                            // D1 0x494150, D0 0x494160 (TU 478)
+    virtual Unk_SsAnimatePlayback* vf_38();           // +0x38 0x492890 GetPlayerScriptInfo
+    virtual const void* vf_40(bool b);                // +0x40 0x4928a0 [N assert 'GetLookatScriptInfo']
+    virtual bool vf_80();                             // +0x80 0x492920
+
+    Process*               sub_0492770();             // 0x492770 the owner (no callers)
+    Unk_SsAnimatePlayback* GetPlayerScriptInfo();     // 0x492780 [N assert]
+
+    U64 field_168;   // +0x168 UNRESOLVED: not touched by TU 478; the size is 0x170 [V new 0x4a372a]
+                     // and the full-body subclass's MoveActionController base is at +0x170 [V 0x49297a]
+};
+
+// Full-body layer ("base", 0x7339d08c): vtable 0x14b89f8 (19 primary slots) with the
+// MoveActionController secondary base at +0x170 (vtable 0x14b8aa0, offset-to-top -0x170).
+// 0x2a0 bytes [V new 0x4a36f0]; constructor 0x492960.
+class Unk_14b89f8 : public Unk_14b8960, public MoveActionController
+{
+public:
+    explicit Unk_14b89f8(Process* pOwner);           // 0x492960
+    virtual ~Unk_14b89f8() {}                        // D1 0x494180, D0 0x4941c0; thunks 0x494220, 0x494260
+    virtual bool vf_10();                            // +0x10 0x493f20
+    virtual StringId32 HookGetPluggableStateId(const Unk_SsAnimateRequest& req, bool looping); // +0x48 0x4929c0
+    virtual void vf_50(bool b);                      // +0x50 0x493f50
+    virtual void vf_58();                            // +0x58 0x492a90 enter script state
+    virtual void vf_60();                            // +0x60 0x492d20 [N log 'HookExitScriptState'] (not reconstructed)
+    virtual bool HookFadeToState(const Unk_SsAnimateRequest& req, StringId32 stateId, bool additive,
+                                 const BoundFrame* pApRef, U32* pFadeHandle);   // +0x68 0x4938d0 (not reconstructed)
+    virtual bool vf_70();                            // +0x70 0x493f10 (body is a bare `ret`: not reconstructed)
+    virtual U32  vf_78();                            // +0x78 0x494200
+    virtual void Update();                           // +0x88 0x493f70 [N assert 'Update'] new slot
+    virtual void vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi);   // +0x90 0x494210 (MoveActionController slot +0x18; thunk 0x4942a0)
+
+    bool                  sub_0492c90();             // 0x492c90 (no callers)
+    Unk_SsAnimateRequest* sub_04938c0();             // 0x4938c0 (no callers)
+    void                  sub_0493fb0();             // 0x493fb0 (called by the Script state's Update)
+
+    bool m_298;   // +0x298 [V 0x4929a8] cleared by the constructor and by vf_60
+};
+static_assert(sizeof(Unk_14b8960) == 0x170, "Unk_14b8960 size");
+static_assert(sizeof(Unk_14b89f8) == 0x2a0, "Unk_14b89f8 size");
+
+// The player's script animate controller (Unk_SsAnimateController, unk/state-script.h): a
+// two-word object {vtable 0x14b8ae0, player} built on the stack by player-event-handler.cpp
+// (0x57642d ...) for the animate events.  Slots 0/1 are the destructor pair (0x494120 `ret`,
+// 0x494130 operator delete); the base declares them as plain pure slots, so they are left
+// undefined here (UNRESOLVED: proposal to declare a virtual destructor in Unk_SsAnimateController).
+class Unk_14b8ae0 : public Unk_SsAnimateController
+{
+public:
+    explicit Unk_14b8ae0(Process* pPlayer) : m_pPlayer(pPlayer) {}   // [V 0x57642d]
+    virtual void      vf_00();                                       // 0x494120 (D1)
+    virtual void      vf_08();                                       // 0x494130 (D0)
+    virtual Process*  GetOwner();                                    // +0x10 0x4926b0
+    virtual void      GetIndices(Unk_SsAnimateIndices* pOut);        // +0x18 0x4926c0
+    virtual SsAnimate* GetAnimate(I32 index);                        // +0x20 0x4926e0 [N assert 'GetController']
+    virtual Unk_SsAnimateSimple* GetSimple(I32 index);               // +0x28 0x494140
+
+    Process* m_pPlayer;   // +0x08 [N assert 'm_pPlayer']
+};
+
+// player-script.cpp: the locator of joint jointId of pObj's anim control (joint cache).  Callers
+// 0x492d20 and the script native 0x526ab0.  [V 0x492ae0]
+Locator GetPlayerJointLocator(NdGameObject* pObj, StringId32 jointId);   // 0x492ae0 [N assert]
+
+// player.cpp (TU 482), not reconstructed; called by player-script.cpp.  [V abi]  Roles [I].
+class Character;
+void     sub_04b0550(Character* pPlayer);           // 0x4b0550
+void     sub_04a0d50(Character* pPlayer, bool b);   // 0x4a0d50 (pPlayer goes to sub_07dcc00)
+bool     sub_04a56a0(Character* pPlayer);           // 0x4a56a0 (8-bit result)
+Process* sub_04a7500(Character* pPlayer);           // 0x4a7500 process of the handle at +0x1840/+0x1848, or NULL
+
+// nearby-object-searcher.cpp (TU 510), not reconstructed: request block passed by pointer to
+// 0x4e8b80 (which reads +0x00 and hands the block to 0x4e7530).  Members as the Script state's
+// Update fills them [V 0x494ab0..0x494b5e]; roles UNRESOLVED.
+struct Unk_NearbySearchRequest
+{
+    uint32_t       m_00;   // +0x00 player index (+0x27d4)
+    uint32_t       pad_04;
+    const Locator* m_08;   // +0x08 the player's world locator
+    bool           m_10;   // +0x10 joypad command 0x42f684d3
+    bool           m_11;   // +0x11 joypad command 0xf942d520
+    bool           m_12;   // +0x12 joypad command 0xcace5954
+    bool           m_13;   // +0x13 joypad command 0x4c92a407
+    bool           m_14;   // +0x14 true
+    uint8_t        pad_15[3];
+    uint64_t       m_18;   // +0x18 0
+    uint32_t       m_20;   // +0x20 0
+    uint32_t       pad_24;
+    float          m_28;   // +0x28 1.0
+    uint32_t       m_2c;   // +0x2c 0
+    uint16_t       m_30;   // +0x30 0
+};
+void sub_04e8b80(Unk_NearbySearchRequest* pReq);   // 0x4e8b80
+
 #endif // UNK_GAME_PLAYER_H
