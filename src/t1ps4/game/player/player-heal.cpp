@@ -1,0 +1,757 @@
+// t1ps4/src/game/player/player-heal.cpp (TU 459, 0x444e10..0x4486d7, 60 functions; partly
+// reconstructed, see the list below).  Reconstruction by o55-gply-25.  Path from the assert
+// __FILE__ string in Init, ApplyBandage, CancelBandage, CompleteAllyHealingMe and
+// GetBoundFrameFromAttachPoint.
+//
+// The player's heal controller (placeholder Unk_14b52e0, named after its vtable header; 0x260
+// bytes, allocated by the factory 0x444e80, called from player.cpp 0x49d6b0, which stores it at
+// player +0x1198).  It derives from the move action controller of gamelib/player/
+// moveactioncontroller.cpp (TU 829, unk/gamelib-player.h).  Roles [I] from the strings and the
+// callees: it applies bandages (two bandage slots stamped with the clock frame, assert text
+// 'bandageSlot > kBandageSlotInvalid && bandageSlot < kNumBandageSlots' [N]), heals another
+// player (handle +0x128) or is healed by an ally (handle +0x168, 'pHealerTracker' [N]), and
+// shows two meshes of the player's draw control during the animation.
+//
+// Vtable 0x14b52f0 (33 slots, header 0x14b52e0): D1 0x446080, D0 0x4460d0, Init 0x446120,
+// relocate 0x446390, 0x7f4b30 (base), 0x439ac0 (empty, other TU), then 0x4463a0 .. 0x4478a0 in
+// address order (0x446c40 ApplyBandage, 0x446ca0 CancelBandage, 0x4471f0 CompleteAllyHealingMe).
+//
+// Also in this TU: a one-byte helper embedded at +0x24 of player state objects of
+// t1-player-strafe-state.cpp (TU 520) and player-carry states (TU 458): constructor 0x445c50
+// and the members 0x445c60 .. 0x446050 (placeholder Unk_0445c50); a move action subclass of
+// Unk_14b9260 (vtable 0x14b5408, header 0x14b53f8, 0x60 bytes, built by 0x4463b0); and an update
+// component holding two TU 480 update components (vtable 0x14b5478, header 0x14b5468, 0x150 bytes,
+// built by 0x4463b0; placeholder Unk_14b5468).
+//
+// Not reconstructed (left for a later batch; claims released):
+//   0x4453f0, 0x4458c0, 0x445c80 (state updates with joypad / buff / weapon queries), 0x4463b0 (slot +0x38,
+//   977: builds the 0x14b53f8 action with the 0x14b5468 component; needs TU 480 constructors not
+//   declared yet), 0x446790 (slot +0x40, the same with an Unk_14b9260 action), 0x446d00, 0x447070,
+//   0x4471f0 CompleteAllyHealingMe, 0x447570, 0x4477d0, 0x4478b0 (cast job update), the
+//   0x14b53f8 action (0x447b50 .. 0x447f40) and its helpers 0x4482b0
+//   GetBoundFrameFromAttachPoint and 0x4483b0.
+//
+// Names with evidence: none new (ApplyBandage, CancelBandage were recorded earlier from their
+// asserts; the bandage slot enum constants are [N] from the same assert text).
+#include <stddef.h>
+#include <stdint.h>
+
+#define PLAYER_HEAL_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/player-heal.cpp"
+
+#include "unk/assert.h"
+#include "unk/process.h"          // Process, Unk_ProcessFromHandle, Unk_ProcessFrames, Unk_Event
+#include "unk/game-object.h"      // Character, Unk_HealthIface, sub_0935bc0, sub_0927c10, sub_07e0050, sub_07e27b0
+#include "unk/gamelib-script.h"   // sub_07dcc00
+#include "unk/bound-frame.h"      // BoundFrame, Locator
+#include "unk/simd-vec.h"         // Unk_Vec4, sub_06e0110
+#include "unk/anim-layer.h"       // sub_09f9540, sub_09fa100, sub_09cd890, sub_09fbd30, sub_0a1bcc0
+#include "unk/render.h"           // Unk_DrawControlMesh, sub_0acf660, AllocateShaderInstanceParams
+#include "unk/script.h"           // LookupPointerOrDefault, Unk_DcMap, sub_0bc4820
+#include "unk/joint-modifiers.h"  // sub_0a74fc0 (clock)
+#include "unk/startup.h"          // g_156a480
+#include "unk/game-ai.h"          // sub_049e590
+#include "unk/game-net.h"         // g_151dbf8, g_15d5d40, g_15dee08, trackers, g_1512a18, sub_0436b10
+#include "unk/game-player.h"      // sub_04b4140, sub_06bf320, sub_037cd90
+#include "unk/gamelib-player.h"   // MoveActionController, sub_0497e90
+
+#define UNK_VCALL(R, obj, off, ...) \
+    ((R(*)(void*, ##__VA_ARGS__))((*(void***)(obj))[(off) / 8]))
+#define UNK_AT(T, p, off) (*(T*)((U8*)(p) + (off)))
+
+// Bandage slots: the two constants are [N] from the assert text; the valid values are 0 and 1.
+enum
+{
+    kBandageSlotInvalid = -1,
+    kNumBandageSlots    = 2,
+};
+
+// Process handle with a clearing constructor ({NULL, 0} [V 0x444eb4, 0x444ede]).
+struct Unk_HealHandle
+{
+    Unk_ProcessHandleRec* m_pRec;
+    U32                   m_id;
+    U32                   pad_0c;
+
+    Unk_HealHandle() : m_pRec(NULL), m_id(0) {}
+    Process* ToProcess() const { return Unk_ProcessFromHandle(m_pRec, m_id); }
+    void     Set(const Process* p)
+    {
+        Unk_ProcessHandle h = Unk_NetHandleOf(p);
+        m_pRec = h.m_pRec;
+        m_id = h.m_id;
+    }
+};
+
+// File-local: the class is used by other TUs only through the vtable and player +0x1198.
+class Unk_14b52e0 : public MoveActionController
+{
+public:
+    Unk_14b52e0() : m_13c(0), m_144(), m_15c(0), m_160(0), m_164(0)
+    {
+        sub_0935bc0((Unk_CastJob*)m_job);
+    }
+    virtual ~Unk_14b52e0();
+    virtual void vf_10(Character* pOwner, PlayerMoveSequencer* pSequencer);   // 0x446120 Init [N assert]
+    virtual void vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi);       // 0x446390
+    virtual void vf_30();                                                 // 0x4463a0
+    virtual void vf_38(Process* pTarget);                                 // 0x4463b0 (not reconstructed)
+    virtual void vf_40();                                                 // 0x446790 (not reconstructed)
+    virtual void vf_48();                                                 // 0x4468a0
+    virtual bool vf_50();                                                 // 0x4468b0
+    virtual bool vf_58();                                                 // 0x4468c0
+    virtual float vf_60();                                                // 0x4468f0
+    virtual bool vf_68();                                                 // 0x446960
+    virtual float vf_70();                                                // 0x4469a0
+    virtual Unk_ProcessFrames vf_78() const;                              // 0x446a00
+    virtual bool vf_80() const;                                           // 0x446a10
+    virtual Process* vf_88();                                             // 0x446a20
+    virtual bool vf_90();                                                 // 0x446ab0
+    virtual void ApplyBandage(I32 bandageSlot);                           // 0x446c40 [N]
+    virtual void CancelBandage(I32 bandageSlot);                          // 0x446ca0 [N]
+    virtual void vf_a8();                                                 // 0x446d00
+    virtual bool vf_b0(Process* pHealer, U32 a, const I32* pEnd);         // 0x446ea0
+    virtual bool vf_b8();                                                 // 0x446fe0
+    virtual bool vf_c0();                                                 // 0x447070
+    virtual void vf_c8();                                                 // 0x4471c0
+    virtual void CompleteAllyHealingMe();                                 // 0x4471f0 [N] (not reconstructed; signature UNRESOLVED)
+    virtual float vf_d8();                                                // 0x447450
+    virtual U32 vf_e0() const;                                            // 0x4474d0
+    virtual Process* vf_e8();                                             // 0x4474e0
+    virtual void vf_f0();                                                 // 0x447570 (not reconstructed; signature UNRESOLVED)
+    virtual void vf_f8(I32 amount);                                       // 0x4477d0
+    virtual I32 vf_100() const;                                           // 0x4478a0
+
+    void sub_04478b0();   // 0x4478b0 (not reconstructed): cast job update [I]
+
+    Unk_HealHandle m_hTarget;     // +0x128 [V] the player being healed [I]
+    bool           m_138;         // +0x138 [V 0x446402] healing another player [I]
+    U8             pad_139[3];
+    I32            m_13c;         // +0x13c [V] frame stamp (0xc0000000 after Init)
+    I32            m_140;         // +0x140 [V 0x446148]
+    I32            m_144[kNumBandageSlots];   // +0x144 [V] clock frame of each applied bandage (0: none)
+    StringId32     m_meshIds[kNumBandageSlots];   // +0x14c [V 0x446d33] mesh of each bandage slot [I]
+    U32            m_154;         // +0x154 [V] id passed to vf_b0
+    U32            m_158;         // +0x158 [V] id passed to vf_b0 by the same healer
+    I32            m_15c;         // +0x15c [V] frame the healing started [I]
+    I32            m_160;         // +0x160 [V] frame the healing ends [I]
+    I32            m_164;         // +0x164 [V]
+    Unk_HealHandle m_hHealer;     // +0x168 [V] the ally healing this player [I]
+    U8             pad_178[8];
+    alignas(16) U8 m_job[0xd0];   // +0x180 [V] ray cast job (ctor sub_0935bc0, dtor sub_0927c10)
+    I32            m_250;         // +0x250 [V] 2 after Init; 1 tested by vf_90
+};
+static_assert(offsetof(Unk_14b52e0, m_hTarget) == 0x128, "Unk_14b52e0 layout");
+static_assert(offsetof(Unk_14b52e0, m_job) == 0x180, "Unk_14b52e0 layout");
+static_assert(sizeof(Unk_14b52e0) == 0x260, "Unk_14b52e0 size");
+
+static inline Unk_14b52e0* Unk_HealOf(Character* pPlayer)
+{
+    return UNK_AT(Unk_14b52e0*, pPlayer, 0x1198);
+}
+
+// Value returned in rax by 0x446050: the low word, and a valid flag in byte 4 (the caller tests
+// rax & 0xff00000000 [V 0x4ffd9a]).  INFERRED: an optional-value type of the game code.
+struct Unk_HealOptU32
+{
+    U32  m_value;
+    bool m_valid;
+};
+
+// One-byte helper embedded at +0x24 of player states (see the header).  Name UNRESOLVED.
+struct Unk_0445c50
+{
+    U8 m_00;   // +0x00 [V 0x445c50] cleared by the constructor
+
+    Unk_0445c50();
+    void           sub_0445c60(Character* pPlayer);
+    void           sub_0445c70(Character* pPlayer);
+    bool           sub_0445f50(Character* pPlayer);
+    void           sub_0445f60(Character* pPlayer, const Unk_Event* pEvent);
+    Unk_HealOptU32 sub_0446050(Character* pPlayer);
+};
+
+// Update component of 0x150 bytes (vtable 0x14b5478, 7 slots, no destructor) holding two TU 480
+// update components (vtable 0x14b91d0, unk/gamelib-player.h) at +0x10 and +0xb0, and forwarding
+// every slot to both.  The components' class is UNRESOLVED, so their inherited slots are called
+// through UNK_VCALL; slot 0 is overridden by their class and called directly [V 0x448101].
+// Argument types UNRESOLVED: slots +0x00..+0x28 take one pointer, +0x30 three (abi).
+class Unk_14b5468
+{
+public:
+    virtual void vf_00(void* a);                     // 0x4480f0
+    virtual void vf_08(void* a);                     // 0x448120
+    virtual void vf_10(void* a);                     // 0x448160
+    virtual void vf_18(void* a);                     // 0x4481a0
+    virtual void vf_20(void* a);                     // 0x4481e0
+    virtual void vf_28(void* a);                     // 0x448220
+    virtual void vf_30(void* a, void* b, void* c);   // 0x448260
+
+    U8             pad_08[8];
+    alignas(16) U8 m_10[0xa0];   // +0x010 [V 0x446671] component (vtable 0x14b91d0)
+    alignas(16) U8 m_b0[0xa0];   // +0x0b0 [V 0x4466b9] component (vtable 0x14b91d0)
+};
+static_assert(sizeof(Unk_14b5468) == 0x150, "Unk_14b5468 size");
+
+// @func 0x00444e10
+// True when pOther has a targetable whose record in the player's targeting table has byte +0x8b
+// set and bit 4 of +0x8c clear.  No callers or table references found: role UNRESOLVED.
+bool sub_0444e10(Character* pPlayer, NdGameObject* pOther)
+{
+    if (pPlayer == NULL || pOther == NULL)
+        return false;
+    void* pTargetable = sub_07e27b0(pOther);
+    if (pTargetable == NULL)
+        return false;
+    const U8* pRec = sub_04b4140(g_1512a18 + (U64)UNK_AT(U32, pPlayer, 0x27d4) * 0x43a0, pTargetable, false);
+    if (pRec == NULL)
+        return false;
+    if (pRec[0x8c] & 0x10)
+        return false;
+    return pRec[0x8b] != 0;
+}
+
+// @func 0x00444e80
+// Factory (caller player.cpp 0x49d6b0, stored at player +0x1198).
+Unk_14b52e0* sub_0444e80()
+{
+    return new Unk_14b52e0;
+}
+
+// Z axis of a rotation quaternion (same sequence as player-prone.cpp's file-local copy).
+static inline __m128 Unk_HealQuatAxisZ(__m128 q)
+{
+    __m128 x = UnkV_Splat0(q), y = UnkV_Splat1(q), z = UnkV_Splat2(q), w = UnkV_Splat3(q);
+    __m128 sq = _mm_mul_ps(q, q);
+    __m128 a = _mm_add_ps(_mm_mul_ps(x, z), _mm_mul_ps(w, y));
+    __m128 c = _mm_sub_ps(_mm_mul_ps(y, z), _mm_mul_ps(w, x));
+    __m128 n = _mm_sub_ps(_mm_setzero_ps(), _mm_add_ps(UnkV_Splat0(sq), UnkV_Splat1(sq)));
+    __m128 v = _mm_unpackhi_ps(_mm_unpackhi_ps(a, n), c);
+    v = _mm_add_ps(v, v);
+    return _mm_add_ps(v, _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f));
+}
+
+// @func 0x00444f00
+// Nearest team mate (of the 8 net player trackers) in front of the player and closer than 4 (squared
+// distance 16 between the points of slot +0x258 id 0x3664cf97), that is not in the vf_6c0 /
+// vf_6c8 / sub_05ed970 states and is a valid target (sub_0444e10); with needsHealing, only one
+// whose health is below its maximum.  NULL when there is none.
+Process* sub_0444f00(Character* pPlayer, bool needsHealing)
+{
+    __m128 fwd = Unk_HealQuatAxisZ(pPlayer->m_boundFrame.GetLocatorWs().m_rot.m);
+    Unk_Vec4 myPos = UNK_VCALL(Unk_Vec4, pPlayer, 0x258, U32)(pPlayer, 0x3664cf97);
+    Unk_NetPlayerTracker* pMe = sub_03f42e0(g_15d5d40, pPlayer);
+    Unk_NetPlayerTracker* pBest = NULL;
+    __m128 bestDist = _mm_set1_ps(16.0f);
+    for (U32 i = 0; i < 8; i++) {
+        Unk_NetPlayerTracker* pOther = sub_03ec900(g_15d5d40, i);
+        if (pOther == NULL || pOther == pMe || pOther->field_214 != pMe->field_214)
+            continue;
+        Character* p = (Character*)Unk_ProcessFromHandle(pOther->field_08, pOther->field_10);
+        if (p == NULL)
+            continue;
+        if (UNK_VCALL(bool, p, 0x6c0)(p))
+            continue;
+        if (p->vf_6c8())
+            continue;
+        if (sub_05ed970(p) || !sub_0444e10(pPlayer, p))
+            continue;
+        if (needsHealing) {
+            Unk_HealthIface* pHealth = (Unk_HealthIface*)p->field_3e8;
+            if (pHealth == NULL)
+                continue;
+            I32 health = pHealth->vf_b0();
+            pHealth = (Unk_HealthIface*)p->field_3e8;
+            if (health >= pHealth->vf_b8())
+                continue;
+        }
+        Unk_Vec4 pos = UNK_VCALL(Unk_Vec4, p, 0x258, U32)(p, 0x3664cf97);
+        __m128 d = _mm_sub_ps(pos.m, myPos.m);
+        if (UnkV_AllTrue(_mm_cmplt_ps(UnkV_Dot4(d, fwd), _mm_setzero_ps())))
+            continue;
+        __m128 dist = UnkV_Dot4(d, d);
+        if (UnkV_AllTrue(_mm_cmplt_ps(dist, bestDist))) {
+            bestDist = dist;
+            pBest = pOther;
+        }
+    }
+    if (pBest == NULL)
+        return NULL;
+    return Unk_ProcessFromHandle(pBest->field_08, pBest->field_10);
+}
+
+// @func 0x004453b0
+Process* sub_04453b0(Character* pPlayer)
+{
+    if (!Unk_NetIsNetGame())
+        return NULL;
+    return sub_0444f00(pPlayer, true);
+}
+
+// @func 0x004453d0
+Process* sub_04453d0(Character* pPlayer)
+{
+    if (!Unk_NetIsNetGame())
+        return NULL;
+    return sub_0444f00(pPlayer, false);
+}
+
+// @func 0x00445c50
+Unk_0445c50::Unk_0445c50()
+{
+    m_00 = 0;
+}
+
+// @func 0x00445c60
+void Unk_0445c50::sub_0445c60(Character* pPlayer)
+{
+    Unk_HealOf(pPlayer)->vf_48();
+}
+
+// @func 0x00445c70
+// Same code as sub_0445c60 (no callers found).
+void Unk_0445c50::sub_0445c70(Character* pPlayer)
+{
+    Unk_HealOf(pPlayer)->vf_48();
+}
+
+// @func 0x00445f50
+bool Unk_0445c50::sub_0445f50(Character* pPlayer)
+{
+    return Unk_HealOf(pPlayer)->vf_58();
+}
+
+// @func 0x00445f60
+// Event handler: on the attack event 0x539335e (unless, in a net game with the +0x1850 flag set,
+// the attacker is another member of the player's team), stop healing: notify the healed player
+// (sub_0436b10 with -1) and cancel the heal action (slot +0x40).
+void Unk_0445c50::sub_0445f60(Character* pPlayer, const Unk_Event* pEvent)
+{
+    if (pEvent->m_message != 0x539335e)
+        return;
+    Unk_NetAttack* pAttack = sub_003dd90(pEvent);
+    if (UNK_AT(U8, pPlayer, 0x1850) && !g_15d5d40[0x59ec] &&
+        (!g_151f734[0xd4] || sub_037cd90())) {
+        Unk_NetPlayerTracker* pMine = sub_03f42e0(g_15d5d40, pPlayer);
+        Unk_NetPlayerTracker* pAttacker = sub_03f1850(g_15d5d40, UNK_AT(U32, pAttack, 0x850));
+        if (pMine != pAttacker && pMine && pAttacker && pMine->field_214 == pAttacker->field_214)
+            return;
+    }
+    Process* pTarget = Unk_HealOf(pPlayer)->vf_88();
+    if (pTarget) {
+        Unk_ProcessFrames time;
+        time.m_value = 0xc0000000;
+        sub_0436b10(pPlayer, pTarget, -1, &time);
+    }
+    Unk_HealOf(pPlayer)->vf_40();
+}
+
+// @func 0x00446050
+// {0x15, true} while the heal action runs, else {0, false}.
+Unk_HealOptU32 Unk_0445c50::sub_0446050(Character* pPlayer)
+{
+    bool active = Unk_HealOf(pPlayer)->vf_58();
+    Unk_HealOptU32 r;
+    r.m_value = active ? 0x15 : 0;
+    r.m_valid = active;
+    return r;
+}
+
+// @func 0x00446080 sym=_ZN11Unk_14b52e0D1Ev
+// @func 0x004460d0 sym=_ZN11Unk_14b52e0D0Ev
+Unk_14b52e0::~Unk_14b52e0()
+{
+    sub_0927c10((Unk_CastJob*)m_job);
+}
+
+// @func 0x00446120
+// Init [N assert function name]: reset the state, make sure the shader parameters of the two
+// meshes exist, create the two anim layers, then pick the mesh ids from the DC map 0x311c5388
+// (by the player's name id, else by the sub_049e590 test).
+void Unk_14b52e0::vf_10(Character* pOwner, PlayerMoveSequencer* pSequencer)
+{
+    m_13c = 0xc0000000;
+    m_140 = 0;
+    m_154 = 0;
+    m_158 = 0;
+    m_15c = 0xc0000000;
+    m_160 = 0xc0000000;
+    m_164 = 0xc0000000;
+    m_hHealer.m_pRec = NULL;
+    m_hHealer.m_id = 0;
+    m_250 = 2;
+    MoveActionController::vf_10(pOwner, pSequencer);
+    m_144[0] = 0;
+    m_144[1] = 0;
+
+    void* pDrawControl = sub_07e0050(m_pOwner);
+    RECON_ASSERT(pDrawControl, "pDrawControl", PLAYER_HEAL_FILE, "Init", 0x163);
+    Unk_DrawControlMesh* pMesh = sub_0acf660(pDrawControl, m_meshIds[0]);
+    if (pMesh) {
+        for (U32 i = 0; i < pMesh->m_availableLods; i++)
+            AllocateShaderInstanceParams(pMesh->m_lods[i].m_pInstance);
+    }
+    pMesh = sub_0acf660(pDrawControl, m_meshIds[1]);
+    if (pMesh) {
+        for (U32 i = 0; i < pMesh->m_availableLods; i++)
+            AllocateShaderInstanceParams(pMesh->m_lods[i].m_pInstance);
+    }
+
+    AnimLayer* pLayerA = sub_09f9540(sub_07dcc00(pOwner), 0x41fc9ada, 1, 0x130);
+    AnimLayer* pLayerB = sub_09f9540(sub_07dcc00(pOwner), 0x2a34fd91, 2, 0x130);
+    if (!(UNK_AT(U8, sub_07dcc00(pOwner), 0x288) & 1)) {
+        void** pCallbacksA = &UNK_AT(void*, pLayerA, 0x520);
+        void** pCallbacksB = &UNK_AT(void*, pLayerB, 0x520);
+        pCallbacksA[0] = (void*)&sub_0a1bcc0;
+        pCallbacksA[1] = (void*)&sub_0a1bd10;
+        pCallbacksB[0] = (void*)&sub_0a1bcc0;
+        pCallbacksB[1] = (void*)&sub_0a1bd10;
+    }
+
+    m_meshIds[0] = 0xf4dfa00a;
+    m_meshIds[1] = 0xf4836cc5;
+    const Unk_DcMap* pMap = (const Unk_DcMap*)LookupPointerOrDefault(0x311c5388, NULL);
+    if (pMap == NULL)
+        return;
+    const StringId32* pIds = (const StringId32*)sub_0bc4820(pMap, m_pOwner->vf_260());
+    if (pIds == NULL) {
+        pIds = (const StringId32*)sub_0bc4820(pMap, sub_049e590(m_pOwner) ? 0xc7f31a2d : 0xf2bef4c7);
+        if (pIds == NULL)
+            return;
+    }
+    m_meshIds[0] = pIds[1];
+    m_meshIds[1] = pIds[0];
+}
+
+// @func 0x00446390
+void Unk_14b52e0::vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi)
+{
+    MoveActionController::vf_18(delta, lo, hi);
+}
+
+// @func 0x004463a0
+void Unk_14b52e0::vf_30()
+{
+    sub_04478b0();
+}
+
+// @func 0x004468a0
+// Remove the actions of channel 1 (the heal animation [I]).
+void Unk_14b52e0::vf_48()
+{
+    sub_07f4e80(1, false);
+}
+
+// @func 0x004468b0
+bool Unk_14b52e0::vf_50()
+{
+    return !vf_58();
+}
+
+// @func 0x004468c0
+// The first action of channel 1 exists and has not failed or completed.
+bool Unk_14b52e0::vf_58()
+{
+    Unk_MoveAction* pAction = sub_07f4f20(1, false);
+    if (pAction == NULL)
+        return false;
+    return !(pAction->m_state == kMoveActionComplete || pAction->m_state == kMoveActionFailed);
+}
+
+// @func 0x004468f0
+// Phase of the current state of layer 0x41fc9ada when it is state 0x9d0cb9b9, else 0.
+float Unk_14b52e0::vf_60()
+{
+    if (vf_58()) {
+        Unk_AnimStateLayer* pLayer = sub_09fa100(sub_07dcc00(m_pOwner), 0x41fc9ada);
+        if (pLayer && sub_09cd890(pLayer) == 0x9d0cb9b9)
+            return sub_09fbd30(pLayer)->sub_09e2e50();
+    }
+    return 0.0f;
+}
+
+// @func 0x00446960
+// The first action of channel 1 has id 0 and has failed or completed.
+bool Unk_14b52e0::vf_68()
+{
+    Unk_MoveAction* pAction = sub_07f4f20(1, false);
+    if (pAction == NULL)
+        return false;
+    if (pAction->m_id != 0)
+        return false;
+    return pAction->m_state == kMoveActionFailed || pAction->m_state == kMoveActionComplete;
+}
+
+// @func 0x004469a0
+// The first word of the item record 0x21056c8b plus the player's buff 0x92d6a28f, as a float.
+float Unk_14b52e0::vf_70()
+{
+    I32 base = *sub_06bf320(0x21056c8b);
+    return (float)(g_151dbf8.sub_038d710(0x92d6a28f, Unk_NetHandleOf(m_pOwner), 0, NULL) + base);
+}
+
+// @func 0x00446a00
+Unk_ProcessFrames Unk_14b52e0::vf_78() const
+{
+    Unk_ProcessFrames r;
+    r.m_value = m_13c;
+    return r;
+}
+
+// @func 0x00446a10
+bool Unk_14b52e0::vf_80() const
+{
+    return m_138;
+}
+
+// @func 0x00446a20
+Process* Unk_14b52e0::vf_88()
+{
+    return m_hTarget.ToProcess();
+}
+
+// @func 0x00446ab0
+// Healing another player: true when the target is gone or, in a net game, has no tracker, fails
+// one of the two tracker tests, is not at the player's position (within 4.5 per axis), or m_250 is
+// 1.  Otherwise: true when the player's health is full.
+bool Unk_14b52e0::vf_90()
+{
+    if (!m_138) {
+        Unk_HealthIface* pHealth = (Unk_HealthIface*)m_pOwner->field_3e8;
+        I32 health = pHealth->vf_b0();
+        pHealth = (Unk_HealthIface*)m_pOwner->field_3e8;
+        return health == pHealth->vf_b8();
+    }
+    Process* pTarget = m_hTarget.ToProcess();
+    if (pTarget == NULL)
+        return true;
+    if (Unk_NetIsNetGame()) {
+        Unk_NetPlayerTracker* pTracker = sub_03f4800(g_15d5d40, pTarget);
+        if (pTracker == NULL || sub_0384e30(pTracker) || sub_0388d70(pTracker))
+            return true;
+        Locator loc = m_pOwner->m_boundFrame.GetLocatorWs();
+        Unk_Vec4 pos = loc.m_pos;
+        Unk_Vec4 eps(_mm_set1_ps(4.5f));   // 0x10da220
+        if (!sub_06e0110(pos, UNK_AT(Unk_Vec4, pTracker, 0x20), eps) || m_250 == 1)
+            return true;
+    }
+    return false;
+}
+
+// @func 0x00446c40
+void Unk_14b52e0::ApplyBandage(I32 bandageSlot)
+{
+    RECON_ASSERT(bandageSlot > kBandageSlotInvalid && bandageSlot < kNumBandageSlots,
+                 "bandageSlot > kBandageSlotInvalid && bandageSlot < kNumBandageSlots",
+                 PLAYER_HEAL_FILE, "ApplyBandage", 0x2ea);
+    m_144[bandageSlot] = sub_0a74fc0()->m_frame;
+}
+
+// @func 0x00446ca0
+void Unk_14b52e0::CancelBandage(I32 bandageSlot)
+{
+    RECON_ASSERT(bandageSlot > kBandageSlotInvalid && bandageSlot < kNumBandageSlots,
+                 "bandageSlot > kBandageSlotInvalid && bandageSlot < kNumBandageSlots",
+                 PLAYER_HEAL_FILE, "CancelBandage", 0x2f0);
+    m_144[bandageSlot] = 0;
+}
+
+// a * (1 - t) + b * t (the products by the constants 0 and 1 are kept [V 0x446d9f]).
+static inline float Unk_HealLerp(float a, float b, float t)
+{
+    return a * (1.0f - t) + b * t;
+}
+
+static inline float Unk_HealClamp01(float x)
+{
+    x = x > 0.0f ? x : 0.0f;
+    return x < 1.0f ? x : 1.0f;
+}
+
+// @func 0x00446d00
+// Per bandage slot: for 360 s after the bandage was applied, set parameter (0, 0) of the slot's
+// mesh instances (fading from 1 to 0 over the first 3 s, 0 until 120 s, then rising to 1 over
+// 240 s); otherwise (no bandage, or later) hide the mesh in the player's view (+0x27d4).
+void Unk_14b52e0::vf_a8()
+{
+    for (U64 i = 0; i < kNumBandageSlots; i++) {
+        void* pDrawControl = sub_07e0050(m_pOwner);
+        StringId32 meshId = m_meshIds[i];
+        I32 view = UNK_AT(I32, m_pOwner, 0x27d4);
+        float age = (float)(sub_0a74fc0()->m_frame - m_144[i]) / 300.0f;
+        if (m_144[i] != 0 && age < 360.0f) {
+            float value = 0.0f;
+            if (age < 3.0f)
+                value = Unk_HealLerp(1.0f, 0.0f, Unk_HealClamp01(age / 3.0f));
+            else if (age > 120.0f)
+                value = Unk_HealLerp(0.0f, 1.0f, Unk_HealClamp01((age + -120.0f) / 240.0f));
+            Unk_DrawControlMesh* pMesh = sub_0acf660(pDrawControl, m_meshIds[i]);
+            if (pMesh) {
+                for (U32 j = 0; j < pMesh->m_availableLods; j++) {
+                    if (pMesh->m_lods[j].m_pInstance)
+                        sub_0afcba0(pMesh->m_lods[j].m_pInstance, 0, 0, value);
+                }
+            }
+        } else if (m_144[i] == 0 || age >= 360.0f) {
+            sub_0acf9a0(pDrawControl, meshId, view);
+        }
+    }
+}
+
+// @func 0x00446ea0
+// Start being healed by pHealer until *pEnd (ids a): refused while the player's vf_6c8 or vf_6c0
+// holds.  When the same healer is already recorded only m_158 / m_164 are updated; another
+// healer is refused.
+bool Unk_14b52e0::vf_b0(Process* pHealer, U32 a, const I32* pEnd)
+{
+    if (m_pOwner->vf_6c8())
+        return false;
+    if (UNK_VCALL(bool, m_pOwner, 0x6c0)(m_pOwner))
+        return false;
+    Process* pCurrent = m_hHealer.ToProcess();
+    if (pCurrent) {
+        if (pCurrent != pHealer)
+            return false;
+        m_158 = a;
+        m_164 = *pEnd;
+        return true;
+    }
+    I32 now = g_156a480->field_250;
+    m_154 = a;
+    m_15c = now;
+    m_160 = *pEnd;
+    m_hHealer.Set(pHealer);
+    return true;
+}
+
+// @func 0x00446fe0
+bool Unk_14b52e0::vf_b8()
+{
+    return m_hHealer.ToProcess() != NULL;
+}
+
+// @func 0x00447070
+// True when the healer is gone, is not at the player's position (within 5 per axis), or is not a
+// valid target for the player (the inlined test of sub_0444e10).
+bool Unk_14b52e0::vf_c0()
+{
+    Process* pHealer = m_hHealer.ToProcess();
+    if (pHealer == NULL)
+        return true;
+    NdGameObject* pObj = (NdGameObject*)pHealer;
+    Unk_Vec4 healerPos = pObj->m_boundFrame.GetLocatorWs().m_pos;
+    Unk_Vec4 pos = m_pOwner->m_boundFrame.GetLocatorWs().m_pos;
+    Unk_Vec4 eps(_mm_set1_ps(5.0f));   // 0x10da230
+    if (!sub_06e0110(healerPos, pos, eps))
+        return true;
+    return !sub_0444e10(m_pOwner, pObj);
+}
+
+// @func 0x004471c0
+void Unk_14b52e0::vf_c8()
+{
+    m_hHealer.m_pRec = NULL;
+    m_hHealer.m_id = 0;
+    m_154 = 0;
+    m_158 = 0;
+    m_15c = 0xc0000000;
+    m_160 = 0xc0000000;
+    m_164 = 0xc0000000;
+}
+
+// @func 0x00447450
+// Progress of being healed: (now - m_15c) / (m_160 - m_15c), clamped to [0, 1]; 1 when the
+// duration (in seconds, ticks of 1/300 s) is not above FLT_MIN.
+float Unk_14b52e0::vf_d8()
+{
+    float duration = (float)(m_160 - m_15c) / 300.0f;
+    if (!(duration > 1.17549435e-38f))
+        return 1.0f;
+    float t = ((float)(g_156a480->field_250 - m_15c) / 300.0f) / duration;
+    float r = 0.0f <= t ? t : 0.0f;
+    return !(t <= 1.0f) ? 1.0f : r;
+}
+
+// @func 0x004474d0
+U32 Unk_14b52e0::vf_e0() const
+{
+    return m_154;
+}
+
+// @func 0x004474e0
+Process* Unk_14b52e0::vf_e8()
+{
+    return m_hHealer.ToProcess();
+}
+
+// @func 0x004477d0
+// Accumulate amount in m_140; above the player's buff value 0xe0d1501d (base 1000000) count net
+// stat 0x909bbeb once for the player and restart the count.
+void Unk_14b52e0::vf_f8(I32 amount)
+{
+    I32 total = m_140 + amount;
+    m_140 = total;
+    if (total > g_151dbf8.sub_038d710(0xe0d1501d, Unk_NetHandleOf(m_pOwner), 1000000, NULL)) {
+        Unk_NetPlayerTracker* pTracker = sub_03f42e0(g_15d5d40, m_pOwner);
+        if (pTracker) {
+            Unk_ProcessFrames now;
+            now.m_value = m_pOwner->field_b0->m_frame;
+            IncrementDcNetStat(g_15c3b60 + 0x68, pTracker, NULL, 0x909bbeb, 1, &now, 0);
+            m_140 = 0;
+        }
+    }
+}
+
+// @func 0x004478a0
+I32 Unk_14b52e0::vf_100() const
+{
+    return m_250;
+}
+
+// @func 0x004480f0
+void Unk_14b5468::vf_00(void* a)
+{
+    sub_0497e90(m_10, a);
+    sub_0497e90(m_b0, a);
+}
+
+// @func 0x00448120
+void Unk_14b5468::vf_08(void* a)
+{
+    UNK_VCALL(void, m_10, 0x08, void*)(m_10, a);
+    UNK_VCALL(void, m_b0, 0x08, void*)(m_b0, a);
+}
+
+// @func 0x00448160
+void Unk_14b5468::vf_10(void* a)
+{
+    UNK_VCALL(void, m_10, 0x10, void*)(m_10, a);
+    UNK_VCALL(void, m_b0, 0x10, void*)(m_b0, a);
+}
+
+// @func 0x004481a0
+void Unk_14b5468::vf_18(void* a)
+{
+    UNK_VCALL(void, m_10, 0x18, void*)(m_10, a);
+    UNK_VCALL(void, m_b0, 0x18, void*)(m_b0, a);
+}
+
+// @func 0x004481e0
+void Unk_14b5468::vf_20(void* a)
+{
+    UNK_VCALL(void, m_10, 0x20, void*)(m_10, a);
+    UNK_VCALL(void, m_b0, 0x20, void*)(m_b0, a);
+}
+
+// @func 0x00448220
+void Unk_14b5468::vf_28(void* a)
+{
+    UNK_VCALL(void, m_10, 0x28, void*)(m_10, a);
+    UNK_VCALL(void, m_b0, 0x28, void*)(m_b0, a);
+}
+
+// @func 0x00448260
+void Unk_14b5468::vf_30(void* a, void* b, void* c)
+{
+    UNK_VCALL(void, m_10, 0x30, void*, void*, void*)(m_10, a, b, c);
+    UNK_VCALL(void, m_b0, 0x30, void*, void*, void*)(m_b0, a, b, c);
+}

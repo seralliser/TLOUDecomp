@@ -1441,4 +1441,13 @@ Unk_Vec4 sub_0510f10(void* pAim);        // 0x510f10
 // player.cpp (TU 482, not reconstructed): screen index (<= 1, unsigned) -> bool.  [V 0x4ab1d0]
 bool     sub_04ab1d0(uint32_t screen);      // 0x4ab1d0
 
+// Appended by o55-gply-25 for player/player-heal.cpp (TU 459).  [V abi]
+// player-targeting.cpp (TU 483, not reconstructed): record of a targetable in the per-player
+// targeting table (g_1512a18 + player +0x27d4 * 0x43a0, unk/game-net.h), or NULL; player-heal.cpp
+// reads its bytes +0x8b and +0x8c (bit 4).  [V 0x444e50]  Roles UNRESOLVED.
+const U8*  sub_04b4140(U8* pTable, void* pTargetable, bool b);   // 0x4b4140
+// weapon/process-weapon-base.cpp (TU 684, not reconstructed): the pointer at +0x18 of the DC
+// record of `id` (sub_06bee50 map, sub_0bc4820), NULL when missing.  [V 0x6bf320]
+const I32* sub_06bf320(StringId32 id);                          // 0x6bf320
+
 #endif // UNK_GAME_PLAYER_H

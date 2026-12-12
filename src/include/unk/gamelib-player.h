@@ -475,4 +475,13 @@ public:
     uint8_t m_data[0x10];   // +0x08 (vtable at +0x00) [V operator new(0x18) 0x4c90cd]
 };
 
+// Appended by o55-gply-25 (player-heal.cpp): commonactions.cpp (TU 480, not reconstructed) update
+// component of 0xa0 bytes, vtable 0x14b91d0 (7 slots: 0x497e90, 0x458270, 0x4554d0, 0x4554e0,
+// 0x4554f0, 0x455500, 0x455510), built by the base constructor 0x497c80 (which stores the
+// Unk_14b8d98 vtable) followed by an inline vtable store and +0x94 = 1.0f [V 0x446809].
+// Slot 0 (0x497e90) is the only slot the class overrides itself: player-heal.cpp calls it directly
+// and the inherited slots through the vtable [V 0x4480f0].  Class UNRESOLVED, so slot 0 is
+// declared here as a free function on the component.  [V abi: rdi, rsi]
+void sub_0497e90(void* pComponent, void* pArg);   // 0x497e90
+
 #endif // UNK_GAMELIB_PLAYER_H

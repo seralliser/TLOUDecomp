@@ -992,4 +992,15 @@ U8*         sub_04189f0(void* pInfo);                              // 0x4189f0 v
 U32         sub_0418a00(void* pInfo);                              // 0x418a00 vf_98
 U32         sub_0418a10(void* pInfo);                              // 0x418a10 vf_a8
 
+// Appended by o55-gply-25 (player/player-heal.cpp, TU 459).  [V abi]
+bool sub_0388d70(Unk_NetPlayerTracker* t);   // 0x388d70 (net-player-tracker.cpp) predicate [I]
+// net-event/net-event-player.cpp (TU 455, not reconstructed): called with the player, another
+// player, an amount (-1, or a buff value) and a frame stamp.  Role UNRESOLVED.
+void sub_0436b10(Process* pPlayer, Process* pOther, I32 amount, const Unk_ProcessFrames* pTime);   // 0x436b10
+// net-stats.cpp (TU 416, not reconstructed): IncrementDcNetStat [N string-evidence], called on
+// g_15c3b60 + 0x68 with a tracker, NULL, a stat id, an amount, a frame stamp and 0 (7th argument
+// on the stack).  Roles of the 3rd and 7th arguments UNRESOLVED.  [V abi, call 0x44787b]
+void IncrementDcNetStat(void* pStats, Unk_NetPlayerTracker* t, void* p, StringId32 statId, I32 amount,
+                        const Unk_ProcessFrames* pTime, I32 g);   // 0x3cdb60
+
 #endif // UNK_GAME_NET_H

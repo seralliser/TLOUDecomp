@@ -1949,4 +1949,8 @@ void sub_08cd610(void* pMgr, bool b);
 // stores the targetable (+0x170); same prototype as the definition.
 void sub_07e27a0(NdGameObject* pObj, void* pTargetable);
 
+// Appended by o55-gply-25 (player-heal.cpp): nd-game-object.cpp 0x7e27b0, same prototype as the
+// definition (GetTargetable() [N assert text in process-platform.cpp]).
+void* sub_07e27b0(NdGameObject* pObj);
+
 #endif // UNK_GAME_OBJECT_H
