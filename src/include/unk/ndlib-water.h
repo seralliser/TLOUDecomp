@@ -288,4 +288,273 @@ void sub_0c15430(Unk_RainMgr* pMgr, void* pSim80, const void* pSettings, void* p
 void sub_0c15fe0(Unk_RainMgr* pMgr, void* pSim80, const void* pSettings, void* pFrameD8,
                  const Unk_RenderViewCtx* pView, Unk_RainView* pViews);                              // TU 1418 type 1
 
+// ---- water-mgr.cpp (TU 1420), appended by o55-ndanim-14 -------------------------------------
+#include <x86intrin.h>          // __m128
+struct Unk_FloatBlock15;        // unk/render.h (TU 1458)
+// The water manager, one instance (.bss 0x1a999a0, constructor 0xc17510 run by the static
+// initialiser 0xc19680).  Other TUs declare the symbol as `uint8_t g_1a999a0[]` (unk/ndphys.h)
+// and read it by raw offsets; g_waterMgr is the same symbol with this layout.  Only the offsets
+// that water-mgr.cpp touches are declared.  Size at least 0x3d30 + the script observer (0x30) [V].
+
+// 16 bytes copied as one unit between a mesh record and a body [V 0xc1866e].  INFERRED float x4.
+struct Unk_WaterF4
+{
+    float m_v[4];
+};
+
+// Mesh record of a water .pack (0x110 bytes, array at Unk_WaterPack::m_meshes) [V 0xc18577].
+struct Unk_WaterMeshDesc
+{
+    uint8_t  pad_000[0xc];
+    uint32_t m_0c;             // +0x0c [V 0xc18651] -> body +0x30
+    uint32_t m_10;             // +0x10 [V] -> body +0x1c
+    uint32_t m_type;           // +0x14 [N "Water type is 'None'" when 0] -> body +0x24
+    uint8_t  m_18;             // +0x18 [V] -> body +0x190
+    uint8_t  pad_019[3];
+    uint32_t m_1c;             // +0x1c [V] != 0 -> body +0x38
+    Unk_WaterF4 m_20;          // +0x20 [V 0xc1866e] 16 bytes -> body +0x180
+    uint8_t  pad_030[0xe8 - 0x30];
+    uint32_t m_e8;             // +0xe8 [V 0xc183fe] element count of the body's two buffers
+    uint8_t  pad_0ec[0x110 - 0xec];
+};
+
+// Header of a water .pack ('Water level version %d') [V 0xc18507].
+struct Unk_WaterPack
+{
+    uint32_t           m_version;  // +0x00 [N 'Wrong version of water .pack'] 5 when checked
+    uint32_t           m_count;    // +0x04 [V] number of meshes
+    Unk_WaterMeshDesc* m_meshes;   // +0x08 [V]
+};
+
+// The level argument of sub_0c184d0 (caller LoginResItem); only its name is read.  INFERRED type.
+struct Unk_WaterLevelRes
+{
+    uint8_t pad_00[0x34];
+    char    m_name[1];             // +0x34 [V 0xc18551] printed with %s
+};
+
+// Header written at the start of each of a body's two buffers [V 0xc183a0].
+struct Unk_WaterBodyBuf
+{
+    uint32_t m_00;
+    uint32_t m_04;                 // +0x04 [V] 0x80
+    uint8_t  pad_08[0xc];
+    uint32_t m_14;                 // +0x14 [V] Unk_WaterMeshDesc::m_e8
+};
+
+// Intrusive list links at the start of a water body, also the manager's two sentinels [V 0xc177ff].
+struct Unk_WaterListLink
+{
+    Unk_WaterListLink* m_next;     // +0x00
+    Unk_WaterListLink* m_prev;     // +0x08
+};
+
+// One water body (0x350 bytes, TU 1419, no path): constructor sub_0c16b80 [V 0xc185f6].
+struct Unk_WaterBody : Unk_WaterListLink
+{
+    Unk_WaterBody();               // 0xc16b80 (TU 1419)
+    void sub_0c16c20();            // 0xc16c20 (TU 1419) called after a body is taken [I init]
+    void sub_0c183e0();            // 0xc183e0 (TU 1420) allocates the two buffers
+    void sub_0c18480();            // 0xc18480 (TU 1420) frees the two buffers
+
+    uint8_t                  pad_010[0xc];
+    uint32_t                 m_1c;     // +0x1c [V] mesh +0x10
+    uint8_t                  pad_020[4];
+    uint32_t                 m_type;   // +0x24 [V] mesh type; 4 has buffers [V 0xc18329]
+    uint32_t                 m_28;     // +0x28 [V] 2: holds the level memory [V 0xc18181]
+    bool                     m_2c;     // +0x2c [V]
+    uint8_t                  pad_02d;
+    bool                     m_2e;     // +0x2e [V]
+    uint8_t                  pad_02f;
+    uint32_t                 m_30;     // +0x30 [V] mesh +0x0c
+    uint32_t                 m_34;     // +0x34 [V]
+    bool                     m_38;     // +0x38 [V]
+    uint8_t                  pad_039[7];
+    const Unk_WaterLevelRes* m_40;     // +0x40 [V 0xc17790] level that added the body
+    const Unk_WaterPack*     m_48;     // +0x48 [V 0xc17ac0] pack that added the body
+    Unk_WaterMeshDesc*       m_50;     // +0x50 [V] (AllocateLevelMemory clears its m_e8)
+    uint8_t                  pad_058[0x180 - 0x58];
+    Unk_WaterF4              m_180;    // +0x180 [V] mesh +0x20
+    uint8_t                  m_190;    // +0x190 [V] mesh +0x18
+    uint8_t                  pad_191[0x1c0 - 0x191];
+    uint64_t                 m_1c0[2]; // +0x1c0 [V 0xc186a6]
+    uint64_t                 m_1d0;    // +0x1d0 [V]
+    uint8_t                  pad_1d8[0x1fc - 0x1d8];
+    uint32_t                 m_1fc;    // +0x1fc [V] 0x80
+    uint8_t                  pad_200[0x10];
+    Unk_WaterBodyBuf*        m_210;    // +0x210 [V] buffer 0
+    Unk_WaterBodyBuf*        m_218;    // +0x218 [V] buffer 1
+    Unk_WaterBodyBuf*        m_220;    // +0x220 [V] current buffer (by Unk_WaterMgr::m_bufferIndex)
+    uint8_t                  pad_228[0x350 - 0x228];
+};
+
+// Two arrays of 40 of these (0x30 bytes) at manager +0x3ba8 / +0x3bb0 [V 0xc177b0, 0xc17f10].
+struct Unk_WaterBodySlot
+{
+    Unk_WaterBody* m_body;         // +0x00 [V] cleared when the body goes away
+    uint8_t        m_08_0 : 1;     // +0x08 bit 0 [V 0xc177c7] cleared with m_body
+    uint8_t        m_08_1 : 7;
+    uint8_t        pad_09[0x27];
+};
+
+// Elements of the level-memory arrays [V 0xc18280, 0xc18300].
+struct Unk_WaterCell32 { __m128 m_00; uint8_t pad_10[0x10]; };   // 0x1000 per array
+struct Unk_WaterCell16 { __m128 m_00; };                         // 0x400 per array
+
+// Seven entries of 0x40 bytes at +0x36f0 cleared together [V 0xc19244].
+struct Unk_WaterMgrEntry40
+{
+    bool    m_00;                  // +0x00 [V]
+    uint8_t pad_01[0x1f];
+    uint64_t m_20[4];              // +0x20 [V] zeroed with one 32-byte store
+};
+
+// Per-screen block, 0x1740 bytes, two of them [V stride: 0xc19220, 0xc18d16].  Its start is
+// UNRESOLVED: between +0x640 and +0x698 (the second block ends at or before m_3518); INFERRED +0x698.
+struct Unk_WaterMgrView
+{
+    uint8_t pad_0000[0x1f8];
+    bool    m_1f8;                 // +0x1f8 (manager +0x890 / +0x1fd0) [V 0xc19220]
+    uint8_t pad_01f9[0x16b0 - 0x1f9];
+    bool    m_16b0;                // +0x16b0 (manager +0x1d48 / +0x3488) [V 0xc18d10] cleared per screen
+    uint8_t pad_16b1[0x1740 - 0x16b1];
+};
+
+// Argument of sub_0c17ff0 / sub_0c17ba0 [V 0xc17ff0].
+struct Unk_WaterMgrArgs
+{
+    uint32_t    m_sid;             // +0x00 -> m_628 (string id looked up by sub_0c18790)
+    uint8_t     pad_04[4];
+    const void* m_block;           // +0x08 -> m_630, a 0x1da8-byte block copied to g_1aa07a8
+};
+
+class Unk_WaterMgr
+{
+public:
+    ~Unk_WaterMgr();                                                    // 0xc17720
+    void sub_0c17750(const Unk_WaterLevelRes* pLevel);                  // 0xc17750 remove the level's bodies
+    void sub_0c17860(Unk_WaterBody* pBody, bool force);                 // 0xc17860 release level memory
+    void sub_0c17a80(const Unk_WaterPack* pPack);                       // 0xc17a80 remove the pack's bodies
+    void sub_0c17ba0(const Unk_WaterMgrArgs* pArgs);                    // 0xc17ba0 init
+    void sub_0c17ff0(const Unk_WaterMgrArgs* pArgs);                    // 0xc17ff0
+    void sub_0c18020(uint32_t index);                                   // 0xc18020 select buffer set
+    void sub_0c180c0();                                                 // 0xc180c0 shutdown
+    void AllocateLevelMemory(Unk_WaterBody* pBody);                     // 0xc18170 [N assert function]
+    void sub_0c184d0(const Unk_WaterPack* pPack, const Unk_WaterLevelRes* pLevel);   // 0xc184d0 add a pack
+    void sub_0c18770(void* p, bool second);                             // 0xc18770
+    void sub_0c18cf0();                                                 // 0xc18cf0
+    void sub_0c18d70();                                                 // 0xc18d70 empty
+    void sub_0c18d80();                                                 // 0xc18d80 empty
+    void sub_0c18d90();                                                 // 0xc18d90 empty
+    void sub_0c18da0();                                                 // 0xc18da0 per-frame update
+    void sub_0c19220();                                                 // 0xc19220
+    void sub_0c19230(float t);                                          // 0xc19230 set relative time
+    void sub_0c192b0();                                                 // 0xc192b0 empty
+    void sub_0c192c0();                                                 // 0xc192c0 flip buffer set
+    void sub_0c19670(bool on);                                          // 0xc19670
+
+    bool                 m_000;          // +0x000 [V 0xc18d4b]
+    uint8_t              pad_001[0x100];
+    bool                 m_101;          // +0x101 [V 0xc17f40] initialised
+    uint8_t              pad_102[6];
+    Unk_WaterListLink    m_used;         // +0x108 [V] bodies in use
+    Unk_WaterBody*       m_storage;      // +0x118 [V] 20 preallocated bodies
+    uint32_t             m_capacity;     // +0x120 [V] 20
+    uint8_t              pad_124[4];
+    Unk_WaterListLink    m_free;         // +0x128 [V] free bodies
+    uint32_t             m_count;        // +0x138 [V] bodies in use
+    uint8_t              pad_13c[6];
+    bool                 m_142;          // +0x142 [V]
+    uint8_t              pad_143;
+    uint32_t             m_144;          // +0x144 [V] sub_0c1a3e0 argument
+    uint32_t             m_148;          // +0x148 [V] sub_0c1a3e0 argument
+    uint8_t              pad_14c[0x249 - 0x14c];
+    bool                 m_249;          // +0x249 [V 0xc187c4]
+    uint8_t              pad_24a[0x278 - 0x24a];
+    bool                 m_278;          // +0x278 [V 0xc1850e] check the .pack version
+    uint8_t              pad_279[0x28c - 0x279];
+    uint32_t             m_28c;          // +0x28c [V 0xc17db7]
+    uint32_t             m_290;          // +0x290 [V]
+    uint32_t             m_294;          // +0x294 [V]
+    uint32_t             m_298;          // +0x298 [V]
+    uint32_t             m_29c;          // +0x29c [V]
+    uint32_t             m_2a0;          // +0x2a0 [V]
+    uint32_t             m_2a4;          // +0x2a4 [V]
+    uint8_t              pad_2a8[0x5e8 - 0x2a8];
+    float                m_5e8;          // +0x5e8 [V] water time (seconds; fmodf by 30000 in sub_0c19650)
+    float                m_5ec;          // +0x5ec [V] 1/30 or 1/60
+    float                m_5f0;          // +0x5f0 [V] relative time offset
+    float                m_5f4;          // +0x5f4 [V]
+    uint8_t              pad_5f8[8];
+    void*                m_600;          // +0x600 [V 0xc1877c]
+    void*                m_608;          // +0x608 [V]
+    uint8_t              pad_610[0x10];
+    uint32_t             m_levelMemoryCount; // +0x620 [N assert 'm_levelMemoryCount == 0']
+    uint8_t              pad_624[4];
+    uint32_t             m_628;          // +0x628 [V]
+    uint8_t              pad_62c[4];
+    const void*          m_630;          // +0x630 [V] block copied to g_1aa07a8
+    uint32_t             m_bufferIndex;  // +0x638 [V] 0/1 selects m_3ba8/m_3bb0 and body m_210/m_218 [I name]
+    uint32_t             m_63c;          // +0x63c [V 0xc18dbc] read through g_waterMgr
+    uint8_t              pad_640[0x698 - 0x640];
+    Unk_WaterMgrView     m_views[2];     // +0x698 [V stride] INFERRED start
+    uint8_t              m_3518[0x30];   // +0x3518 [V 0xc17eb8] sub_0c126f0 object
+    uint8_t              m_3548[0x30];   // +0x3548 [V] sub_0c126f0 object [I size]
+    uint8_t              pad_3578[0x35d0 - 0x3578];
+    bool                 m_35d0;         // +0x35d0 [V]
+    bool                 m_35d1;         // +0x35d1 [V]
+    uint8_t              pad_35d2[6];
+    uint8_t*             m_35d8;         // +0x35d8 [V] 0x3200 bytes of level memory
+    uint8_t              pad_35e0[8];
+    Unk_WaterCell32*     m_35e8;         // +0x35e8 [V] level memory
+    Unk_WaterCell32*     m_35f0;         // +0x35f0 [V] level memory
+    uint8_t              pad_35f8[8];
+    bool                 m_3600;         // +0x3600 [V] level memory allocated
+    bool                 m_3601;         // +0x3601 [V 0xc19670]
+    uint8_t              pad_3602[2];
+    uint32_t             m_3604;         // +0x3604 [V] 0x20
+    uint32_t             m_3608;         // +0x3608 [V] 0x4000
+    uint8_t              pad_360c[4];
+    __m128               m_3610;         // +0x3610 [V]
+    __m128               m_3620;         // +0x3620 [V]
+    uint8_t              pad_3630[0x36b0 - 0x3630];
+    Unk_WaterCell16*     m_36b0;         // +0x36b0 [V] level memory
+    uint8_t              pad_36b8[0x36e0 - 0x36b8];
+    Unk_WaterCell16*     m_36e0;         // +0x36e0 [V] level memory
+    uint8_t              pad_36e8[8];
+    Unk_WaterMgrEntry40  m_36f0[7];      // +0x36f0 [V 0xc19244]
+    uint8_t              pad_38b0[0x38c0 - 0x38b0];
+    const Unk_WaterLevelRes* m_38c0;     // +0x38c0 [V] level being added (sub_0c184d0)
+    uint8_t              pad_38c8[0x3939 - 0x38c8];
+    bool                 m_3939;         // +0x3939 [V 0xc17dca]
+    uint8_t              pad_393a[0x3ba8 - 0x393a];
+    Unk_WaterBodySlot*   m_3ba8;         // +0x3ba8 [V] 40 slots, buffer set 0
+    Unk_WaterBodySlot*   m_3bb0;         // +0x3bb0 [V] 40 slots, buffer set 1
+    Unk_WaterBodySlot*   m_3bb8;         // +0x3bb8 [V] current set
+    uint8_t              pad_3bc0;
+    bool                 m_3bc1;         // +0x3bc1 [V 0xc18de5]
+    uint8_t              pad_3bc2[6];
+    bool                 m_3bc8;         // +0x3bc8 [V] cleared with +0x3bc9..+0x3bcb (one dword store)
+    bool                 m_3bc9;         // +0x3bc9 [V]
+    bool                 m_3bca;         // +0x3bca [I]
+    bool                 m_3bcb;         // +0x3bcb [I]
+    uint8_t              pad_3bcc[0x3bd8 - 0x3bcc];
+    bool                 m_3bd8;         // +0x3bd8 [V 0xc18dee]
+    uint8_t              pad_3bd9[0x3d30 - 0x3bd9];
+    uint8_t              m_3d30[0x30];   // +0x3d30 [V 0xc176ab] the material observer (tu_1461.cpp) [I size]
+};
+extern Unk_WaterMgr g_waterMgr __asm__("g_1a999a0");
+
+void sub_0c19370(Unk_FloatBlock15* p);   // 0xc19370 (TU 1420): default water-surface sample [I]
+
+// Callees in the neighbouring water TUs (not reconstructed).  The query-system TU 1416 functions
+// take the manager as void*, like the declarations in unk/ndphys.h.  Roles [I].
+void sub_0c126f0(void* p);                         // TU 1416, on manager +0x3518 / +0x3548
+void sub_0c12710(void* pWaterMgr);                 // TU 1416, AllocateLevelMemory
+void sub_0c12840(void* pWaterMgr);                 // TU 1416, level memory released
+void sub_0c12e40(void* pWaterMgr, uint32_t index); // TU 1416, with m_bufferIndex
+void sub_0c12e60(void* pWaterMgr, uint32_t a);     // TU 1416, with m_63c
+void sub_0c10af0(void* pWaterMgr, bool a);         // TU 1414 [V 0xc18df7 esi = 0]
+void sub_0c1a3e0(void* pMgr, uint32_t unit, uint32_t material);   // TU 1422 (same prototype as nd-script-funcs.cpp)
+
 #endif // UNK_NDLIB_WATER_H

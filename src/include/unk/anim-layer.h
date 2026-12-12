@@ -3102,3 +3102,138 @@ float sub_09c6e50(const AnimLayer* pLayer);   // 0x9c6e50
 // priority)) and starts state `state` on it; the new layer or NULL [V 0x9f9fe0].
 AnimLayer* sub_09f9fe0(void* pAnimControl, uint32_t layerId, uint32_t state, uint32_t blendMode,
                        uint32_t priority);   // 0x9f9fe0
+
+// ---------------------------------------------------------------------------
+// jacobian-ik.cpp (TU 1129), appended by o55-ndanim-14.  Only the members the reconstructed
+// functions touch.  Class names are placeholders; SetGoalPosition / SetGoalRotation / Init /
+// SetEndEffectorEnabled are [N] assert function names.
+// ---------------------------------------------------------------------------
+
+// One IK goal, 0x40 bytes (sixteen in Unk_JacobianIkRequest).  Kinds 3 and 4 are set by
+// sub_0a0da30 / sub_0a0da60; their names are UNRESOLVED.
+struct Unk_JacobianIkGoal
+{
+    // Goal kinds [N kPosition, kRotation, kGoalNone from the assert texts; values V 0xa0d961, 0xa0d9d3].
+    enum { kGoalNone = 0, kPosition = 1, kRotation = 2 };
+
+    void     SetGoalPosition(const Unk_Vec4& pos, bool check);              // 0xa0d950 [N]
+    void     SetGoalRotation(const Unk_Vec4& rot, bool check);              // 0xa0d9c0 [N]
+    void     sub_0a0da30(const Unk_Vec4& pos, int32_t a, const Unk_Vec4& dir);   // 0xa0da30 kind 3
+    void     sub_0a0da60(const Unk_Vec4& a, const Unk_Vec4& b);             // 0xa0da60 kind 4
+    Unk_Vec4 sub_0a0db50() const;                                           // 0xa0db50 m_10
+    Unk_Vec4 sub_0a0db60() const;                                           // 0xa0db60 m_10
+    void     sub_0a0db70(Unk_Vec4* pA, int32_t* pB, Unk_Vec4* pC) const;   // 0xa0db70
+    Unk_Vec4 sub_0a0db90(void* pUnused, float weight, const Unk_Vec4& axis, uint8_t dof,
+                         const Unk_Vec4& jointPos, const Unk_Vec4& effectorPos) const;   // 0xa0db90
+    void     sub_0a0e250();                                                 // 0xa0e250 reset
+
+    uint32_t m_type;     // +0x00 [N 'm_type == kPosition || m_type == kGoalNone']
+    uint8_t  pad_04[0xc];
+    Unk_Vec4 m_10;       // +0x10 [V] position (w = 1) / rotation / kind 3 position / kind 4 direction
+    Unk_Vec4 m_20;       // +0x20 [V] kind 3 direction (w = 0) / kind 4 direction
+    int32_t  m_30;       // +0x30 [V 0xa0da49]
+    float    m_34;       // +0x34 [V 0xa0e256] 1.0 after a reset
+    uint8_t  pad_38[8];
+};
+
+// Request object, 0x440 bytes, initialised by 0xa0e260 (callers 0x6edc00, 0xa0a580).
+struct Unk_JacobianIkRequest
+{
+    void sub_0a0e260();                // 0xa0e260
+
+    uint64_t           m_00;           // +0x00 [V]
+    uint64_t           m_08;           // +0x08 [V]
+    uint64_t           m_10;           // +0x10 [V]
+    uint8_t            pad_18[8];
+    Unk_JacobianIkGoal m_goals[16];    // +0x20 [V 0xa0e26c..0xa0e39b] 16 x 0x40
+    uint32_t           m_420;          // +0x420 [V]
+    float              m_424[4];       // +0x424 [V] (0, 1, 1, -1)
+    bool               m_434;          // +0x434 [V]
+    bool               m_435;          // +0x435 [V]
+    uint8_t            pad_436[2];
+    void*              m_438;          // +0x438 [V]
+};
+
+// End effector of the solver, 0x40 bytes [V 0xa10f70].
+struct Unk_JacobianIkEffector
+{
+    int32_t  m_00;       // +0x00 [V] compared with the first key of SetEndEffectorEnabled
+    uint32_t pad_04;
+    int32_t  m_08;       // +0x08 [V] second key (printed with %d)
+    uint8_t  pad_0c[0x24];
+    bool     m_enabled;  // +0x30 [V 0xa10fbb] [I name]
+    uint8_t  pad_31[0xf];
+};
+
+// Joint entry of the solver, 0x30 bytes [V 0xa10ed0, 0xa0e630].
+struct Unk_JacobianIkJoint
+{
+    uint32_t m_00;
+    int32_t  m_04;       // +0x04 [V 0xa0e630] copied to Unk_JacobianIkState::m_30
+    uint8_t  pad_08[8];
+    Unk_Vec4 m_10;       // +0x10 [V] (0, 0, 0, 0) after sub_0a10ea0
+    Unk_Vec4 m_20;       // +0x20 [V] (0, 0, 0, 1) after sub_0a10ea0
+};
+
+// The joint -> limit map member at +0x08 is joint-limits.cpp's Unk_JointLimitMap (0x18 bytes,
+// file-local there); its functions are called through these prototypes (same as that file).
+struct Unk_JointLimitMap;
+void sub_0a12250(Unk_JointLimitMap* pMap);   // 0xa12250 joint-limits.cpp: clear
+void sub_0a122a0(Unk_JointLimitMap* pMap);   // 0xa122a0 joint-limits.cpp: free
+void sub_0a122e0(Unk_JointLimitMap* pMap, intptr_t delta, uintptr_t lo, uintptr_t hi);   // 0xa122e0 relocate
+
+// The solver: vtable 0x14eb638 with one slot (relocate), constructor 0xa106e0 (callers 0x6edf80,
+// 0xa0a320), at least 0x51 bytes.
+class Unk_JacobianIk
+{
+public:
+    Unk_JacobianIk();                                                        // 0xa106e0
+    ~Unk_JacobianIk();                                                       // 0xa10740 (not virtual)
+    virtual void sub_0a10ef0(intptr_t delta, uintptr_t lo, uintptr_t hi);    // slot 0 0xa10ef0 relocate
+    void sub_0a107c0();                                                      // 0xa107c0 free
+    void sub_0a10ea0();                                                      // 0xa10ea0 reset the joints
+    void SetEndEffectorEnabled(int32_t key, int32_t index, bool enabled);    // 0xa10f50 [N]
+
+    uint8_t                 m_08[0x18];   // +0x08 [V 0xa106fb] Unk_JointLimitMap
+    uint8_t*                m_20;         // +0x20 [V] freed with delete[]; contents UNRESOLVED
+    int32_t                 m_28;         // +0x28 [V 0xa0e641] count (Unk_JacobianIkState::m_04)
+    uint32_t                pad_2c;
+    Unk_JacobianIkEffector* m_30;         // +0x30 [V]
+    uint32_t                m_38;         // +0x38 [V 0xa10f57] effector count
+    uint32_t                pad_3c;
+    Unk_JacobianIkJoint*    m_40;         // +0x40 [V]
+    int32_t                 m_48;         // +0x48 [V] joint count
+    float                   m_4c;         // +0x4c [V] 0.1
+    bool                    m_50;         // +0x50 [V]
+};
+
+// 32-byte element of the state arrays [V 0xa0e682: count << 5].  Contents UNRESOLVED.
+struct Unk_JacobianIkCol
+{
+    float m_v[8];
+};
+// 16 bytes copied as a unit by sub_0a0e6d0 [V 0xa0e72e]; +0x14 is printed by 0xa11010.
+struct Unk_JacobianIkStats
+{
+    int32_t m_v[4];
+};
+
+// Solver work state (built by Init from a solver) [V 0xa0e3e0, 0xa0e670, 0xa0e6d0].
+struct Unk_JacobianIkState
+{
+    void Init(const Unk_JacobianIk* pJacobian);            // 0xa0e3e0 [N assert 'pJacobian' in 'Init']
+    void sub_0a0e670();                                    // 0xa0e670 clear the arrays
+    void sub_0a0e6d0(const Unk_JacobianIkState* pOther);   // 0xa0e6d0 copy the arrays
+
+    int32_t             m_00;   // +0x00 [V] joint count
+    int32_t             m_04;   // +0x04 [V] solver m_28
+    Unk_JacobianIkStats m_08;   // +0x08 [V]
+    Unk_JacobianIkCol*  m_18;   // +0x18 [V] m_00 entries
+    Unk_JacobianIkCol*  m_20;   // +0x20 [V] m_00 entries
+    Unk_JacobianIkCol*  m_28;   // +0x28 [V] m_00 entries
+    int32_t*            m_30;   // +0x30 [V] m_00 entries: the joints' m_04
+    float*              m_38;   // +0x38 [V] m_04 entries of 4 bytes [I float]
+};
+
+const char* sub_0a0d900(int32_t axis);   // 0xa0d900 "x" / "y" / "z" / "???"
+const char* sub_0a0d920(int32_t dof);    // 0xa0d920 "rot" / "trans" / "???"
