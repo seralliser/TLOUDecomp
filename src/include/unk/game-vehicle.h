@@ -325,4 +325,9 @@ Locator sub_0667200(Process* pHorse, I32 mode);                 // 0x667200
 // (unused by every caller in TU 493; declared void).
 void    sub_0669710(Process* pHorse, Character* pRider, I32 mode);   // 0x669710
 
+// TU 632 (tu_0632.cpp, o55-weap-1): flag behind the 'Horse Debugging Aids' [N] dev-menu item. [V 0x6573c4]
+extern bool g_1600e80;
+struct Unk_DMenu;
+void sub_06573b0(Unk_DMenu* pMenu);   // 0x6573b0 append the item to pMenu (caller sub_00648c0)
+
 #endif // UNK_GAME_VEHICLE_H
