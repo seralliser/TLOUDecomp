@@ -50,12 +50,24 @@ struct Unk_SearchMapAabb
 struct Unk_SearchMapProbs
 {
     // pad_00/field_18/field_40/field_58 split by o55-gai-3 (search-map-shared.cpp TU 871).
-    uint8_t   pad_00[0x18];
+    // pad_00/pad_20/pad_48 split by o55-glib-7 (search-map-grid.cpp TU 867): names [N] from the
+    // RequestMemory asserts (0x853e90) and the SumGrid / ValidateProbabilityGrid assert texts.
+    // INFERRED: +0x28..+0x58 belong to this block (kept here as o55-gai-3 placed +0x40 / +0x58).
+    __m128*   m_probabilityGrid;       // +0x00 (grid +0xc8) [N]
+    __m128*   m_spuPropagationGrid0;   // +0x08 (grid +0xd0) [N]
+    __m128*   m_spuPropagationGrid1;   // +0x10 (grid +0xd8) [N]
     __m128*   field_18;   // +0x18 (grid +0xe0) [V] probability vectors normalised by 0x862050 and summed
                           //       by 0x860da0; filled by CopyPropagation1ToNormalization [I role]
-    uint8_t   pad_20[0x20];
+                          //       o55-glib-7: 'm_spuNormalizeOutputGrid' [N] (assert 0x853e90)
+    uint32_t  m_alignedCellCount;      // +0x20 [N] multiple of 4
+    uint32_t  m_vectorCount;           // +0x24 [N] m_alignedCellCount / 4
+    int8_t*   field_28;   // +0x28 (grid +0xf0) [V] cell heights (GetCellHeight 0x855950) [N function]
+    uint8_t*  field_30;   // +0x30 (grid +0xf8) [V] cell nav poly ids (GetCell2NavPolyId 0x856040) [N function]
+    int8_t*   field_38;   // +0x38 (grid +0x100) [V] visible timer (ClearVisibleTimerGrid 0x854260) [N function]
     int8_t*   field_40;   // +0x40 (grid +0x108) [V] 'cellLastVisibleTime' [N local name, 0x865e40]
-    uint8_t   pad_48[0x10];
+    uint8_t*  field_48;   // +0x48 (grid +0x110) [V] cell adjacency masks (SetCellAdjacency 0x856100) [N function]
+    uint64_t* field_50;   // +0x50 (grid +0x118) [V] source bit blocks: 6 blocks of grid->field_180 words;
+                          //       blocks 0-5 back the grid's bit arrays (RequestMemory 0x852f50)
     uint64_t* field_58;   // +0x58 (grid +0x120) [V] 'dstBitBlock' [N local name]: bit blocks of
                           //       grid->field_180 words each (blocks 0-5 used by 0x864700)
 };
@@ -74,9 +86,19 @@ struct Unk_SearchMapRegionBasicInfo
 
 struct Unk_SearchMapRegionSpuInfo
 {
-    uint8_t   pad_00[2];
+    uint8_t   field_00;           // +0x00 [V] 0 when reset (0x854cd0) (o55-glib-7)
+    uint8_t   pad_01;
     int16_t   m_probCenterCell;   // +0x02 [V] cell index or < 0 [I role]
-    uint8_t   pad_04[0x1c];
+    // pad_04 split by o55-glib-7: values stored by the reset loops 0x854cd0 / 0x8530d0. [V]
+    float     field_04;           // +0x04 -1.0f when reset
+    int16_t   field_08;           // +0x08 0 when reset
+    uint8_t   pad_0a[2];
+    float     field_0c;           // +0x0c -1.0f when reset
+    int16_t   field_10;           // +0x10 0 when reset
+    uint8_t   pad_12[2];
+    uint32_t  field_14;           // +0x14 0 when reset
+    uint32_t  field_18;           // +0x18 0 when reset
+    uint8_t   pad_1c[4];
 };
 
 // 'm_regionResult' [N assert text]: count and the two tables.
@@ -101,17 +123,29 @@ struct Unk_SearchMapGrid
     uint8_t            pad_0c4[4];
     Unk_SearchMapProbs m_probs;          // +0x0c8 [V]
     uint32_t           m_checksum1;      // +0x128 [N] 0x12345678
-    uint8_t            pad_12c[0x24];
+    // pad_12c split by o55-glib-7 (Init 0x852a50). [V]
+    uint8_t            pad_12c[4];
+    Unk_Vec4           field_130;        // +0x130 [V] mesh box minimum, local (Init)
+    Unk_Vec4           field_140;        // +0x140 [V] mesh box maximum, grown to at least one cell (Init)
     uint8_t            field_150;        // +0x150 [V] 0 when constructed (o55-nav-5)
+                                         //       o55-glib-7: bit 0 set by Init; bit 3 'm_bBuildDone' [N] (0x858c70)
     uint8_t            pad_151[0xf];
     Unk_Vec4           m_160;            // +0x160 [V] local point used when a region has no centre cell [I]
     // +0x170..+0x19f split by o55-nav-5 from the inlined constructor (nav-mesh-login.cpp 0x88fac3).
-    uint64_t           field_170;        // +0x170 [V] 0 when constructed
-    float              field_178;        // +0x178 [V] -1.0f when constructed
-    uint32_t           field_17c;        // +0x17c [V] 0 when constructed
-    uint32_t           field_180;        // +0x180 [V] 0 when constructed
+    // o55-glib-7: field_170 is the cell counts 'm_iDimX' / 'm_iDimZ' [N assert 'm_iDimX > 0 && m_iDimZ > 0'],
+    // unsigned [V 'test; je' on the > 0 assert]; read together as one qword by every user.
+    union {
+        uint64_t       field_170;        // +0x170 [V] 0 when constructed
+        struct {
+            uint32_t   m_iDimX;          // +0x170 [N]
+            uint32_t   m_iDimZ;          // +0x174 [N]
+        };
+    };
+    float              field_178;        // +0x178 [V] -1.0f when constructed; 'm_fCellSize' [N] (o55-glib-7)
+    uint32_t           field_17c;        // +0x17c [V] 0 when constructed; 'm_alignedCellCount' [N] (o55-glib-7)
+    uint32_t           field_180;        // +0x180 [V] 0 when constructed; 'm_alignedBlockCount' [N] (o55-glib-7)
     uint8_t            pad_184[0xc];
-    Unk_Vec4           field_190;        // +0x190 [V] (-1, -1, -1, -1) when constructed
+    Unk_Vec4           field_190;        // +0x190 [V] (-1, -1, -1, -1) when constructed; 1 / cell size (Init, o55-glib-7)
     int32_t            m_levelId;        // +0x1a0 [V] [I name, from 'SetLevelId']
     uint8_t            pad_1a4[4];
     Unk_NavMeshHandle  m_hMesh;          // +0x1a8 [V] owning nav mesh
@@ -188,7 +222,8 @@ void     HandleSpuJobExposureMapResult(Unk_SearchMapGrid* pGrid);   // 0x858c70 
 bool     sub_085aaa0(Unk_SearchMapGrid* pGrid, int32_t iCell, int32_t dirMask);   // neighbour in direction (1/2/4/8)
 // Declared by o55-nav-5 for nav-mesh-login.cpp.  sub_0852a50: 'Init' ('pNavMesh != NULL' [N]);
 // sub_0853dd0: frees the grid buffers (the out-of-line destructor body; the caller then deletes).
-void     sub_0852a50(Unk_SearchMapGrid* pGrid, Unk_NavMesh* pNavMesh, uint32_t a, uint32_t b);   // Init; a, b UNRESOLVED (0, 0 at login)
+void     sub_0852a50(Unk_SearchMapGrid* pGrid, Unk_NavMesh* pNavMesh, bool a, uint32_t b);   // Init; a, b UNRESOLVED (0, 0 at login)
+                                                                    // o55-glib-7: a is a bool ('test r12b'), b the cell-count limit used when a is set (else 64)
 void     sub_0853dd0(Unk_SearchMapGrid* pGrid);
 
 // ---------------------------------------------------------------------------
@@ -885,5 +920,20 @@ bool    NavMeshInfoGoodMergedInSameLevel(Unk_SearchMap* pMap, const Unk_SearchMa
                                          const Unk_SearchMapBuildInfo* pInfo1);             // 0x85f670 [N]
 bool    NavMeshInfoNoMergedInSameLevel(Unk_SearchMap* pMap, const Unk_SearchMapBuildInfo* pInfo0,
                                        const Unk_SearchMapBuildInfo* pInfo1);               // 0x85f900 [N]
+
+// ---------------------------------------------------------------------------
+// search-map-grid.cpp (TU 867), appended by o55-glib-7.  The functions of the TU that are not
+// reconstructed, declared for the reconstructed ones.  Arguments [V] from abi and the call sites.
+// ---------------------------------------------------------------------------
+void  sub_0853710(Unk_SearchMapGrid* pGrid, Unk_NavMesh* pNavMesh, const Unk_Vec4& center,
+                  const Unk_Vec4& minCorner, const Unk_Vec4& cellSize);   // builds the cells (Init); return UNRESOLVED
+float sub_0856ce0(Unk_SearchMapGrid* pGrid, const __m128* grid, int32_t iMinX, int32_t iMaxX,
+                  int32_t iMinZ, int32_t iMaxZ, void* p7);                // sum over a cell rectangle [I]; p7 UNRESOLVED (NULL)
+int32_t sub_0857a60(Unk_SearchMapGrid* pGrid, const Unk_NavMesh* pMesh, int32_t iCell);   // pMesh not read [V abi]
+void  sub_085a520(Unk_SearchMapGrid* pGrid, Unk_SearchMapBitArray* pOut);  // fills a cell bit array; return UNRESOLVED
+// search-map-shared.cpp (TU 871), not reconstructed: one propagation pass of pSrc into pDst over
+// the masked cells [I].  Return value UNRESOLVED (not read by 0x858460).
+void  sub_08612e0(Unk_SearchMapGrid* pGrid, const Unk_SearchMapBitArray* pMask, const __m128* pSrc,
+                  __m128* pDst, float lambdaFactor);
 
 #endif // UNK_SEARCH_MAP_H
