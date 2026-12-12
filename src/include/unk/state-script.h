@@ -1207,4 +1207,8 @@ SsInstance* sub_0777300(Unk_SsManager* pMgr);   // 0x777300 instance of the reme
 StringId32  sub_0769800(const SsInstance* self); // 0x769800 context id when the context kind is 2
 // ---- end render-61 ----
 
+// Appended by o55-gai-13 (npc-stand-in.cpp): ss-animate-simple.cpp 0x771350 [N], same prototype
+// as the definition (and as the local declaration in nd-drawable-object.cpp).
+bool TryHandleEvent(Unk_Event* pEvent, Unk_SsAnimateController* pCtrl);
+
 #endif // UNK_STATE_SCRIPT_H

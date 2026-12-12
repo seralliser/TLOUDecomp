@@ -1945,4 +1945,8 @@ void sub_07ccbe0(ProcessPhysRope* self);
 // (particle.cpp, TU 914, not reconstructed): sets byte +0xf1b, and +0xf1c when b.  [V 0x8cd610]
 void sub_08cd610(void* pMgr, bool b);
 
+// Appended by o55-gai-13 (t1ps4/game/ai/characters/npc-stand-in.cpp): nd-game-object.cpp 0x7e27a0
+// stores the targetable (+0x170); same prototype as the definition.
+void sub_07e27a0(NdGameObject* pObj, void* pTargetable);
+
 #endif // UNK_GAME_OBJECT_H
