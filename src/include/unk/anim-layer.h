@@ -552,9 +552,19 @@ struct Unk_AnimStateDescSub
 struct Unk_AnimStateDesc   // 0x30 bytes [V copied by value as a script argument, 0x9cf0d8]
 {
     void*                       m_00;   // +0x00 copied into the print context
-    uint64_t                    pad_08;
+    union {                             // (union views added by o55-ndanim-18, TU 1069; offsets unchanged)
+        uint64_t                pad_08;
+        void*                   m_08;   // +0x08 [V 0x9b6827] block of m_1c bytes (new[] align 16)
+    };
     const Unk_AnimStateDescSub* m_10;   // +0x10
-    uint8_t                     pad_18[0x18];   // (+0x1c, +0x20 sizes of the +0x08/+0x10 blocks [V 0x9e2646])
+    union {
+        uint8_t                 pad_18[0x18];   // (+0x1c, +0x20 sizes of the +0x08/+0x10 blocks [V 0x9e2646])
+        struct {
+            uint32_t            m_18;
+            int32_t             m_1c;   // +0x1c [V 0x9b680f] signed (movsxd) size of the m_08 block
+            int32_t             m_20;   // +0x20 [V 0x9b6846] signed size of the m_10 block
+        };
+    };
 };
 
 // Context handed to the node tree's command generation (built by 0x9f1040). 0x50 bytes [I].
@@ -812,15 +822,46 @@ public:
     void              sub_09e2b50();                               // 0x9e2b50 (o55-ndanim-17: called by 0x9b75f0)
     uint8_t           sub_09e3d60(bool b, float f);                // 0x9e3d60 returns flag | result, 8-bit [I] (o55-ndanim-17)
 
+    // TU 1069 (tu_1069.cpp, o55-ndanim-18): constructor, init, relocation and accessors.
+    Unk_AnimStateInstance();                                       // 0x9b65b0
+    void              sub_09b6620(void* p60, void* pTable, Unk_AnimOverlay* pOverlay, void* p138,
+                                  Unk_SnapshotNodeHeap* pHeap, const uint32_t* pIds, uint32_t numIds,
+                                  const Unk_AnimStateDesc* pDesc, bool b);   // 0x9b6620 init
+    Unk_AnimValidBits sub_09b6880(uint32_t arg);                   // 0x9b6880 snapshot valid bits
+    void              sub_09b68a0(int64_t delta, uintptr_t lo, uintptr_t hi);   // 0x9b68a0 relocate
+    uint32_t          sub_09b6a20() const;                         // 0x9b6a20 snapshot anim key name
+    struct Unk_9f99e0_Entry* sub_09b6a30() const;                  // 0x9b6a30 anim entry of the key
+    uint32_t          sub_09b6a50(const uint32_t* pIds, uint32_t count, struct Unk_AnimEvalResult* pResults,
+                                  bool b, void* pArg, bool b1d);  // 0x9b6a50 snapshot Evaluate
+    uint32_t          sub_09b6ad0(const uint32_t* pIds, uint32_t count, struct Unk_AnimEvalResult* pResults,
+                                  int32_t flipMode, bool b, void* pArg, bool b1d);   // 0x9b6ad0
+    uint32_t          sub_09b6b70() const;                         // 0x9b6b70 clip +0x22 or 0
+    float             sub_09b6bb0() const;                         // 0x9b6bb0 clip frame at m_158
+    float             sub_09b6c00() const;                         // 0x9b6c00 clip frame at sub_09e2e70
+    float             sub_09b6c50() const;                         // 0x9b6c50 clip frame at phase 1
+    float             sub_09b6c90() const;                         // 0x9b6c90 clip +0x28 * +0x2c or 0
+    const struct Unk_DcAnimTransition* sub_09b6cd0(uint32_t id, void* pArg,
+                                                   class Unk_AnimStateResolver* pResolver);   // 0x9b6cd0
+    Locator           sub_09b6d40(uint32_t id) const;              // 0x9b6d40 m_70 locator of id
+    bool              sub_09b7080() const;                         // 0x9b7080 snapshot m_flags bit 3
+
     Unk_AnimStateSnapshot* GetSnapshot() { return (Unk_AnimStateSnapshot*)m_snapshot; }
+    const Unk_AnimStateSnapshot* GetSnapshot() const { return (const Unk_AnimStateSnapshot*)m_snapshot; }
 
     BoundFrame m_frame;            // +0x000 [V] (0x9e2cc0, 0x9e2e80)
-    uint8_t    pad_60[0x30];
+    void*      m_60;               // +0x060 [V 0x9b6644] (fields +0x60..+0x88, +0x138, +0x178..+0x184: o55-ndanim-18)
+    uint32_t*  m_68;               // +0x068 [V 0x9b6d60] ids, m_88 entries
+    Locator*   m_70;               // +0x070 [V 0x9b6d86] one locator per id
+    Locator*   m_78;               // +0x078 [V 0x9b6e88] one locator per id
+    Locator*   m_80;               // +0x080 [V 0x9b6e8c] one locator per id
+    uint32_t   m_88;               // +0x088 [V 0x9b6d49] number of ids
+    uint32_t   pad_8c;
     uint8_t    m_snapshot[0x9c];   // +0x090 [V] Unk_AnimStateSnapshot (its +0x08 is read here directly, 0x9f145e)
     uint8_t    m_12c;              // +0x12c [V] bit 0: "flip" in DebugPrint
     uint8_t    pad_12d[3];
-    void*      m_130;              // +0x130 [V]
-    uint8_t    pad_138[0xc];
+    void*      m_130;              // +0x130 [V] anim table [I: 0x9e3b2b copies it to the transition context m_pTable]
+    void*      m_138;              // +0x138 [V 0x9b664f]
+    uint8_t    pad_140[4];
     uint32_t   m_144;              // +0x144 [V]
     float      m_148;              // +0x148 [V] blend
     uint8_t    pad_14c[8];
@@ -831,10 +872,20 @@ public:
     uint32_t   m_164;              // +0x164 [V 0x9cdf30] key matched by the state layer (o55-ndanim-4)
     Unk_AnimStateDesc* m_168;      // +0x168 [V]
     uint8_t    pad_170[4];
-    uint32_t   m_frozen : 1;       // +0x174 bit 0 [V] (" [frozen]" in DebugPrint)
-    uint32_t   m_174_1 : 6;
-    uint32_t   m_174_7 : 1;        // +0x174 bit 7 [V]
-    uint8_t    pad_178[0x18];      // size 0x190 [V array stride in 0x9cdf30] (o55-ndanim-4)
+    union {
+        struct {
+            uint32_t m_frozen : 1;  // +0x174 bit 0 [V] (" [frozen]" in DebugPrint)
+            uint32_t m_174_1 : 4;
+            uint32_t m_174_5 : 1;   // +0x174 bit 5 [V 0x9b6834] init argument b
+            uint32_t m_174_6 : 1;
+            uint32_t m_174_7 : 1;   // +0x174 bit 7 [V]
+        };
+        uint32_t m_174;             // whole word, cleared by the constructor [V 0x9b65fa]
+    };
+    Unk_AnimOverlay* m_178;        // +0x178 [V 0x9b6656] [I: 0x9e3b36 copies it to the transition context m_pOverlay]
+    uint32_t   m_180;              // +0x180 [V 0x9b65fa] cleared by the constructor
+    uint32_t   m_184;              // +0x184 [V 0x9b6602]
+    uint8_t    pad_188[8];         // size 0x190 [V array stride in 0x9cdf30] (o55-ndanim-4)
 };
 
 // Visitor called per instance by the track walks 0x9b77f0..0x9b7980 (rdi instance, rsi layer,
@@ -915,7 +966,10 @@ float sub_09dc4c0();   // 0x9dc4c0 (TU 1095 nd-anim-util.cpp) scaled frame delta
 // 0x9f99e0 (TU 1114 anim-control.cpp): entry for an animation id in an anim control (o55-ndnet-2).
 // Only the members net-phase-snapshot.cpp reads; types UNRESOLVED.
 struct Unk_9f99e0_Clip {
-    uint8_t pad_00[0x1c];
+    uint8_t pad_00[8];
+    uint32_t field_08;     // +0x08 [V 0x9bb1a0] (that accessor has no callers: owner type [I]) (o55-ndanim-18)
+    uint16_t field_0c;     // +0x0c [V 0x9bb1b0] bound of the sub_09bb1c0 index [V 0x9d9ccb] (o55-ndanim-18)
+    uint8_t pad_0e[0xe];
     float   field_1c;      // +0x1c [V] multiplied with field_24
     uint8_t pad_20[2];
     uint16_t field_22;     // +0x22 [V 0x9cfca4] frame count [I] (o55-ndanim-3)
@@ -2589,6 +2643,10 @@ struct Unk_AnimTrack
     uint64_t m_18;       // +0x18
 };
 Unk_AnimTrack sub_09f9790(void* pAnimControl, const Unk_AnimTrack& cur);   // 0x9f9790 (TU 1114)
+// TU 1072 (tu_1072.cpp, o55-ndanim-18): m_18 holds an Unk_CacheStamp (read as one qword).
+// sub_09bb020: stamp current and (pp NULL, or c equal to the first word of *pp, 0 for NULL).
+bool sub_09bb020(const Unk_AnimTrack* p, const uint32_t* const* pp);   // 0x9bb020 [V 0x9f97c4: pp = anim control +0x48]
+void sub_09bb070(Unk_AnimTrack* p, uint32_t d, void* p10);           // 0x9bb070 set d, m_10 and the stamp
 
 // Locator sample with a flag, blended by Unk_14eb130 (0x30 bytes).  The inline default
 // constructor [V 0x9e5860, 0x9e4437]: position 0, identity rotation, flag false.
@@ -2937,6 +2995,16 @@ bool sub_09e10a0(Unk_AnimSimpleLayer* self, Unk_9f99e0_Entry* pAnim, const Unk_A
 void* sub_09fa7a0(void* pAnimControl);                     // 0x9fa7a0
 // TU 1099: second float of an anim state instance, compared with sub_09e2e50's phase [V 0x5fb729].
 float sub_09e2e70(const Unk_AnimStateInstance* pInst);     // 0x9e2e70
+// TU 1099 (not reconstructed), appended by o55-ndanim-18 for tu_1069.cpp: builds the 0x30-byte
+// transition context of an instance (cleared [V 0x9e3b10..0x9e3b21], m_00 = p, m_pTable = +0x130,
+// m_pOverlay = +0x178, then phase and blend values from +0x158/+0x114/+0x118/+0x148 at +0x18..+0x24
+// and byte +0x2e = 1).  Only the prefix shared with Unk_AnimTransitionContext is named.
+struct Unk_AnimInstanceTransitionContext
+{
+    Unk_AnimTransitionContext m_base;      // +0x00 [V] passed to AnimTransitionActive (0x9b6d0f)
+    uint8_t                   pad_18[0x18];
+};
+Unk_AnimInstanceTransitionContext sub_09e3b00(const Unk_AnimStateInstance* pInst, void* p);   // 0x9e3b00 (sret)
 
 // Appended by o55-gmenu-1 for t1ps4 menu/menutreasurescene.cpp (TU 375).  [V abi]
 // anim-mgr.cpp (TU 1116): AllocateAnimData [N curated] (called with (g_172ad80, 1, NULL) there).
@@ -3093,6 +3161,40 @@ uint32_t                  sub_09bb0d0(const Unk_RsxSkel* pSkel, uint32_t index);
 uint32_t                  sub_09bb110(const Unk_RsxSkel* pSkel);                   // 0x9bb110 field_18
 uint32_t                  sub_09bb120(const Unk_RsxSkel* pSkel, uint32_t index);   // 0x9bb120 byte +2 of the 8-byte record index (< field_16), else 0
 const Unk_JointValidBits* sub_09bb1c0(const void* pClip, uint32_t index);          // 0x9bb1c0 tail call to 0xc8e430
+// Rest of TU 1072 (tu_1072.cpp, o55-ndanim-18).  [V 0x9bb090..0x9bb1b0]
+uint32_t                  sub_09bb0f0(const Unk_RsxSkel* pSkel);                   // 0x9bb0f0 field_16 (no callers; owner type [I])
+const void*               sub_09bb0c0(const Unk_RsxSkel* pSkel);                   // 0x9bb0c0 field_30 data, NULL when the offset is 0
+uint32_t                  sub_09bb140(const Unk_RsxSkel* pSkel, uint32_t index);   // 0x9bb140 u16 +0x0 of the 32-byte record index, else 0
+uint32_t                  sub_09bb160(const Unk_RsxSkel* pSkel, uint32_t index);   // 0x9bb160 u16 +0xa of the 32-byte record index, else 0
+uint32_t                  sub_09bb180(const Unk_RsxSkel* pSkel, uint32_t index);   // 0x9bb180 byte +0 of the 8-byte record index, else 0
+uint32_t                  sub_09bb1a0(const Unk_9f99e0_Clip* pClip);               // 0x9bb1a0 field_08 (no callers; owner type [I])
+uint32_t                  sub_09bb1b0(const Unk_9f99e0_Clip* pClip);               // 0x9bb1b0 field_0c
+const Unk_JointValidBits* sub_0c8e430(const void* pClip, uint32_t index);          // 0xc8e430 OrbisAnim (TU 1538, not reconstructed) [I prototype from 0x9bb1c0]
+
+// Generation stamp of cached lookups (TU 1072): valid while equal to the art-group table
+// generation g_1724d04 and the skeleton table generation g_1721c04.  8 bytes.  [V 0x9baf60..0x9bb08f]
+// t1ps4 TU 788 (tu_0788.cpp) has the same struct file-locally (proposal: use this one).
+struct Unk_CacheStamp
+{
+    uint32_t m_a;   // +0x00 [V] g_1724d04 when taken
+    uint32_t m_b;   // +0x04 [V] g_1721c04 when taken
+    Unk_CacheStamp();                  // 0x9baf60 clears both
+};
+bool sub_09baf70(const Unk_CacheStamp* p);   // 0x9baf70 still current
+void sub_09baf90(Unk_CacheStamp* p);         // 0x9baf90 take the current generation
+
+// Cached anim lookup of anim-control.cpp's LookupAnimCached (TU 1114; the assert there reads
+// 'lookup.CachedValueValid()' [N]).  0x18 bytes [V 0x9f96b6..0x9f9778].
+struct Unk_AnimLookupCache
+{
+    uint32_t       m_id;      // +0x00 [V] name looked up
+    uint32_t       pad_04;
+    const void*    m_pValue;  // +0x08 [V] result of sub_09d8270 (0x9f96e2)
+    Unk_CacheStamp m_stamp;   // +0x10 [V]
+};
+void sub_09bafb0(Unk_AnimLookupCache* p, uint32_t id);              // 0x9bafb0 constructor
+bool sub_09bafc0(const Unk_AnimLookupCache* p);                     // 0x9bafc0 stamp current ('CachedValueValid' [I])
+void sub_09baff0(Unk_AnimLookupCache* p, const void* pValue);       // 0x9baff0 store the value and stamp
 
 // Plugin registration / batch functions in TUs 1132..1148 (no paths, not reconstructed); the
 // first two arguments after the status are the pipeline and its first word.  Roles UNRESOLVED.

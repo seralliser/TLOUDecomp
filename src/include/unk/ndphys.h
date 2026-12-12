@@ -589,13 +589,17 @@ struct Unk_RsxSkel
     uint32_t m_hierarchyId;       // +0x04 [V 0x9d15dd] compared by LookupSkelByHierarchyId
     uint8_t  pad_08[6];
     uint16_t m_numJoints;         // +0x0e [V 0x9778a3]
-    uint8_t  pad_10[6];
+    uint8_t  pad_10[2];
+    uint8_t  field_12;            // +0x12 [V 0x9bb0d0] count of the 32-byte records at field_34 (o55-ndanim-18)
+    uint8_t  pad_13[3];
     uint16_t field_16;            // +0x16 [V 0x977a24, 0x9bb102]
     uint16_t field_18;            // +0x18 [V 0x977a17]
     uint8_t  pad_1a[0xe];
     uint32_t m_defaultJointsOfs;  // +0x28 [V 0x9bb0b0] Unk_JointParams[m_numJoints] [I]
-    uint8_t  pad_2c[0xc];
-    uint32_t field_38;            // +0x38 [V 0x9bb109] offset, valid when field_16 != 0
+    uint8_t  pad_2c[4];
+    uint32_t field_30;            // +0x30 [V 0x9bb0c0] offset, 0 = none (o55-ndanim-18)
+    uint32_t field_34;            // +0x34 [V 0x9bb0da] offset of field_12 records of 0x20 bytes (o55-ndanim-18)
+    uint32_t field_38;            // +0x38 [V 0x9bb109] offset, valid when field_16 != 0; 8-byte records
     uint8_t  pad_3c[0x10];
     uint32_t m_hierOfs;           // +0x4c [V 0x977dd4] hierarchy header; its +0x14 is the offset of
                                   //       the Unk_JointHierEntry array (from the header)
