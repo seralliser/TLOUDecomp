@@ -221,7 +221,9 @@ struct Unk_156a488_target {
 
 // Target of the pointer stored at g_156a480.
 struct Unk_156a480_target {
-    uint8_t  pad_000[0x58];
+    uint8_t  pad_000[0x38];
+    int64_t  field_38;  // +0x38 [V] tick count read by the TU 586 timer helpers (tu_0586.cpp 0x5d20b8) (o55-weap-1)
+    uint8_t  pad_040[0x18];
     int32_t  field_58;  // +0x58 [V] frame counter (process-pickup.cpp 0x2d877f; game-ai.h sub_020c9f0) (o55-gint-2)
     uint8_t  pad_05c[0xa0 - 0x5c];
     int32_t  field_a0;  // +0xa0 [V] frame counter stamped at spawn, compared after (shell-casing.cpp 0x699af8, 0x69a1a2) (o55-weap-1)

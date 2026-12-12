@@ -305,6 +305,15 @@ BoundFrame* sub_044cfb0(Process* p);
 extern float g_15202f8;
 extern float g_15202fc;
 
+// TU 586 (tu_0586.cpp): .data byte; when zero the timer check sub_05d20a0 always passes. [V 0x5d20a9] (o55-weap-1)
+extern uint8_t g_1520301;
+// TU 586 timer: tick count stored from g_156a480->field_38 (unk/startup.h).
+struct Unk_TickStamp { int64_t m_tick; };
+void    sub_05d2090(Unk_TickStamp* p);         // clear
+bool    sub_05d20a0(const Unk_TickStamp* p);   // !g_1520301 || now - tick > 7
+int64_t sub_05d20d0(const Unk_TickStamp* p);   // now - 8 - tick
+void    sub_05d20f0(Unk_TickStamp* p);         // tick = now
+
 // Element of the target array handed to the probe set (stride 0xa0). [V 0x5ab850..0x5ababc]
 struct Unk_MeleeProbeTarget
 {

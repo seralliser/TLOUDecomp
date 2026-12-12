@@ -856,7 +856,7 @@ struct Unk_NavGrid
     bool                    m_warned;            // +0x08
 };
 
-// TU 862 (path unknown), not reconstructed.  UNRESOLVED role: a global flag (byte g_1520754+2)
+// TU 862 (path unknown; src/unsorted/tu_0862.cpp).  UNRESOLVED role: a global flag (byte g_1520754+2)
 // or a byte (+0x32) of g_1524a70.field_10; when true no search grid is built at login.
 bool sub_084bc10();
 

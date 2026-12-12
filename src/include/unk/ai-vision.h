@@ -56,7 +56,8 @@ struct Unk_VisionUnit
 struct Unk_VisionUnits
 {
     U32            m_count;       // +0x00 [V]
-    U8             pad_04[0xc];
+    U32            m_resultSize;  // +0x04 [V] bytes of the result buffer, cleared by the job 0x277220 (tu_0309.cpp)
+    U8             pad_08[8];
     Unk_VisionUnit m_units[1];    // +0x10 [V] m_count entries
 };
 
