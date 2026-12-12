@@ -1,0 +1,451 @@
+// t1ps4/src/game/camera/camera-interface.cpp (TU 337, 0x28baa0..0x28d8dd, 41 functions; 33
+// reconstructed here).  Reconstruction by o55-gply-21.  Path: the assert file string of
+// AdjustToWaterSurface (0x28c1bf), unique to this TU.
+//
+// The game's side of the camera system:
+//  * per-screen helpers that forward to the screen's camera manager (camera-manager.cpp,
+//    sub_0748060) and are called by the game and by the script functions named in the comments
+//    ($script::camera-*);
+//  * per-screen state g_158a370 (stored locator, aim override, default-follow setting);
+//  * the game camera interface object g_158a5d0 (vtable vt_149c610, 7 slots) that
+//    camera-manager.cpp calls through g_1637a70: it adjusts locations to the water surface,
+//    restarts cameras when the default-follow setting changes and remaps some requests.
+//  * is-a tests on the camera classes CameraControlFollow / CameraControlStrafe (not the
+//    "kCameraCheat" configuration) and on the fixed / pivot / spline / animated cameras.
+//
+// Not reconstructed (claims released):
+//  * 0x28baa0 / 0x28bae0 CameraControlStick(T1)::$TypeFactory and the static initialiser
+//    0x28d6a0 (type records, "kCameraCheat", g_158a370, g_158a5d0): need the CameraControlFollow
+//    class of camera-follow.cpp (TU 342, not reconstructed: constructor 0x2a8300, 0x8740 bytes)
+//    and the CameraControlStick vtables 0x149d1e0 / 0x149d538.  The globals are declared extern
+//    in unk/camera.h until then.
+//  * 0x28c110 AdjustToWaterSurface (vf_18, 1435 bytes), 0x28cdd0 (camera ray, 1035 bytes),
+//    0x28d1e0 (999 bytes, no callers): too large for this batch.
+//  * 0x28bcc0 / 0x28bcd0 (`return 0`, no callers or references): signature UNRESOLVED.
+//
+// Names: none added (all sub_ / vf_ / field_ placeholders; roles in comments are INFERRED from
+// the script function names of the callers).
+#include <stddef.h>
+#include <stdint.h>
+#include <math.h>
+
+#include "unk/simd-vec.h"
+#include "unk/bound-frame.h"   // Locator, UnkQ_Rotate
+#include "unk/process.h"       // Process, Unk_ProcessHandleRec, access hooks, sub_0bebb70, Unk_TypeRecordIsA
+#include "unk/camera.h"        // CameraControl, Unk_CameraManager, g_158a370, Unk_149c610
+#include "unk/game-net.h"      // g_15dee08, g_15d5d40, sub_03eb200
+#include "unk/game-player.h"   // g_15f5110, sub_049dc90
+#include "unk/startup.h"       // g_156a488
+#include "unk/ndlib-io.h"      // sub_0bcbce0, sub_0bca830, g_179f820
+#include "unk/ndlib-util.h"    // sub_0be8750
+#include "unk/script.h"        // LookupPointerOrDefault, Unk_DcMap, sub_0bc4820
+#include "unk/render.h"        // sub_0aa82a0, sub_0aad640
+
+#define UNK_AT(T, p, off) (*(T*)((U8*)(p) + (off)))
+
+// Per-screen state (.bss 0x158a370).  Its dynamic initialisation is part of the static
+// initialiser 0x28d6a0, which is not reconstructed as a whole (see the header comment).
+Unk_CameraScreenState g_158a370[2];
+
+// Members of the camera manager (camera-manager.cpp) read here; Unk_CameraManager in
+// unk/camera.h declares only +0xe8.  Offsets [V] at the uses.
+static inline Unk_CameraListNode* CameraList(Unk_CameraManager* pMgr) { return UNK_AT(Unk_CameraListNode*, pMgr, 0xc8); }
+static inline U32 ManagerScreen(const Unk_CameraManager* pMgr) { return UNK_AT(U32, pMgr, 0xec); }
+
+// Slot +0x2e0 of ICameraControlZoom (camera-zoom2.cpp): a 2D offset [V 0x28ccea, xmm0 pair].
+typedef Unk_Vec2f (*Unk_ZoomOffsetFn)(Process* pCam);
+static inline Unk_Vec2f ZoomOffset(Process* pCam)
+{
+    return (*(Unk_ZoomOffsetFn* const*)pCam)[0x2e0 / 8](pCam);
+}
+
+// Follow or strafe camera configuration other than "kCameraCheat" (inlined in 0x28bf30).
+static inline bool IsFollowConfig(const Unk_CameraConfig* pConfig)
+{
+    Unk_TypeRecord* pRec = sub_0bebb70(&g_1a89ce8, pConfig->m_classId);
+    return (Unk_TypeRecordIsA(pRec, &g_158ac90) || Unk_TypeRecordIsA(pRec, &g_158a688))
+        && pConfig != &g_158a5a0;
+}
+
+// @func 0x0028bb20
+// The camera runs a follow / strafe configuration other than "kCameraCheat".
+bool sub_028bb20(const CameraControl* pCam)
+{
+    if (pCam == NULL)
+        return false;
+    return IsFollowConfig(pCam->field_118);
+}
+
+// @func 0x0028bba0
+// Same test on a configuration.  By reference: the pointer is read again after the lookup
+// call [V 0x28bbff].
+bool sub_028bba0(const Unk_CameraConfigRef& config)
+{
+    Unk_TypeRecord* pRec = sub_0bebb70(&g_1a89ce8, config.m_p->m_classId);
+    return (Unk_TypeRecordIsA(pRec, &g_158ac90) || Unk_TypeRecordIsA(pRec, &g_158a688))
+        && config.m_p != &g_158a5a0;
+}
+
+// @func 0x0028bc20
+// The process is a fixed, pivot, spline or animated camera.
+bool sub_028bc20(const Process* p)
+{
+    if (p == NULL)
+        return false;
+    const void* pRec = p->field_38;
+    return Unk_TypeRecordIsA(pRec, &g_162d0b0) || Unk_TypeRecordIsA(pRec, &g_163a2c8)
+        || Unk_TypeRecordIsA(pRec, &g_1637938) || Unk_TypeRecordIsA(pRec, &g_162d260);
+}
+
+// @func 0x0028bce0
+// Some camera of the screen with a blend weight above 0 is one of the sub_028bc20 types.
+// Called by camera-follow.cpp (0x2ad639).
+bool sub_028bce0(U32 screen)
+{
+    Unk_CameraListNode* pHead = CameraList(sub_0748060(screen));
+    for (Unk_CameraListNode* pNode = pHead->m_pNext; pNode != pHead; pNode = pNode->m_pNext)
+    {
+        Process* p = Unk_ProcessFromHandle(pNode->m_hCamera.m_pRec, pNode->m_hCamera.m_id);
+        if (p == NULL)
+            continue;
+        CameraControl* pCam = (CameraControl*)p;
+        if (pCam->vf_1f8() > 0.0f && sub_028bc20(pCam))
+            return true;
+    }
+    return false;
+}
+
+// @func 0x0028be60 sym=_ZN11Unk_149c6105vf_28EP17Unk_CameraManagerP17Unk_CameraRequestb
+// Remaps a request unless `flag` (1 from 0x74e8a4, 0 from 0x749dc8): with the g_15f5110 +0x13a
+// flag, swim / knocked-down / follow and strafe (when its +0x98 is clear) become
+// "kCameraContextualLook"; with the byte +0x3525 of *g_156a488, follow becomes strafe.
+bool Unk_149c610::vf_28(Unk_CameraManager* pMgr, Unk_CameraRequest* pReq, bool flag)
+{
+    (void)pMgr;
+    if (!flag)
+    {
+        if (g_15f5110[0x13a])
+        {
+            if (pReq->m_pConfig == &g_158afd0 || pReq->m_pConfig == &g_1588800
+                || pReq->m_pConfig == (const Unk_CameraConfig*)g_158ad80)
+                sub_07470f0(pReq, &g_158a270, NULL);
+            if (pReq->m_pConfig == &g_158a780 && !pReq->field_98)
+                sub_07470f0(pReq, &g_158a270, NULL);
+        }
+        if (UNK_AT(U8, g_156a488, 0x3525) && pReq->m_pConfig == (const Unk_CameraConfig*)g_158ad80)
+            sub_07470f0(pReq, &g_158a780, NULL);
+    }
+    return true;
+}
+
+// @func 0x0028bf30 sym=_ZN11Unk_149c6105vf_30EP17Unk_CameraManagerPK17Unk_CameraRequestS4_
+// Called for each pending request (0x74ed67, 0x74e21e): a class-3 follow request is accepted
+// only while the current request (pCurrent, else the current camera) is a follow camera too.
+bool Unk_149c610::vf_30(Unk_CameraManager* pMgr, const Unk_CameraRequest* pReq,
+                        const Unk_CameraRequest* pCurrent)
+{
+    if ((pReq->field_40 & 0xf0000000) == 0x30000000 && IsFollowConfig(pReq->m_pConfig))
+    {
+        CameraControl* pCam = sub_0748420(pMgr, false);
+        const Unk_CameraConfig* pConfig;
+        if (pCurrent != NULL)
+            pConfig = pCurrent->m_pConfig;
+        else if (pCam != NULL)
+            pConfig = pCam->field_118;
+        else
+            return false;
+        return IsFollowConfig(pConfig);
+    }
+    return true;
+}
+
+// @func 0x0028c080 sym=_ZN11Unk_149c6105vf_10EP17Unk_CameraManager
+// When the screen's default-follow setting changed, restart the current camera configuration
+// (unless it is "kCameraNone").
+void Unk_149c610::vf_10(Unk_CameraManager* pMgr)
+{
+    Unk_CameraScreenState& s = g_158a370[ManagerScreen(pMgr)];
+    if (s.field_48 == s.field_44)
+        return;
+    s.field_48 = s.field_44;
+    if (sub_074dce0(pMgr, false).m_p == &g_16378d0)
+        return;
+    Unk_CameraConfigRef config = sub_074dce0(pMgr, false);
+    Unk_CameraBlend blend;
+    sub_0749c20(pMgr, &config.m_p, &blend, NULL);
+}
+
+// @func 0x0028c6b0
+// Current camera of the screen.
+Process* sub_028c6b0(U32 index)
+{
+    return sub_0748420(sub_0748060(index), false);
+}
+
+// @func 0x0028c6d0
+U32 sub_028c6d0(U32 screen)
+{
+    return g_158a370[screen].field_44;
+}
+
+// @func 0x0028c6f0
+// $script::camera-set-default-follow: timed setting of field_44 (key sub_0be8750(0x5d6910e6,
+// screen), default 0, priority max(priority, 0) + 100, 30 frames, blend 1).
+void sub_028c6f0(U32 screen, U32 value, I32 priority)
+{
+    I32 prio = priority < 0 ? 0 : priority;
+    U32 key = sub_0be8750(0x5d6910e6, screen, true);
+    U32 def = 0;
+    sub_0bcbce0(&g_158a370[screen].field_44, &def);
+    I32 duration = 0x1e;
+    sub_0bca830(key, &g_158a370[screen].field_44, &value, prio + 100, &duration, 1.0f);
+}
+
+// @func 0x0028c780
+// Request a camera configuration on a screen (forwards to sub_0749c20).  The declared
+// parameter types are those of the existing callers (unk/camera.h): pCamera points at the
+// configuration pointer, pParams at an Unk_CameraBlend, p is the start info.
+void sub_028c780(U32 index, void* const* pCamera, U32 unused, const uint64_t* pParams, void* p)
+{
+    (void)unused;
+    Unk_CameraManager* pMgr = sub_0748060(index);
+    const Unk_CameraConfig* pConfig = (const Unk_CameraConfig*)*pCamera;
+    Unk_CameraBlend blend = *(const Unk_CameraBlend*)pParams;
+    sub_0749c20(pMgr, &pConfig, &blend, (const Unk_CameraStartInfo*)p);
+}
+
+// @func 0x0028c7d0
+// Camera of the screen running the configuration.
+CameraControl* sub_028c7d0(I32 screen, const Unk_CameraConfig* const* ppConfig)
+{
+    Unk_CameraManager* pMgr = sub_0748060(screen);
+    return sub_074dd20(pMgr, *ppConfig);
+}
+
+// @func 0x0028c800
+// Camera of the screen whose Process +0x30 is `id`.
+CameraControl* sub_028c800(U32 screen, StringId32 id)
+{
+    return sub_074de20(sub_0748060(screen), id);
+}
+
+// @func 0x0028c820
+// $script::camera-abandon.  UNRESOLVED: whether the bool of sub_074ebf0 is returned (tail call).
+void sub_028c820(U32 screen, StringId32 id)
+{
+    sub_074ebf0(sub_0748060(screen), id);
+}
+
+// @func 0x0028c840
+// $script::camera-disable: blend {0 ticks, curve 2}.  Return value UNRESOLVED (as 0x28c820).
+void sub_028c840(U32 screen, StringId32 id)
+{
+    Unk_CameraManager* pMgr = sub_0748060(screen);
+    Unk_CameraBlend blend;
+    blend.m_time.m_value = 0;
+    blend.m_curve = 2;
+    sub_074ec40(pMgr, id, blend);
+}
+
+// @func 0x0028c870
+// $script::camera-fade-out: blend {seconds * 300 ticks, curve 2}.  Return value UNRESOLVED.
+void sub_028c870(U32 screen, StringId32 id, float seconds)
+{
+    Unk_CameraManager* pMgr = sub_0748060(screen);
+    Unk_CameraBlend blend;
+    blend.m_time.m_value = (I32)(seconds * 300.0f);
+    blend.m_curve = 2;
+    sub_074ec40(pMgr, id, blend);
+}
+
+// @func 0x0028c8c0
+void sub_028c8c0(U32 screen)
+{
+    sub_074ec90(sub_0748060(screen), Unk_CameraBlend());
+}
+
+// @func 0x0028c8f0
+void sub_028c8f0(U32 screen)
+{
+    sub_074dab0(sub_0748060(screen));
+}
+
+// @func 0x0028c910
+// $script::camera-store-locator.
+void sub_028c910(U32 screen)
+{
+    Locator loc = sub_074a020(screen);
+    g_158a370[screen].field_00 = loc;
+}
+
+// @func 0x0028c960
+// $script::camera-restore-locator.
+void sub_028c960(U32 screen)
+{
+    g_158a370[screen].field_4c = true;
+}
+
+// @func 0x0028c980
+// Called by camera-follow.cpp (0x2a85d5): the stored locator when a restore was requested.
+bool sub_028c980(U32 screen, Locator* pOut)
+{
+    Unk_CameraScreenState& s = g_158a370[screen];
+    bool restore = s.field_4c;
+    if (restore)
+        *pOut = s.field_00;
+    s.field_4c = false;
+    return restore;
+}
+
+// @func 0x0028c9c0
+void sub_028c9c0(U32 screen, const Locator* pLoc)
+{
+    UNK_AT(Locator, sub_0748060(screen), 0x170) = *pLoc;
+}
+
+// @func 0x0028c9f0
+const Locator* sub_028c9f0(U32 screen)
+{
+    return &UNK_AT(Locator, sub_0748060(screen), 0x170);
+}
+
+// @func 0x0028ca10
+// $script::camera-aim-override-point.
+void sub_028ca10(U32 screen, const Unk_Vec4* pPoint)
+{
+    Unk_CameraScreenState& s = g_158a370[screen];
+    s.field_40 = 1;
+    s.field_20 = *pPoint;
+}
+
+// Angle in degrees wrapped to [-180, 180], in radians.
+static inline float WrapToRadians(float deg)
+{
+    float a = fmodf(deg, 360.0f);
+    if (a < -180.0f)
+        a += 360.0f;
+    else if (a > 180.0f)
+        a += -360.0f;
+    return a * 0.0174532924f;
+}
+
+// @func 0x0028ca40
+// $script::camera-aim-override-direction: +z rotated by the Euler angles (a, b, 0) in degrees,
+// normalised (+z when degenerate).
+void sub_028ca40(U32 screen, float a, float b)
+{
+    Unk_CameraScreenState& s = g_158a370[screen];
+    s.field_40 = 2;
+    float x = WrapToRadians(a);
+    float y = WrapToRadians(b);
+    Unk_Vec4 q = sub_0cd1360(x, y, 0.0f, 0);
+    const __m128 kZ = _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f);
+    __m128 dir = UnkQ_Rotate(q.m, kZ);
+    s.field_30 = UnkV_NormalizeOr(dir, UnkV_Dot3(dir, dir), kZ);
+}
+
+// @func 0x0028cbe0
+// $script::camera-cancel-aim-override.
+void sub_028cbe0(U32 screen)
+{
+    g_158a370[screen].field_40 = 0;
+}
+
+// @func 0x0028cc00
+// Called by camera-zoom2.cpp (0x2a4eb0): the aim override point, if one is set.
+bool sub_028cc00(U32 screen, Unk_Vec4* pOut)
+{
+    Unk_CameraScreenState& s = g_158a370[screen];
+    if (s.field_40 != 1)
+        return false;
+    *pOut = s.field_20;
+    return true;
+}
+
+// @func 0x0028cc30
+// Sum over the screen's cameras of the zoom offset (ICameraControlZoom slot +0x2e0, else 0)
+// weighted by the blend (vf_1f8).  The handles are resolved without the NULL / id checks.
+// No callers or references (UNRESOLVED user).
+Unk_Vec2f sub_028cc30(U32 screen)
+{
+    Unk_CameraListNode* pHead = CameraList(sub_0748060(screen));
+    Unk_Vec2f sum = { 0.0f, 0.0f };
+    for (Unk_CameraListNode* pNode = pHead->m_pNext; pNode != pHead; pNode = pNode->m_pNext)
+    {
+        Process* p = pNode->m_hCamera.m_pRec->m_pProcess;
+        if (g_177157b | g_177157c)
+            CheckProcessAccessConflict(p);
+        if (g_177157d)
+            RecordProcessAccess(p, "", 0, "");
+        __builtin_ia32_lfence();
+        p->field_46 = 1;
+        __builtin_ia32_sfence();
+        Unk_Vec2f offset = { 0.0f, 0.0f };
+        if (Unk_TypeRecordIsA(p->field_38, &g_158a9d8))
+            offset = ZoomOffset(p);
+        float blend = ((CameraControl*)p)->vf_1f8();
+        sum.x += offset.x * blend;
+        sum.y += offset.y * blend;
+    }
+    return sum;
+}
+
+// @func 0x0028cd40
+// Called by 0x4b8070, 0x54b990, 0x54ca70 (which subtract the result from a screen position).
+// The point m_pos + m_dir of the camera ray is projected to the screen, but the projected
+// coordinates are never read: the result is the screen centre (width / 2, height / 2).  Kept
+// as in the image.
+Unk_Vec2f sub_028cd40(U32 screen)
+{
+    float x, y;
+    Unk_CameraRay ray = sub_028cdd0(screen);
+    Unk_Vec4 point(_mm_add_ps(ray.m_pos.m, ray.m_dir.m));
+    sub_0aad640(sub_0aa82a0(screen), &x, &y, &point);
+    Unk_Vec2f r = { (float)(g_179f820.field_08 >> 1), (float)(g_179f820.field_0c >> 1) };
+    return r;
+}
+
+// @func 0x0028d5d0
+// Maps `id` through the DC map named by the player's character settings (+0x20), or by
+// 0x138af3d in network games where sub_03eb200 is false; unchanged when absent.  Called by
+// camera code in TUs 331..342.
+U32 sub_028d5d0(U32 id, Process* pPlayer)
+{
+    if (pPlayer != NULL)
+    {
+        U32 mapId = sub_049dc90(pPlayer)->field_20;
+        if (Unk_NetIsNetGame() && !sub_03eb200(g_15d5d40))
+            mapId = 0x138af3d;
+        if (mapId != 0)
+        {
+            const Unk_DcMap* pMap = (const Unk_DcMap*)LookupPointerOrDefault(mapId, NULL);
+            if (pMap != NULL)
+            {
+                const U32* pValue = (const U32*)sub_0bc4820(pMap, id);
+                if (pValue != NULL)
+                    id = *pValue;
+            }
+        }
+    }
+    return id;
+}
+
+// @func 0x0028d640 sym=_ZN11Unk_149c6105vf_00EP17Unk_CameraManager
+void Unk_149c610::vf_00(Unk_CameraManager* pMgr)
+{
+    (void)pMgr;
+}
+
+// @func 0x0028d650 sym=_ZN11Unk_149c6105vf_08EP17Unk_CameraManager
+void Unk_149c610::vf_08(Unk_CameraManager* pMgr)
+{
+    (void)pMgr;
+}
+
+// @func 0x0028d660 sym=_ZN11Unk_149c6105vf_20EPK17Unk_CameraManagerRK18Unk_CameraLocation
+// The location unchanged.
+Unk_CameraLocation Unk_149c610::vf_20(const Unk_CameraManager* pMgr, const Unk_CameraLocation& loc)
+{
+    (void)pMgr;
+    return loc;
+}

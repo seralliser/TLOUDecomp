@@ -980,4 +980,144 @@ CameraControl* sub_028c7d0(I32 screen, const Unk_CameraConfig* const* ppConfig);
 // INFERRED (camera configuration, as the argument of sub_028c7d0).
 extern Unk_CameraConfig g_158a780;
 
+// ===========================================================================
+// t1ps4 game/camera/camera-interface.cpp (TU 337).  Appended by o55-gply-21.  Other agents may
+// append.  Per-screen camera helpers called by the game and its script functions, and the
+// game's camera interface object (g_158a5d0, vtable vt_149c610) that camera-manager.cpp
+// calls through the pointer g_1637a70 (set by sub_0747ff0 from GameInitInternal 0xd45b).
+// ===========================================================================
+
+// Configuration reference returned through sret by 0x74dce0, so not trivially copyable [V].
+// The `const Unk_CameraConfig* const*` parameters above (sub_0749c20, sub_028c7d0) are the
+// same object at the ABI level.  INFERRED type.
+struct Unk_CameraConfigRef
+{
+    const Unk_CameraConfig* m_p;
+    Unk_CameraConfigRef(const Unk_CameraConfig* p) : m_p(p) {}
+    Unk_CameraConfigRef(const Unk_CameraConfigRef& o) : m_p(o.m_p) {}
+};
+
+// Node of the manager's camera list (Unk_CameraManager +0xc8 points at the sentinel; walked
+// forward by 0x28bce0, backward by 0x748420).  [V]
+struct Unk_CameraListNode
+{
+    Unk_CameraListNode* m_pNext;     // +0x00 [V]
+    Unk_CameraListNode* m_pPrev;     // +0x08 [V 0x748438]
+    Unk_ProcessHandle   m_hCamera;   // +0x10 [V] camera process
+};
+
+// Camera request (persistent request list Unk_CameraManager +0x2c0, current request at manager
+// +0x1e0).  Only the offsets camera-interface.cpp reads.  Name INFERRED.
+struct Unk_CameraRequest
+{
+    U8                      pad_00[0x10];
+    const Unk_CameraConfig* m_pConfig;   // +0x10 [V 0x28be84, 0x28bf5a]
+    U8                      pad_18[0x28];
+    U32                     field_40;    // +0x40 [V 0x28bf43] packed kind: class in bits 28..31
+    U8                      pad_44[0x54];
+    bool                    field_98;    // +0x98 [V 0x28bec9]
+};
+
+// Per-screen state of camera-interface.cpp (g_158a370[2], stride 0x50 [V]).  Roles from the
+// script functions that call the accessors [I].
+struct Unk_CameraScreenState
+{
+    Locator  field_00;   // +0x00 [V 0x28c910] stored by camera-store-locator
+    Unk_Vec4 field_20;   // +0x20 [V 0x28ca10] aim override point
+    Unk_Vec4 field_30;   // +0x30 [V 0x28ca40] aim override direction
+    I32      field_40;   // +0x40 [V] aim override: 0 none, 1 point, 2 direction
+    U32      field_44;   // +0x44 [V 0x28c6f0] setting (camera-set-default-follow)
+    U32      field_48;   // +0x48 [V 0x28c080] last value of field_44 applied
+    bool     field_4c;   // +0x4c [V 0x28c960] restore the stored locator
+
+    // Inlined into the static initialiser 0x28d6a0 [V 0x28d853..0x28d8b8]: identity locator,
+    // field_30 = +z, +0x40..+0x4c cleared.
+    Unk_CameraScreenState()
+        : field_00(_mm_setzero_ps(), _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f)), field_20(_mm_setzero_ps()),
+          field_30(_mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f)), field_40(0), field_44(0), field_48(0),
+          field_4c(false)
+    {
+    }
+};
+extern Unk_CameraScreenState g_158a370[2];   // defined in camera-interface.cpp
+
+// Ray of a screen's camera (sret, 0x20 bytes) returned by 0x28cdd0 (not reconstructed):
+// 0x28cd40 adds the two vectors.  INFERRED layout and roles.
+struct Unk_CameraRay
+{
+    Unk_Vec4 m_pos;
+    Unk_Vec4 m_dir;
+};
+Unk_CameraRay sub_028cdd0(U32 screen);   // 0x28cdd0 (not reconstructed)
+
+// Game camera interface (vtable vt_149c610, 7 slots; object g_158a5d0 with a water detector
+// at +0x10, initialised by 0x28d6a0).  Class name UNRESOLVED.
+class Unk_149c610
+{
+public:
+    virtual void vf_00(Unk_CameraManager* pMgr);                                    // 0x28d640 empty
+    virtual void vf_08(Unk_CameraManager* pMgr);                                    // 0x28d650 empty
+    virtual void vf_10(Unk_CameraManager* pMgr);                                    // 0x28c080
+    virtual Unk_CameraLocation vf_18(const Unk_CameraManager* pMgr,
+                                     const Unk_CameraLocation& loc);                // 0x28c110 AdjustToWaterSurface (not reconstructed)
+    virtual Unk_CameraLocation vf_20(const Unk_CameraManager* pMgr,
+                                     const Unk_CameraLocation& loc);                // 0x28d660
+    virtual bool vf_28(Unk_CameraManager* pMgr, Unk_CameraRequest* pReq, bool flag);   // 0x28be60
+    virtual bool vf_30(Unk_CameraManager* pMgr, const Unk_CameraRequest* pReq,
+                       const Unk_CameraRequest* pCurrent);                          // 0x28bf30
+
+    U8 pad_08[8];
+    U8 field_10[0x90];   // +0x10 Unk_WaterDetector (sub_0948730 at 0x28d8d8); size [I]
+};
+extern Unk_149c610 g_158a5d0;
+
+extern Unk_TypeRecord   g_158ac90;   // type record "CameraControlFollow" (camera-follow.cpp)
+extern Unk_TypeRecord   g_158a688;   // type record "CameraControlStrafe" (camera-strafe.cpp)
+extern Unk_TypeRecord   g_158a9d8;   // type record "ICameraControlZoom" (camera-zoom2.cpp)
+extern Unk_TypeRecord   g_163a2c8;   // type record "CameraControlPivot" (TU 744)
+extern Unk_TypeRecord   g_1637938;   // type record "CameraControlSpline" (TU 740)
+extern Unk_CameraConfig g_158a5a0;   // "kCameraCheat" (this TU)
+extern Unk_CameraConfig g_158a270;   // "kCameraContextualLook" (TU 336)
+extern Unk_CameraConfig g_158afd0;   // "kCameraSwim" (TU 346)
+extern Unk_CameraConfig g_1588800;   // "kCameraKnockedDown" (TU 331)
+// "kCameraFollow" (camera-follow.cpp) is g_158ad80 above, declared U8[] by player-move-scripted.
+
+// camera-manager.cpp (TU 741), not reconstructed.  [V abi]; roles [I].
+CameraControl* sub_0748420(Unk_CameraManager* pMgr, bool flag);                 // 0x748420 current camera
+void sub_07470f0(Unk_CameraRequest* pReq, Unk_CameraConfigRef config,
+                 const Unk_CameraStartInfo* pInfo);                              // 0x7470f0 restart a request
+Unk_CameraConfigRef sub_074dce0(Unk_CameraManager* pMgr, bool flag);            // 0x74dce0 config of sub_0748420 or kCameraNone
+CameraControl* sub_074dd20(Unk_CameraManager* pMgr, Unk_CameraConfigRef config);   // 0x74dd20 camera by config
+CameraControl* sub_074de20(Unk_CameraManager* pMgr, StringId32 id);              // 0x74de20 camera by Process +0x30
+bool sub_074ebf0(Unk_CameraManager* pMgr, StringId32 id);                        // 0x74ebf0 flag request (+0x39)
+bool sub_074ec40(Unk_CameraManager* pMgr, StringId32 id, Unk_CameraBlend blend); // 0x74ec40 clear request (+0x38), reap
+void sub_074ec90(Unk_CameraManager* pMgr, Unk_CameraBlend blend);                // 0x74ec90 clear all requests, reap
+void sub_074dab0(Unk_CameraManager* pMgr);                                       // 0x74dab0 free the request list
+
+// camera-interface.cpp (TU 337) functions besides sub_028c6b0 / sub_028c780 / sub_028c7d0 above.
+bool      sub_028bb20(const CameraControl* pCam);
+bool      sub_028bba0(const Unk_CameraConfigRef& config);
+bool      sub_028bc20(const Process* p);
+bool      sub_028bce0(U32 screen);
+U32       sub_028c6d0(U32 screen);
+void      sub_028c6f0(U32 screen, U32 value, I32 priority);
+CameraControl* sub_028c800(U32 screen, StringId32 id);
+void      sub_028c820(U32 screen, StringId32 id);
+void      sub_028c840(U32 screen, StringId32 id);
+void      sub_028c870(U32 screen, StringId32 id, float seconds);
+void      sub_028c8c0(U32 screen);
+void      sub_028c8f0(U32 screen);
+void      sub_028c910(U32 screen);
+void      sub_028c960(U32 screen);
+bool      sub_028c980(U32 screen, Locator* pOut);
+void      sub_028c9c0(U32 screen, const Locator* pLoc);
+const Locator* sub_028c9f0(U32 screen);
+void      sub_028ca10(U32 screen, const Unk_Vec4* pPoint);
+void      sub_028ca40(U32 screen, float a, float b);
+void      sub_028cbe0(U32 screen);
+bool      sub_028cc00(U32 screen, Unk_Vec4* pOut);
+Unk_Vec2f sub_028cc30(U32 screen);
+Unk_Vec2f sub_028cd40(U32 screen);
+U32       sub_028d5d0(U32 id, Process* pPlayer);
+
 #endif // UNK_CAMERA_H

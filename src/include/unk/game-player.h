@@ -1420,4 +1420,15 @@ struct Unk_476f30
 extern Unk_StateRecord g_15ea8c0;
 bool sub_04ba7a0(Process* p);   // 0x4ba7a0
 
+// player.cpp (TU 482) 0x49dc90, not reconstructed: the player's character settings record
+// (LookupPointerInModule of Process +0x27d0 or 0x234be76d; asserts 'pSettings', message
+// 'Could not find PlayerCharacterSettings with ID %s').  Only the field camera-interface.cpp
+// reads.  Appended by o55-gply-21.
+struct Unk_PlayerCharacterSettings
+{
+    uint8_t  pad_00[0x20];
+    uint32_t field_20;   // +0x20 [V 0x28d5ee] id of a DC map (camera id remapping) [I]
+};
+const Unk_PlayerCharacterSettings* sub_049dc90(const Process* pPlayer);   // 0x49dc90
+
 #endif // UNK_GAME_PLAYER_H
