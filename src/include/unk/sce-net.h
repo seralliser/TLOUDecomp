@@ -1950,6 +1950,8 @@ struct Unk_HttpForm {
 };
 void sub_098e000(Unk_HttpForm *pForm);                                         // 0x98e000 clear
 void sub_098e010(Unk_HttpForm *pForm, const char *name, const char *value);    // 0x98e010 add
+// TU 1476 (tu_1476.cpp): 16-byte digest of (data, size); callers read it as two qwords.
+bool sub_0c68570(const void *data, uint32_t size, uint8_t *digest);   // 0xc68570
 // Game flow.cpp (TU 409, not reconstructed): the flow object's +0x1df8 is non-zero [V 0x3b9ef3].
 bool sub_03b9ee0();
 // TU 1410 (no source path, not reconstructed): >= 0 when the NP id's online id is in

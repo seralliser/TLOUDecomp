@@ -13533,6 +13533,13 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x098ddb0,,,,ndlib/net,src/shared/ndlib/net/facebook.cpp,matched,byte-matched,,o55-ndnet-8,role: post upload source vf_00 (facebook.cpp TU 1019); build: MATCH (clang 3.8.1),2026-12-10T10:45:23
 0x098ddf0,,,,ndlib/net,src/shared/ndlib/net/facebook.cpp,matched,byte-matched,,o55-ndnet-8,role: post upload source vf_08 prints (facebook.cpp TU 1019); build: MATCH (clang 3.8.1),2026-12-10T10:45:23
 0x098de10,,,,ndlib/net,src/shared/ndlib/net/facebook.cpp,matched,byte-matched,,o55-ndnet-8,role: post upload source vf_10 (facebook.cpp TU 1019); build: MATCH (clang 3.8.1),2026-12-10T10:45:23
+0x098de20,,,,,src/unsorted/tu_1020.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:00
+0x098dee0,,,,,src/unsorted/tu_1020.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:00
+0x098e000,,,,,src/unsorted/tu_1020.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:00
+0x098e010,,,,,src/unsorted/tu_1020.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:00
+0x098e030,,,,,src/unsorted/tu_1020.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:00
+0x098e040,,,,,src/unsorted/tu_1020.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:00
+0x098e060,,,,,src/unsorted/tu_1020.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:00
 0x098eed0,HttpInit_Step0,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'HttpInit_Step0' passed with file 'http.cpp' at 0x98efe1; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x098f2f0,Transfer,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'Transfer' passed with file 'http.cpp' at 0x98f590; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x0992470,,,,ndlib/net,src/shared/ndlib/net/icon-manager.cpp,reconstructed,compiles,high,o55-ndnet-6,"per-TU static helper (bounded vsnprintf); build: MISMATCH (compiler-only, shared ND_TU_STATIC_HELPERS)",2026-12-10T05:51:25
@@ -13913,6 +13920,13 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x09aba30,,,,ndlib/net,src/shared/ndlib/net/entitlements.cpp,reconstructed,compiles,medium,o55-ndnet-1,"role: sceAppContentAddcontMount into next slot, then MountDLCArchives; build: MISMATCH (codegen: GOT vs direct globals, scheduling/register allocation)",2026-12-09T06:56:49
 0x09abad0,MountDLCArchives,string-evidence,,ndlib/net,src/shared/ndlib/net/entitlements.cpp,reconstructed,compiles,medium,o55-ndnet-1,"role: mount <mp>/dlc-map1..8.psarc via file system sub_0a486f0; build: MISMATCH (codegen: GOT vs direct globals, scheduling/register allocation)",2026-12-09T06:56:49
 0x09abcd0,,,,ndlib/net,src/shared/ndlib/net/entitlements.cpp,reconstructed,compiles,medium,o55-ndnet-1,"role: label (name minus 5 chars) is known; build: MISMATCH (codegen: GOT vs direct globals, scheduling/register allocation)",2026-12-09T06:56:49
+0x09ac690,,,,,src/unsorted/tu_1048.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:01
+0x09ac750,,,,,src/unsorted/tu_1048.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:01
+0x09ac870,,,,,src/unsorted/tu_1048.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:01
+0x09ac890,,,,,src/unsorted/tu_1048.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:01
+0x09ac8c0,,,,,src/unsorted/tu_1048.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:01
+0x09ac920,,,,,src/unsorted/tu_1048.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:01
+0x09ac940,,,,,src/unsorted/tu_1048.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:01
 0x09ad640,,,,,src/unsorted/tu_1051.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:16
 0x09ad700,,,,,src/unsorted/tu_1051.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:16
 0x09ad820,,,,,src/unsorted/tu_1051.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T08:56:16
@@ -14358,6 +14372,9 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x09ce7a0,,,"void sub_09ce7a0(const Unk_AnimStateLayer*, BoundFrame*)",ndlib/anim,src/shared/ndlib/anim/anim-state-layer.cpp,reconstructed,emulation-tested,,o55-ndanim-4,"role: first pending request ap ref, else current instance frame; build: MISMATCH (clang 3.8.1)",2026-12-09T15:21:31
 0x09ce8d0,,,"bool sub_09ce8d0(const Unk_AnimStateLayer*, const Unk_AnimStateInstance*)",ndlib/anim,src/shared/ndlib/anim/anim-state-layer.cpp,matched,byte-matched,,o55-ndanim-4,role: instance pointer is a used instance of this layer; build: MATCH (clang 3.8.1),2026-12-09T15:20:47
 0x09ce920,,,void Unk_AnimStateLayer::vf_40(),ndlib/anim,src/shared/ndlib/anim/anim-state-layer.cpp,reconstructed,emulation-tested,,o55-ndanim-4,role: state layer slot 8: release every used instance and clear its bit; build: MISMATCH (clang 3.8.1),2026-12-09T15:21:31
+0x09ceae0,,,,,src/unsorted/tu_1084.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:02
+0x09ceba0,,,,,src/unsorted/tu_1084.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:02
+0x09cecc0,,,,,src/unsorted/tu_1084.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:02
 0x09cedc0,,,,ndlib/anim,src/shared/ndlib/anim/anim-state-snapshot-step.cpp,reconstructed,compiles,,o55-ndanim-3,role: TU-local static snprintf helper (ND_TU_STATIC_HELPERS); build: MISMATCH (shared helper),2026-12-09T14:48:25
 0x09cee80,,,,ndlib/anim,src/shared/ndlib/anim/anim-state-snapshot-step.cpp,reconstructed,emulation-tested,,o55-ndanim-3,role: TU-local assertion printer (ND_TU_STATIC_HELPERS); build: MATCH* (clang 3.8.1),2026-12-09T14:48:32
 0x09cefa0,,,uint8_t sub_09cefa0(uint8_t flags),ndlib/anim,src/shared/ndlib/anim/anim-state-snapshot-step.cpp,reconstructed,emulation-tested,,o55-ndanim-3,"role: blend-node flags from overlay entry flags (bit3 kept, 1 if bit4 else 4); build: MISMATCH (branch vs select)",2026-12-09T14:48:32
@@ -20771,6 +20788,17 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0c1efe0,,,"void sub_0c1efe0(const I32* pTick, float* pOut0, float* pOut1, float rate0, float rate1)",ndlib,src/unsorted/tu_1434.cpp,reconstructed,compiles,,render-101,,2026-12-12T13:04:53
 0x0c1f080,,,"void sub_0c1f080(uint8_t* pList, Unk_RenderViewCtx* pView, uint8_t* p, uint8_t flag)",ndlib,src/unsorted/tu_1434.cpp,reconstructed,compiles,,render-101,,2026-12-12T13:04:53
 0x0c1f220,,,"void sub_0c1f220(Unk_RuntimeLightList* pList, const Unk_RenderViewCtx* pView, const Unk_LightSetSlot* pSlot, U8 flag)",ndlib,src/unsorted/tu_1434.cpp,reconstructed,compiles,,render-101,,2026-12-12T13:04:53
+0x0c213b0,,,,,src/unsorted/tu_1435.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:03
+0x0c21470,,,,,src/unsorted/tu_1435.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:03
+0x0c21590,,,,,src/unsorted/tu_1435.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:03
+0x0c215c0,,,,,src/unsorted/tu_1435.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:03
+0x0c215f0,,,,,src/unsorted/tu_1435.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:03
+0x0c21600,,,,,src/unsorted/tu_1435.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:03
+0x0c21610,,,,,src/unsorted/tu_1435.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:03
+0x0c21620,,,,,src/unsorted/tu_1435.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:03
+0x0c21630,,,,,src/unsorted/tu_1435.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:03
+0x0c21640,,,,,src/unsorted/tu_1435.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:03
+0x0c21650,,,,,src/unsorted/tu_1435.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T09:07:03
 0x0c22b40,,,,ndlib/render,src/unsorted/tu_1437.cpp,reconstructed,compiles,,render-44,,2026-12-11T18:30:50
 0x0c22c00,,,,ndlib/render,src/unsorted/tu_1437.cpp,reconstructed,compiles,,render-44,,2026-12-11T18:30:50
 0x0c22d20,,,void sub_0c22d20(Unk_Obj1aa0110* p),ndlib/render,src/unsorted/tu_1437.cpp,reconstructed,compiles,,render-44,,2026-12-11T18:30:50
