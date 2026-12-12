@@ -180,7 +180,8 @@ class Unk_StringCache;    // unk/ndlib-util.h
 class Unk_FileSystem;     // unk/ndlib-io.h (file-system-fios2.cpp)
 struct Unk_1524a70 {
     Unk_GameIface *field_00;  // +0x00  game interface object (calls through [[g_1524a70]+N]; recon-level)
-    uint8_t pad_08[0x10];
+    uint8_t pad_08[8];
+    uint8_t *field_10;        // +0x10  byte +0x32 gates blood-mask effects flagged +0x15 (blood-mask-util.cpp 0x43694) [V] (o55-weap-1)
     Unk_1524a70_18 *field_18; // +0x18  frame-timing block (clock.cpp, TU 1211; recon-proc)
     Unk_1524a70_20 *field_20; // +0x20  byte +0x17 read by clock.cpp
     Unk_FileSystem *field_28; // +0x28  engine file system (g_1743038; unk/ndlib-io.h; recon-io)
@@ -212,7 +213,9 @@ struct Unk_156a488_target {
     uint8_t     field_2e9b; // +0x2e9b
     uint8_t     pad_2e9c[0x2f58 - 0x2e9c];
     const char *field_2f58; // +0x2f58  printed with %s
-    uint8_t     pad_2f60[0x33e7 - 0x2f60];
+    uint8_t     pad_2f60[0x33e0 - 0x2f60];
+    int32_t     field_33e0; // +0x33e0 [V] blood-mask effects enabled when non-zero (blood-mask-util.cpp 0x434f2) (o55-weap-1)
+    uint8_t     pad_33e4[3];
     uint8_t     field_33e7; // +0x33e7
 };
 
