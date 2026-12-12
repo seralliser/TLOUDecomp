@@ -2176,4 +2176,32 @@ static inline I32& Unk_PlannerProcessStep(Unk_SearchPathPlanner* p)
     return *(I32*)((U8*)p + 0x1744);
 }
 
+// Appended by o55-gai-15 (ai/skill/flank-skill.cpp, TU 276).  npc.cpp (TU 105), not
+// reconstructed; prototypes [V abi] and the TU 276 call sites, roles [I].
+// The combat vector of a target (0x20 bytes, copied by combat-coordinator.cpp 0x1e0f00 from the
+// coordinator's records: a 16-byte block, then the 16-byte result of sub_0c6e0b0).  FlankSkill
+// keeps one ('m_bCombatVectorValid' [N] in KickNavigationAnalysis's assert).  Members UNRESOLVED.
+struct Unk_CombatVector
+{
+    Unk_Vec4 field_00;   // +0x00 [V 0x1e0f9b]
+    Unk_Vec4 field_10;   // +0x10 [V]
+};
+// The NPC's coordinator (+0xec0) gives the combat vector of the target handle h; false without a
+// coordinator or record (tail of 0x1e0f00).  The handle is passed by value in (rsi, edx). [V]
+bool sub_00b6af0(Character* pNpc, Unk_ProcessHandle h, Unk_CombatVector* pOut);    // 0xb6af0
+bool sub_00ba700(Character* pNpc, const Unk_Vec4& pos);   // 0xba700 position in the NPC's parent space, tested [I]
+bool sub_00ba7e0(Character* pNpc, const Unk_Vec4& pos);   // 0xba7e0 same shape as 0xba700
+bool sub_00c2390(Character* pNpc, I32 selector);          // 0xc2390 bit `selector` of the qwords at +0x29c0
+bool sub_00c2730(Character* pNpc);                        // 0xc2730
+// [DB name, string-evidence] post selectors: clears bit `selector` of +0x29c0, stamp +0x29c8[selector]
+// = 0xc0000000, asserts 'selector != DC::kNdPostSelectorPanic' (1); with `b` restarts the selector's
+// object (+0xc30[def +0x10]).
+void ResetSelector(Character* pNpc, I32 selector, bool b);   // 0xc24e0
+Unk_AiPostRef GetAssignedPost(Character* pNpc, I32 selector);   // 0xc1830 [DB name] (sret)
+// Assign a post (the caller passes a copy made by sub_06da320, i.e. the post by value [I]).
+void sub_00c2630(Character* pNpc, const Unk_AiPostRef* pPost);   // 0xc2630
+// knowledge.cpp (TU 252), same prototype as its definition: a smoke cloud touches the segment
+// from *pPos to the owner's position.
+bool sub_021c6b0(void* pKnowledge, const Unk_Vec4* pPos);   // 0x21c6b0
+
 #endif // UNK_GAME_AI_H

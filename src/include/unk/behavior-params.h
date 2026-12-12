@@ -504,3 +504,20 @@ public:
     U32    field_f8;    // +0x0f8 [V] npc (+0xf18)->+0x840 saved on start, restored on stop
     U32    pad_fc;
 };   // 0x100 [V]
+
+// Appended by o55-gai-15 for flank-skill.cpp (TU 276).  BehaviorCover (behavior-cover.cpp TU 143,
+// not reconstructed; type id 0xde451acd, vtable 0x1482210, 0xf0 bytes, type-system.md).  Only the
+// interface used by its callers.  [V 0x112dc0, 0x112fd0]
+class BehaviorCover : public Behavior
+{
+public:
+    struct Params   // 9 bytes [V 0x112dc0]
+    {
+        Params();             // 0x112dc0: typeId 0xde451acd, field_04..07 = 1, 1, 0, 1, field_08 = 0
+        U32 m_typeId;         // +0x00 [V]
+        U8  field_04[4];      // +0x04 [V] stored as one dword 0x01000101
+        U8  field_08;         // +0x08 [V]
+    };
+    BehaviorCover(const void* pRawParams);   // 0x112fd0
+    U8 m_data[0xf0 - 0x38];                  // members UNRESOLVED
+};

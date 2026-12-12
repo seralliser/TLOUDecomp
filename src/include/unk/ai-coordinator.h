@@ -285,4 +285,9 @@ bool sub_01dd350(Unk_SearchCoordGroup* pGroup, Character* pNpc, Unk_AiFrame fram
 struct Unk_SearchMap;   // unk/search-map.h
 Unk_SearchMap* sub_01d79b0(Unk_SearchCoordGroup* pGroup);   // 0x1d79b0
 
+// Appended by o55-gai-15 (flank-skill.cpp, TU 276).  combat-coordinator.cpp (TU 236), not
+// reconstructed: called on the NPC's coordinator (+0xec0).  [V abi]; roles UNRESOLVED.
+bool sub_01df3e0(Coordinator* pCoord);                        // 0x1df3e0
+bool ShouldApproach(Coordinator* pCoord, Character* pNpc);    // 0x1def60 [DB name, string-evidence]
+
 #endif // UNK_AI_COORDINATOR_H

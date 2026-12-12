@@ -646,4 +646,9 @@ public:
 void sub_06da7c0(Unk_AiPostRef* p, const Unk_Vec4* pPos, I16 a, float f);
 void sub_06da760(Unk_AiPostRef* p, U32 hAp, I16 a, float f);
 
+// TU 699, appended by o55-gai-15 for flank-skill.cpp (TU 276).  [V bodies]
+void sub_06da320(Unk_AiPostRef* pOut, const Unk_AiPostRef* pIn);   // copy (position refreshed from the pack, kind 1)
+Unk_Vec4 sub_06da820(const Unk_AiPostRef* p);                     // position: the pack's locator (kind 1) or +0x00
+const void* sub_06da880(const Unk_AiPostRef* p);                  // the action pack (sub_0898540 of +0x10), kind 1 only
+
 #endif // UNK_AILIB_H
