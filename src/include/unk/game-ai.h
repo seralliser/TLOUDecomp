@@ -1956,4 +1956,48 @@ void sub_01c1b00(void* pLookAim, Character* pNpc);   // 0x1c1b00
 // callers [V 0x4ba9dd, 0x4bc193].  Role UNRESOLVED.
 I32  sub_06c1220(const void* pWeapon);   // 0x6c1220
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gai-10 for ai/knowledge/entity.cpp (TU 248).  More entity functions (roles in
+// the source comments) and what they use.  [V abi]
+// ---------------------------------------------------------------------------
+struct Unk_Event;
+void          sub_020aeb0(Unk_AiEntity* pEntity, ptrdiff_t delta, const void* lo, const void* hi);   // 0x20aeb0 empty relocate [I]
+const char*   sub_020aec0();                                                    // 0x20aec0 ""
+Unk_AiEntity* sub_020b8f0(Character* pNpc, const Unk_Event* pEvent);          // 0x20b8f0 entity of the event's first parameter
+Unk_Vec4      sub_020b7e0(const Unk_AiEntity* pEntity, const Unk_Vec4& dir);  // 0x20b7e0 direction to world space
+void          sub_020bc60(Unk_AiEntity* pEntity, U32 mask);                   // 0x20bc60 +0x1f8 |= mask
+bool          sub_020beb0(const Unk_AiEntity* pEntity, U32 mask);             // 0x20beb0
+bool          sub_020bec0(const Unk_AiEntity* pEntity);                       // 0x20bec0
+bool          sub_020bed0(const Unk_AiEntity* pEntity);                       // 0x20bed0
+bool          sub_020c010(const Unk_AiEntity* pEntity, Process* pObj);        // 0x20c010
+void          sub_020c1b0(Unk_AiEntity* pEntity, bool b);                     // 0x20c1b0
+void          sub_020c310(Unk_AiEntity* pEntity);                             // 0x20c310
+void          sub_020c350(Unk_AiEntity* pEntity);                             // 0x20c350
+Unk_AiFrame   sub_020d070(const Unk_AiEntity* pEntity, I32 index);            // 0x20d070 stamp +0x15c[index]
+float         sub_020d130(const Unk_AiEntity* pEntity);                       // 0x20d130
+void          sub_020d5d0(Unk_AiEntity* pEntity, Process* p);                 // 0x20d5d0
+void          sub_020dbc0(Unk_AiEntity* pEntity);                             // 0x20dbc0
+void          sub_020a960(Unk_AiEntity* pEntity);                             // 0x20a960 initialise [I]
+void          sub_020ba50(Unk_AiEntity* pEntity, U32 used, I32 id, Unk_AiFrame now, float value);   // 0x20ba50 noise slot
+bool          sub_020bc70(const Unk_AiEntity* pEntity, Unk_AiFrame window, I32 id, float minValue);  // 0x20bc70
+void          sub_020ccd0(Unk_AiEntity* pEntity, Unk_AiFrame limit);          // 0x20ccd0
+void          sub_020f270(Unk_AiEntity* pEntity);                             // 0x20f270 empty
+void          sub_020f280(Unk_AiEntity* pEntity);                             // 0x20f280 stamp +0x1f0
+Unk_AiFrame   sub_020f2a0(const Unk_AiEntity* pEntity);                       // 0x20f2a0
+void          sub_020fce0(Unk_AiEntity* pEntity);                             // 0x20fce0 stamp +0x170
+void          sub_0211760(Unk_AiEntity* pEntity, Process* pGoOld, Process* pGoNew);   // 0x211760 InformOfProcessChange [N]
+bool          sub_020ec20(const Unk_AiEntity* pEntity);                       // 0x20ec20
+// npc.cpp (TU 105), not reconstructed: (npc, frame limit by hidden pointer) -> bool. [V abi 0x20c18b]
+bool sub_00bae10(Character* pNpc, Unk_AiFrame limit);   // 0xbae10
+// Type record tested before sub_08725d0 (nav-character.cpp) is called [V 0x20d63c]; unk/nav.h
+// calls it NavCharacter's, ss-menu.cpp (private extern) SsProcess's [I].
+extern U8 g_167af58[];
+
+// search-path-planner.cpp (TU 254), appended by o55-gai-10.  [V abi]
+void  sub_0220a20(Unk_SearchPathPlanner* p, ptrdiff_t delta, const void* lo, const void* hi);   // 0x220a20 relocate
+void  sub_0220a30(Unk_SearchPathPlanner* p);    // 0x220a30 Validate (inlined) + time accumulation
+void* GetBestTranslatedSearchGraphPath(Unk_SearchPathPlanner* p);   // 0x220bb0 [N] planner +0xd70; type UNRESOLVED
+void  sub_0226a90(Unk_SearchPathPlanner* p);    // 0x226a90
+extern Unk_ProcessHandle g_1586a90;             // planner token (this TU's .bss; reached through lea)
+
 #endif // UNK_GAME_AI_H

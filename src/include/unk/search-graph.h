@@ -123,4 +123,9 @@ static inline const Unk_SearchGraph* Unk_SearchCoordGroupGraph(const Unk_SearchC
     return (const Unk_SearchGraph*)((const U8*)p + 0x51c8);
 }
 
+// search-graph.cpp (TU 266), not reconstructed.  Appended by o55-gai-10 for
+// search-path-planner.cpp. [V abi]  Roles [I].
+void sub_023e9f0(Unk_SearchGraph* pGraph, ptrdiff_t delta, const void* lo, const void* hi);   // 0x23e9f0 relocate
+void sub_023e780(void* p);   // 0x23e780 release (search path planner +0x1268); type UNRESOLVED
+
 #endif // UNK_SEARCH_GRAPH_H
