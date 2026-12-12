@@ -2760,6 +2760,10 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x01d4a00,,,,game/ai/component,src/t1ps4/game/ai/component/buddy-look-aim.cpp,reconstructed,compiles,high,o55-gaic-2,"role: Unk_BuddyLookAimMode destructor (D2, tail call to base); build: MATCH* (clang 3.8.1)",2026-12-10T16:05:05
 0x01d4a10,,,,game/ai/component,src/t1ps4/game/ai/component/buddy-look-aim.cpp,reconstructed,compiles,high,o55-gaic-2,role: Unk_BuddyLookAimMode deleting destructor (D0); build: MATCH* (clang 3.8.1),2026-12-10T16:05:05
 0x01d4a30,,,,game/ai/component,src/t1ps4/game/ai/component/buddy-look-aim.cpp,reconstructed,compiles,high,o55-gaic-2,role: buddy look-aim mode slot 4: construct a copy in place; build: MATCH* (clang 3.8.1),2026-12-10T16:05:05
+0x01d4a60,,,,,src/unsorted/tu_0232.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:53:34
+0x01d4a80,,,,,src/unsorted/tu_0232.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:53:34
+0x01d4b40,,,,,src/unsorted/tu_0232.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:53:34
+0x01d4bf0,,,,,src/unsorted/tu_0232.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:53:34
 0x01d4f40,,,,game/ai/coordinator,src/t1ps4/game/ai/coordinator/npc-group.cpp,reconstructed,compiles,medium,o55-gaico-1,role: AiNpcGroup constructor: clears the 8 member handles; build: MATCH* (clang 3.8.1),2026-12-10T05:48:53
 0x01d4fd0,,,,game/ai/coordinator,src/t1ps4/game/ai/coordinator/npc-group.cpp,matched,byte-matched,medium,o55-gaico-1,role: AiNpcGroup destructor (empty); build: MATCH (modern clang),2026-12-10T05:48:53
 0x01d4fe0,,,,game/ai/coordinator,src/t1ps4/game/ai/coordinator/npc-group.cpp,reconstructed,compiles,medium,o55-gaico-1,role: AiNpcGroup deleting destructor (tail operator delete); build: MATCH* (modern clang),2026-12-10T05:48:53
@@ -5683,6 +5687,11 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x04f8790,$script::log-finish-dlc,string-evidence,,,,named,none,high,lead,"evidence: script native record 0x15f35c8 built at 0x4f9dd2 by sub_0bc3b70(rec,&fn,SID('log-finish-dlc')); layout +0 fn,+8 sid,+0x10 next (list head 0x1a7f6d8)",2026-12-08T07:20:16
 0x04f8c20,$script::set-stat-bit,string-evidence,,,,named,none,high,lead,"evidence: script native record 0x15f35e0 built at 0x4f9e00 by sub_0bc3b70(rec,&fn,SID('set-stat-bit')); layout +0 fn,+8 sid,+0x10 next (list head 0x1a7f6d8)",2026-12-08T07:20:16
 0x04f9780,OnStatsPosted,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'OnStatsPosted' passed with file 'player-stat-manager.cpp' at 0x4f981c; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x04f9e10,,,,,src/unsorted/tu_0517.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:53:32
+0x04f9e30,,,,,src/unsorted/tu_0517.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:53:32
+0x04f9e50,,,,,src/unsorted/tu_0517.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:53:32
+0x04f9e90,,,,,src/unsorted/tu_0517.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:53:32
+0x04f9f10,,,,,src/unsorted/tu_0517.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:53:32
 0x04f9fb0,Flashlight::$TypeFactory,string-evidence,"void* Flashlight_Factory(void*, void*)",t1ps4/game/player,src/t1ps4/game/player/flashlight.cpp,reconstructed,compiles,high,o55-gply-3,"role: type factory, inline Flashlight ctor (0x1c0); build: MISMATCH (member store order, clang 3.8)",2026-12-10T11:07:06
 0x04fa060,Flashlight::Active::$StateFactory,string-evidence,"Unk_ProcessStateObj* Flashlight::Active::StateFactory(const Unk_StateRecord*, void*)",t1ps4/game/player,src/t1ps4/game/player/flashlight.cpp,reconstructed,compiles,high,o55-gply-3,role: state factory; build: MATCH* (clang 3.8),2026-12-10T11:07:06
 0x04fa090,,,void Flashlight::vf_58(),t1ps4/game/player,src/t1ps4/game/player/flashlight.cpp,reconstructed,emulation-tested,high,o55-gply-3,role: request state Active (g_15f3c48); build: MATCH*,2026-12-10T11:07:13
@@ -12249,6 +12258,8 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x08998a0,BeginMultiplePathFind,string-evidence,,gamelib/gameplay/nav,src/shared/gamelib/gameplay/nav/nav-path-find-job.cpp,reconstructed,compiles,medium,o55-nav-2,"evidence: assert function name 'BeginMultiplePathFind' (message 'BeginMultiplePathFind(): Out of double-frame memory', line 0x9b); role: allocate 48 results + 0x8b0 job (ctor sub_06dd0e0), copy params, start FindMultiplePaths; build: MISMATCH (param copy grouping, vmovaps)",2026-12-09T06:56:34
 0x0899cb0,,,,gamelib/gameplay/nav,src/shared/gamelib/gameplay/nav/nav-path-find-job.cpp,reconstructed,emulation-tested,medium,o55-nav-2,role: wait for and release the multiple-path job counter (+0xd508); build: MATCH* (3.8.1),2026-12-09T07:06:03
 0x0899cf0,,,,gamelib/gameplay/nav,src/shared/gamelib/gameplay/nav/nav-path-find-job.cpp,reconstructed,compiles,high,o55-nav-2,"role: TU static initialiser registering the three job names; build: MISMATCH (GOTPCREL fn ptrs, tail call) under 3.8.1, MATCH* default",2026-12-09T06:56:34
+0x0899d50,,,,,src/unsorted/tu_0899.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:53:33
+0x0899de0,,,,,src/unsorted/tu_0899.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:53:33
 0x0899ed0,,,,gamelib/gameplay/nav,src/shared/gamelib/gameplay/nav/nav-mesh-mgr.cpp,reconstructed,compiles,medium,o55-nav-3,role: manager constructor; build: MISMATCH (store order/merging),2026-12-09T07:23:50
 0x0899fa0,,,,gamelib/gameplay/nav,src/shared/gamelib/gameplay/nav/nav-mesh-mgr.cpp,matched,byte-matched,medium,o55-nav-3,role: set unregister callback; build: MATCH (both),2026-12-09T07:23:51
 0x0899fb0,,,,gamelib/gameplay/nav,src/shared/gamelib/gameplay/nav/nav-mesh-mgr.cpp,reconstructed,emulation-tested,medium,o55-nav-3,role: id -> mesh incl. disabled; build: MISMATCH (branch layout),2026-12-09T07:24:33
